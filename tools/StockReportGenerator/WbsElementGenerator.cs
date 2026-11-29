@@ -32,11 +32,13 @@ public static class WbsElementGenerator
             ? PlaceholderNoYear
             : random.Next(20, 27).ToString("D2", CultureInfo.InvariantCulture);
         int clarification = random.Next(1, 4);
-        int subClarification = random.Next(0, 3);
+        string subClarification = random.Next(3) == 0
+            ? string.Empty
+            : "." + random.Next(0, 3).ToString("D2", CultureInfo.InvariantCulture);
 
         return string.Create(
             CultureInfo.InvariantCulture,
-            $"{type}-{factory}-{year}-{workObject}.{clarification:D2}.{subClarification:D2}");
+            $"{type}-{factory}-{year}-{workObject}.{clarification:D2}{subClarification}");
     }
 
     private static string Pick(Random random, IReadOnlyList<string> values)

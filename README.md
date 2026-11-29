@@ -139,7 +139,7 @@ Columns of the SAP stock report (a custom MB51-based transaction), in export ord
 
 ### WBS element format
 
-WBS elements follow the template `TTT-XXXX-00-XXXXX.00.00`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
+WBS elements follow the template `TTT-XXXX-00-XXXXX.00` or `TTT-XXXX-00-XXXXX.00.00`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
 
 | Segment | Meaning |
 | --- | --- |
@@ -147,9 +147,10 @@ WBS elements follow the template `TTT-XXXX-00-XXXXX.00.00`. `T` is a letter, `X`
 | `XXXX` | SAP factory: the main factory or another factory. The main factory provides services to the other factories, so main-factory departments can have WBS elements with another factory's code. |
 | `00` | WBS element year, 2 digits. One specific value means "no year"; that value is not documented yet. |
 | `XXXXX` | Main object of the work. When `XXXX` is the main factory, it identifies a department or another significant work object. |
-| `.00.00` | Further clarification of the work object. |
+| `.00` | Further clarification of the work object. Required. |
+| `.00` (second) | Further clarification. Optional. |
 
-The importer stores the WBS element as free text and does not check this template. `tools/StockReportGenerator` generates WBS elements in this format. Its type codes (`INV`, `REP`, `SRV`) and its no-year value (`00`) are placeholders, and its factory and object codes are invented.
+The importer stores the WBS element as free text and does not check this template. `tools/StockReportGenerator` generates WBS elements in both forms. Its type codes (`INV`, `REP`, `SRV`) and its no-year value (`00`) are placeholders, and its factory and object codes are invented.
 
 ## API Endpoints
 
