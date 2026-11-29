@@ -45,6 +45,56 @@ public sealed class StockReportEndpointsIntegrationTests : IClassFixture<WebAppl
     }
 
     [Fact]
+    public async Task ImportEndpoint_ColumnMappedToTwoFields_ReturnsBadRequestAndKeepsNoReport()
+    {
+        string dbPath = CreateTempSqlitePath();
+        try
+        {
+            await using WebApplicationFactory<Program> factory = CreateSqliteFactory(dbPath);
+            using HttpClient client = factory.CreateClient();
+            using MemoryStream excelStream =
+                OpenXmlStockReportServiceTests.CreateUkrainianWorkbookWithPreamble();
+            string mappingJson = """
+            {
+              "sheetName": "Залишки",
+              "headerRowNumber": 4,
+              "fieldColumnMap": {
+                "MaterialDocumentNumber": 2,
+                "MaterialDocumentItem": 3,
+                "MaterialDocumentYear": 4,
+                "MaterialNumber": 6,
+                "MaterialDescription": 7,
+                "TotalStockQuantity": 8,
+                "TotalStockValue": 9,
+                "VendorName": 7
+              }
+            }
+            """;
+
+            using MultipartFormDataContent importForm = new();
+            ByteArrayContent fileContent = new(excelStream.ToArray());
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            importForm.Add(fileContent, "file", "zvit_zalushki.xlsx");
+            importForm.Add(new StringContent(mappingJson), "mapping");
+
+            HttpResponseMessage response = await client.PostAsync(
+                "/api/stock-reports/import",
+                importForm);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Contains("more than one field", await response.Content.ReadAsStringAsync());
+            CurrentStockReportDto? current = await client.GetFromJsonAsync<CurrentStockReportDto>(
+                "/api/stock-reports/current");
+            Assert.False(current?.HasReport);
+        }
+        finally
+        {
+            DeleteTempFile(dbPath);
+        }
+    }
+
+    [Fact]
     public async Task Inspect_Import_And_GetCurrent_EndToEndFlow_PersistsActiveRecordsToSqlite()
     {
         string dbPath = CreateTempSqlitePath();
@@ -82,6 +132,11 @@ public sealed class StockReportEndpointsIntegrationTests : IClassFixture<WebAppl
                 Assert.Equal(4, inspection.HeaderRowNumber);
                 Assert.Equal(5, inspection.DataStartRowNumber);
                 Assert.Equal(7, inspection.SuggestedMapping.Count);
+                Assert.Equal(2, inspection.DataRowCount);
+                Assert.Equal([5, 6], inspection.PreviewRows.Select(row => row.RowNumber));
+                Assert.All(
+                    inspection.PreviewRows,
+                    row => Assert.Equal(inspection.Columns.Count, row.Cells.Count));
             }
 
             string mappingJson = """

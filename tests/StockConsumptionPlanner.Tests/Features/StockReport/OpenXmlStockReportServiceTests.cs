@@ -76,6 +76,106 @@ public sealed class OpenXmlStockReportServiceTests
     }
 
     [Fact]
+    public void Inspect_PreviewRows_AreAlignedToColumnsAndSkipBlankRows()
+    {
+        using MemoryStream stream = CreateSingleSheetWorkbook(
+            "Sheet1",
+            new Dictionary<int, IReadOnlyList<(int Column, object Value)>>
+            {
+                [1] = [(1, "Preamble")],
+                [2] = [(1, "Material"), (2, "Comment"), (3, "Total Stock")],
+                [3] = [(1, "MAT-1"), (3, 5)],
+                [4] = [],
+                [5] = [(2, "note"), (3, 7.5)]
+            });
+
+        StockReportInspectionDto inspection = _inspector.Inspect(
+            stream,
+            "preview.xlsx",
+            headerRowNumber: 2,
+            dataStartRowNumber: 3);
+
+        Assert.Equal(2, inspection.DataRowCount);
+        Assert.Collection(
+            inspection.PreviewRows,
+            row =>
+            {
+                Assert.Equal(3, row.RowNumber);
+                Assert.Equal(["MAT-1", string.Empty, "5"], row.Cells);
+            },
+            row =>
+            {
+                Assert.Equal(5, row.RowNumber);
+                Assert.Equal([string.Empty, "note", "7.5"], row.Cells);
+            });
+    }
+
+    [Fact]
+    public void Inspect_MoreRowsThanPreviewLimit_CapsPreviewAndCountsAllDataRows()
+    {
+        Dictionary<int, IReadOnlyList<(int Column, object Value)>> rows = new()
+        {
+            [1] = [(1, "Material")]
+        };
+        for (int rowNumber = 2; rowNumber <= 31; rowNumber++)
+        {
+            rows[rowNumber] = [(1, $"MAT-{rowNumber}")];
+        }
+
+        using MemoryStream stream = CreateSingleSheetWorkbook("Sheet1", rows);
+
+        StockReportInspectionDto inspection = _inspector.Inspect(stream, "many.xlsx");
+
+        Assert.Equal(30, inspection.DataRowCount);
+        Assert.Equal(InspectStockReportHandler.PreviewRowCount, inspection.PreviewRows.Count);
+        Assert.Equal(2, inspection.PreviewRows[0].RowNumber);
+        Assert.Equal("MAT-21", inspection.PreviewRows[^1].Cells[0]);
+    }
+
+    [Fact]
+    public void Inspect_EmptySheet_ReturnsNoPreviewRows()
+    {
+        using MemoryStream stream = CreateSingleSheetWorkbook(
+            "Sheet1",
+            new Dictionary<int, IReadOnlyList<(int Column, object Value)>>());
+
+        StockReportInspectionDto inspection = _inspector.Inspect(stream, "empty.xlsx");
+
+        Assert.Empty(inspection.PreviewRows);
+        Assert.Equal(0, inspection.DataRowCount);
+    }
+
+    [Fact]
+    public void Parse_OneColumnMappedToTwoFields_Throws()
+    {
+        using MemoryStream stream = CreateUkrainianWorkbookWithPreamble();
+        StockReportColumnMappingDto mapping = new()
+        {
+            SheetName = "Залишки",
+            HeaderRowNumber = 4,
+            DataStartRowNumber = 5,
+            FieldColumnMap = new Dictionary<StockReportField, int>
+            {
+                [StockReportField.MaterialDocumentNumber] = 2,
+                [StockReportField.MaterialDocumentItem] = 3,
+                [StockReportField.MaterialDocumentYear] = 4,
+                [StockReportField.MaterialNumber] = 6,
+                [StockReportField.MaterialDescription] = 7,
+                [StockReportField.TotalStockQuantity] = 8,
+                [StockReportField.TotalStockValue] = 9,
+                [StockReportField.VendorName] = 7
+            }
+        };
+
+        ArgumentException error = Assert.Throws<ArgumentException>(
+            () => _parser.Parse(stream, "zvit_zalushki.xlsx", mapping));
+
+        Assert.Contains("Column G", error.Message);
+        Assert.Contains("'MaterialDescription'", error.Message);
+        Assert.Contains("'VendorName'", error.Message);
+    }
+
+    [Fact]
     public void Parse_MapsOnlyConfiguredColumns_IgnoresUnmappedColumns_PreservesLeadingZerosAndDecimalSeparators()
     {
         using MemoryStream stream = CreateUkrainianWorkbookWithPreamble();
