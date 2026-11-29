@@ -283,7 +283,7 @@ public static class StockReportWorkbookGenerator
         int batch = batchesPerDate.GetValueOrDefault(batchDate) % MaxBatchesPerDate + 1;
         batchesPerDate[batchDate] = batch;
         return string.Concat(
-            batchDate.ToString("ddMMyyyy", CultureInfo.InvariantCulture),
+            batchDate.ToString("yyMMdd", CultureInfo.InvariantCulture),
             "/",
             batch.ToString("D3", CultureInfo.InvariantCulture));
     }

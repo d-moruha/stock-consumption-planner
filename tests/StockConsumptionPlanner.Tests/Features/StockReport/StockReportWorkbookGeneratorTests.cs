@@ -54,9 +54,9 @@ public sealed class StockReportWorkbookGeneratorTests
             Assert.Equal(CellText(worksheet, item, StockReportField.MaterialNumber), item.MaterialNumber);
             Assert.Matches("^[0-9]{7}$", item.MaterialNumber);
             Assert.Equal(CellText(worksheet, item, StockReportField.BatchNumber), item.BatchNumber);
-            Assert.Matches("^[0-9]{8}/[0-9]{3}$", item.BatchNumber!);
+            Assert.Matches("^[0-9]{6}/[0-9]{3}$", item.BatchNumber!);
             Assert.StartsWith(
-                item.GoodsReceiptDate!.Value.ToString("ddMMyyyy", CultureInfo.InvariantCulture) + "/",
+                item.GoodsReceiptDate!.Value.ToString("yyMMdd", CultureInfo.InvariantCulture) + "/",
                 item.BatchNumber,
                 StringComparison.Ordinal);
             Assert.False(string.IsNullOrWhiteSpace(item.MaterialDescription));
@@ -95,7 +95,7 @@ public sealed class StockReportWorkbookGeneratorTests
 
         List<IGrouping<string, StockReportItemDto>> batchesPerDate = result.Items
             .OrderBy(item => item.SourceRowNumber)
-            .GroupBy(item => item.BatchNumber![..8])
+            .GroupBy(item => item.BatchNumber![..6])
             .ToList();
         Assert.Contains(batchesPerDate, group => group.Count() > 1);
         foreach (IGrouping<string, StockReportItemDto> group in batchesPerDate)

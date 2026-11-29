@@ -202,7 +202,7 @@ Generated values:
 | `MaterialDocumentItem` | 4 digits, `0001`–`9999` | `0007` |
 | `MaterialDocumentYear` | `2020`–`2026` | `2026` |
 | `MaterialNumber` | 7 characters, digits only | `0451207` |
-| `BatchNumber` | `ddMMyyyy/NNN`: the goods receipt date, then the batch number of that date, counting from `001` (after `999` it starts again at `001`) | `29112026/001` is the first batch received on 29.11.2026 |
+| `BatchNumber` | `yyMMdd/NNN`: the goods receipt date as 6 digits (2-digit year, month, day, each zero-padded), then the 3-digit batch number of that date, counting `001`, `002`, `003`, … (after `999` it starts again at `001`) | `261129/001` is the first batch received on 29.11.2026 |
 | `StockCreationDate`, `GoodsReceiptDate` | `dd.MM.yyyy`, a day in the document year | `29.11.2026` |
 | `WbsElement` | `UA-NN-NNNN.NN`, only for special stock `Q` | `UA-03-0125.07` |
 | `TotalStockQuantity` | `0.001`–`10000`, up to 3 decimals | `125.5` |
