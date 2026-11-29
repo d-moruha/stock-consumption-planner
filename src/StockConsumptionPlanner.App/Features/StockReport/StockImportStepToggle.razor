@@ -1,0 +1,25 @@
+@inject IStringLocalizer<StockReportResources> L
+
+<button type="button"
+        class="import-step-toggle btn btn-link btn-sm p-0 text-decoration-none"
+        aria-expanded="@(IsCollapsed ? "false" : "true")"
+        aria-controls="@BodyId"
+        aria-label="@L[IsCollapsed ? "ExpandStepLabel" : "CollapseStepLabel", StepNumber]"
+        @onclick="OnToggle">
+    <span class="import-step-chevron" aria-hidden="true">@(IsCollapsed ? "▸" : "▾")</span>
+    @L[IsCollapsed ? "ExpandStep" : "CollapseStep"]
+</button>
+
+@code {
+    [Parameter, EditorRequired]
+    public int StepNumber { get; set; }
+
+    [Parameter, EditorRequired]
+    public string BodyId { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool IsCollapsed { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggle { get; set; }
+}

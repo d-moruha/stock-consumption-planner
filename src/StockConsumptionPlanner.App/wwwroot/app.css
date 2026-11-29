@@ -238,6 +238,24 @@ h1:focus {
     flex: 0 0 auto;
 }
 
+.import-step.import-step-complete {
+    box-shadow: inset 4px 0 0 var(--bs-success), var(--bs-box-shadow-sm) !important;
+}
+
+.import-step.import-step-complete > .card-header {
+    background-color: var(--bs-success-bg-subtle) !important;
+}
+
+.import-step-toggle {
+    min-width: 6.5rem;
+    text-align: start;
+}
+
+.import-step-chevron {
+    display: inline-block;
+    width: 1em;
+}
+
 .stock-mapping-card .column-disposition {
     display: flex;
     flex-wrap: wrap;

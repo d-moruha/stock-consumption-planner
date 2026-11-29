@@ -13,8 +13,8 @@ namespace StockConsumptionPlanner.Tests.Features.StockReport;
 
 public sealed class StockImportPageMappingTests : BunitContext
 {
-    private const string Dialog = ".stock-mapping-dialog";
-    private const string MapView = ".stock-mapping-card";
+    internal const string Dialog = ".stock-mapping-dialog";
+    internal const string MapView = ".stock-mapping-card";
     private const string ColumnSelects = ".stock-mapping-preview thead tr:first-child select";
 
     private static readonly DateTimeOffset November10 = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
@@ -26,15 +26,15 @@ public sealed class StockImportPageMappingTests : BunitContext
     }
 
     [Fact]
-    public async Task Upload_OpensPrefilledPopup()
+    public async Task StepTwoButton_OpensPrefilledPopup()
     {
         using CultureScope _ = new(PlannerCultures.English);
         await using ConsumptionPlanTestHost host = await StartAsync(November10);
         IRenderedComponent<StockImportPage> page = RenderPage(host);
 
         Upload(page);
+        OpenPopup(page);
 
-        page.WaitForElement(Dialog);
         Assert.Equal(9, page.FindAll(ColumnSelects).Count);
         Assert.Equal(2, page.FindAll(".stock-mapping-preview tbody tr").Count);
         Assert.False(page.Find(".modal-footer .btn-primary").HasAttribute("disabled"));
@@ -47,7 +47,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         await using ConsumptionPlanTestHost host = await StartAsync(November10);
         IRenderedComponent<StockImportPage> page = RenderPage(host);
         Upload(page);
-        page.WaitForElement(Dialog);
+        OpenPopup(page);
 
         page.Find(".modal-footer .btn-primary").Click();
 
@@ -55,7 +55,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         Assert.Equal(
             "Step 2 — Configured Column Mapping",
             page.Find($"{MapView} .card-header .fw-semibold").TextContent.Trim());
-        IReadOnlyList<IElement> badges = page.FindAll($"{MapView} .badge");
+        IReadOnlyList<IElement> badges = page.FindAll($"{MapView} .column-disposition .badge");
         Assert.Equal(9, badges.Count);
         Assert.Equal(
             "[A] MaterialDocumentNumber → Material Document",
@@ -63,7 +63,8 @@ public sealed class StockImportPageMappingTests : BunitContext
         Assert.Equal("[I] Comment (Ignored)", Normalize(badges[8].TextContent));
         Assert.Equal(
             ["Edit map", "Cancel", "Import Mapped Stock Report"],
-            page.FindAll($"{MapView} .card-header button").Select(b => b.TextContent.Trim()));
+            page.FindAll($"{MapView} .card-header button:not(.import-step-toggle)")
+                .Select(b => b.TextContent.Trim()));
         Assert.Null(await host.Repository.GetCurrentAsync());
     }
 
@@ -74,7 +75,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         await using ConsumptionPlanTestHost host = await StartAsync(November10);
         IRenderedComponent<StockImportPage> page = RenderPage(host);
         Upload(page);
-        page.WaitForElement(Dialog);
+        OpenPopup(page);
         page.Find(".modal-footer .btn-primary").Click();
 
         page.Find($"{MapView} .btn-primary").Click();
@@ -95,7 +96,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         await using ConsumptionPlanTestHost host = await StartAsync(November10);
         IRenderedComponent<StockImportPage> page = RenderPage(host);
         Upload(page);
-        page.WaitForElement(Dialog);
+        OpenPopup(page);
         page.FindAll(ColumnSelects)[7].Change(string.Empty);
         page.Find(".modal-footer .btn-primary").Click();
 
@@ -107,10 +108,12 @@ public sealed class StockImportPageMappingTests : BunitContext
         Assert.Empty(page.FindAll(Dialog));
         Assert.Contains(
             "[A] MaterialDocumentNumber → Material Document",
-            page.FindAll($"{MapView} .badge").Select(b => Normalize(b.TextContent)));
+            page.FindAll($"{MapView} .column-disposition .badge")
+                .Select(b => Normalize(b.TextContent)));
         Assert.Contains(
             "[H] VendorName (Ignored)",
-            page.FindAll($"{MapView} .badge").Select(b => Normalize(b.TextContent)));
+            page.FindAll($"{MapView} .column-disposition .badge")
+                .Select(b => Normalize(b.TextContent)));
         page.Find($"{MapView} .btn-outline-primary").Click();
         Assert.Equal(
             nameof(StockReportField.MaterialDocumentNumber),
@@ -125,7 +128,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         await host.ImportAsync(Stock("0049000001", 10m, sourceRow: 2));
         IRenderedComponent<StockImportPage> page = RenderPage(host);
         Upload(page);
-        page.WaitForElement(Dialog);
+        OpenPopup(page);
         page.Find(".modal-footer .btn-primary").Click();
 
         page.Find($"{MapView} .btn-outline-secondary").Click();
@@ -144,7 +147,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         await using ConsumptionPlanTestHost host = await StartAsync(November10);
         IRenderedComponent<StockImportPage> page = RenderPage(host);
         Upload(page, withTotalValueHeader: false);
-        page.WaitForElement(Dialog);
+        OpenPopup(page);
 
         page.Find(".modal-footer .btn-outline-secondary.btn:not(.btn-sm)").Click();
 
@@ -153,32 +156,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         Assert.Contains("Total Value", page.Find($"{MapView} .card-body").TextContent);
     }
 
-    [Theory]
-    [InlineData(PlannerCultures.Ukrainian, "Крок 1", "Крок 2", "Крок 3")]
-    [InlineData(PlannerCultures.English, "Step 1", "Step 2", "Step 3")]
-    public async Task Steps_AreNumberedWithoutExpandCollapseButtons(
-        string culture,
-        string step1,
-        string step2,
-        string step3)
-    {
-        using CultureScope _ = new(culture);
-        await using ConsumptionPlanTestHost host = await StartAsync(November10);
-        IRenderedComponent<StockImportPage> page = RenderPage(host);
-        Upload(page);
-        page.WaitForElement(Dialog);
-        page.Find(".modal-footer .btn-primary").Click();
-
-        IReadOnlyList<string> titles = page.FindAll(".card-header .fw-semibold")
-            .Select(title => title.TextContent.Trim())
-            .ToList();
-        Assert.StartsWith(step1, titles[0]);
-        Assert.StartsWith(step2, titles[1]);
-        Assert.StartsWith(step3, titles[2]);
-        Assert.Empty(page.FindAll("button[aria-expanded]"));
-    }
-
-    private static void Upload(
+    internal static void Upload(
         IRenderedComponent<StockImportPage> page,
         bool withTotalValueHeader = true)
     {
@@ -212,6 +190,14 @@ public sealed class StockImportPageMappingTests : BunitContext
 
         page.FindComponent<InputFile>().UploadFiles(
             InputFileContent.CreateFromBinary(workbook.ToArray(), "report.xlsx"));
+    }
+
+    internal static void OpenPopup(IRenderedComponent<StockImportPage> page)
+    {
+        page.WaitForElement(MapView);
+        Assert.Empty(page.FindAll(Dialog));
+        page.Find($"{MapView} .card-header .btn-outline-primary").Click();
+        page.WaitForElement(Dialog);
     }
 
     private IRenderedComponent<StockImportPage> RenderPage(ConsumptionPlanTestHost host)
