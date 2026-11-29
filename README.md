@@ -68,6 +68,7 @@ Stock and plans meet on one field: the material movement document id.
   - `Features/ConsumptionPlans/` — `CreatePlan/`, `UpdatePlan/`, `DeletePlan/`, `GetPlans/`, `GetPlanningSheet/` (endpoint, handler, contracts per slice); `ReconcileOrphans/` (orphan marking and re-linking on import); `PurgeOrphans/` (background cleanup); `Shared/` (`ConsumptionPlan` entity, `PlanEditPolicy`, options, errors, read model); Blazor pages `ConsumptionPlansPage.razor` (`/consumption-plans`) and `OrphanedPlansPage.razor` (`/consumption-plans/orphaned`); `AddConsumptionPlansFeature()` and `MapConsumptionPlanEndpoints()`.
 - `src/StockConsumptionPlanner.App/Persistence/` — shared `PlannerDbContext` (each feature contributes `IEntityTypeConfiguration` classes) and the startup schema initializer (`EnsureCreated`).
 - `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/` and `Features/ConsumptionPlans/`.
+- `tools/StockReportGenerator` — Console tool that writes synthetic stock report `.xlsx` files for testing (see [Stock Report Test Data Generator](#stock-report-test-data-generator)).
 
 ## Persistence Configuration (`Sqlite` | `Postgres`)
 
@@ -176,6 +177,41 @@ The importer stores the WBS element as free text and does not check this templat
 - `DELETE /api/consumption-plans/{id}?version=` — Deletes a plan.
 - Plan errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicatePlan` / `StaleVersion`, 422 `EditPeriodClosed`, `TargetMonthInPast`, `StockNotActive`, `AmbiguousStock`, `QuantityExceedsStock`, `PlanOrphaned`.
 - `GET /healthz` — Returns service health and active persistence provider (`Sqlite` by default, or `Postgres`).
+
+## Stock Report Test Data Generator
+
+`tools/StockReportGenerator` writes a synthetic stock report `.xlsx` with every column from [Stock Report Fields](#stock-report-fields), so the import can be tried without a real SAP export. The headers are in row 1 and the data starts in row 2, so `/api/stock-reports/inspect` maps every column automatically.
+
+```bash
+dotnet run --project tools/StockReportGenerator -- --rows 2000 --output ./artifacts/stock-2000.xlsx --seed 42 --headers uk
+```
+
+| Argument | Required | Default | Meaning |
+| --- | --- | --- | --- |
+| `--rows <count>` | yes | | Number of stock rows, at least `1`. |
+| `--output <file.xlsx>` | yes | | Output file; missing folders are created. |
+| `--seed <int>` | | random | The same seed and arguments produce a byte-identical file. |
+| `--headers en\|uk` | | `en` | English or Ukrainian column headers. |
+| `--sheet <name>` | | `Stock` | Worksheet name (at most 31 characters). |
+
+Generated values:
+
+| Field | Format | Example |
+| --- | --- | --- |
+| `MaterialDocumentNumber` | 10 digits | `0049001234` |
+| `MaterialDocumentItem` | 4 digits, `0001`–`9999` | `0007` |
+| `MaterialDocumentYear` | `2020`–`2026` | `2026` |
+| `MaterialNumber` | 7 characters, digits only | `0451207` |
+| `BatchNumber` | `ddMMyyyy/NNN`: the goods receipt date, then the batch number of that date, counting from `001` (after `999` it starts again at `001`) | `29112026/001` is the first batch received on 29.11.2026 |
+| `StockCreationDate`, `GoodsReceiptDate` | `dd.MM.yyyy`, a day in the document year | `29.11.2026` |
+| `WbsElement` | `UA-NN-NNNN.NN`, only for special stock `Q` | `UA-03-0125.07` |
+| `TotalStockQuantity` | `0.001`–`10000`, up to 3 decimals | `125.5` |
+| `TotalStockValue` | `0.01`–`1000000`, 2 decimals, currency `UAH` | `48210.75` |
+| `PurchaseOrder` / `PurchaseRequisition` | `45` / `37` or `48`, then 8 digits | `4500012345` |
+| `PurchaseOrderItem` / `PurchaseRequisitionItem` | 5 digits, multiples of 10 | `00010` |
+| `Vendor` | 10 digits | `0000104567` |
+
+Codes and numbers that may start with zeros are written as text cells, so the zeros are kept. The remaining columns are picked from small fixed lists of sample values.
 
 ## Running with Docker
 

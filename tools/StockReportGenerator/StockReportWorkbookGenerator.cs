@@ -65,6 +65,10 @@ public static class StockReportWorkbookGenerator
 
     private const string FixedCorePropertiesPart = "package/services/metadata/core-properties/core.psmdcp";
 
+    private const int MaterialNumberLength = 7;
+
+    private const int MaxBatchesPerDate = 999;
+
     public static void Generate(Stream destination, StockReportGeneratorOptions options)
     {
         ArgumentNullException.ThrowIfNull(destination);
@@ -100,6 +104,7 @@ public static class StockReportWorkbookGenerator
     private static void WriteWorkbook(Stream stream, StockReportGeneratorOptions options)
     {
         Random random = options.Seed is int seed ? new Random(seed) : new Random();
+        Dictionary<DateOnly, int> batchesPerDate = [];
 
         using SpreadsheetDocument document = SpreadsheetDocument.Create(
             stream,
@@ -128,7 +133,7 @@ public static class StockReportWorkbookGenerator
         sheetData.Append(CreateHeaderRow(options));
         for (int rowOffset = 0; rowOffset < options.RowCount; rowOffset++)
         {
-            sheetData.Append(CreateDataRow(rowOffset + 2, random));
+            sheetData.Append(CreateDataRow(rowOffset + 2, random, batchesPerDate));
         }
 
         worksheetPart.Worksheet.Save();
@@ -151,10 +156,14 @@ public static class StockReportWorkbookGenerator
         return row;
     }
 
-    private static Row CreateDataRow(int rowNumber, Random random)
+    private static Row CreateDataRow(
+        int rowNumber,
+        Random random,
+        Dictionary<DateOnly, int> batchesPerDate)
     {
         Row row = new() { RowIndex = (uint)rowNumber };
-        Dictionary<StockReportField, (string Value, bool IsNumber)> values = NextRowValues(random);
+        Dictionary<StockReportField, (string Value, bool IsNumber)> values =
+            NextRowValues(random, batchesPerDate);
 
         int columnIndex = 1;
         foreach (StockReportFieldMetadata metadata in StockReportFieldCatalog.All)
@@ -175,7 +184,9 @@ public static class StockReportWorkbookGenerator
         return row;
     }
 
-    private static Dictionary<StockReportField, (string Value, bool IsNumber)> NextRowValues(Random random)
+    private static Dictionary<StockReportField, (string Value, bool IsNumber)> NextRowValues(
+        Random random,
+        Dictionary<DateOnly, int> batchesPerDate)
     {
         string documentYear = NextDocumentYear(random);
         string specialStock = Pick(random, SpecialStockIndicators);
@@ -189,7 +200,7 @@ public static class StockReportWorkbookGenerator
             [StockReportField.MaterialDocumentYear] = (documentYear, true),
             [StockReportField.WbsElement] =
                 (specialStock == "Q" ? WbsElementGenerator.Next(random) : string.Empty, false),
-            [StockReportField.BatchNumber] = (NextDigits(random, 10), false),
+            [StockReportField.BatchNumber] = (NextBatchNumber(receiptDate, batchesPerDate), false),
             [StockReportField.MaterialNumber] = (NextMaterialNumber(random), false),
             [StockReportField.MaterialDescription] = (Pick(random, MaterialDescriptions), false),
             [StockReportField.StorageLocation] = (Pick(random, StorageLocations), false),
@@ -264,7 +275,17 @@ public static class StockReportWorkbookGenerator
 
     private static string NextMaterialNumber(Random random)
     {
-        return random.NextInt64(0, 1_000_000_000_000L).ToString("D12", CultureInfo.InvariantCulture);
+        return NextDigits(random, MaterialNumberLength);
+    }
+
+    private static string NextBatchNumber(DateOnly batchDate, Dictionary<DateOnly, int> batchesPerDate)
+    {
+        int batch = batchesPerDate.GetValueOrDefault(batchDate) % MaxBatchesPerDate + 1;
+        batchesPerDate[batchDate] = batch;
+        return string.Concat(
+            batchDate.ToString("ddMMyyyy", CultureInfo.InvariantCulture),
+            "/",
+            batch.ToString("D3", CultureInfo.InvariantCulture));
     }
 
     private static string NextQuantity(Random random)
