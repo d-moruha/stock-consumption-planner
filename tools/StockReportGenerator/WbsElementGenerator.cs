@@ -8,7 +8,11 @@ public static class WbsElementGenerator
 
     public const string MainFactory = "UA10";
 
-    public static readonly IReadOnlyList<string> PlaceholderTypeCodes = ["INV", "REP", "SRV"];
+    public const string ServiceTypeCode = "PMO";
+
+    public static readonly IReadOnlyList<string> MainFactoryTypeCodes = ["ITI", "PRI", "PSO"];
+
+    public static readonly IReadOnlyList<string> PlaceholderOtherFactoryTypeCodes = ["OFA", "OFB"];
 
     public static readonly IReadOnlyList<string> OtherFactories = ["UA20", "UA3K", "PL01"];
 
@@ -22,12 +26,21 @@ public static class WbsElementGenerator
     {
         ArgumentNullException.ThrowIfNull(random);
 
-        string type = Pick(random, PlaceholderTypeCodes);
-        int kind = random.Next(5);
-        string factory = kind < 2 ? MainFactory : Pick(random, OtherFactories);
-        string workObject = kind < 3
-            ? Pick(random, MainFactoryDepartments)
-            : Pick(random, OtherFactoryObjects);
+        (string type, string factory, string workObject) = random.Next(10) switch
+        {
+            < 4 => (
+                Pick(random, MainFactoryTypeCodes),
+                MainFactory,
+                Pick(random, MainFactoryDepartments)),
+            < 6 => (
+                ServiceTypeCode,
+                Pick(random, OtherFactories),
+                Pick(random, MainFactoryDepartments)),
+            _ => (
+                Pick(random, PlaceholderOtherFactoryTypeCodes),
+                Pick(random, OtherFactories),
+                Pick(random, OtherFactoryObjects))
+        };
         string year = random.Next(5) == 0
             ? PlaceholderNoYear
             : random.Next(20, 27).ToString("D2", CultureInfo.InvariantCulture);

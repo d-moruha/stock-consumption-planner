@@ -15,37 +15,42 @@ public sealed class WbsElementGeneratorTests
         foreach (Match match in Generate(seed: 42, count: 1000))
         {
             Assert.True(match.Success);
-            Assert.Contains(match.Groups["type"].Value, WbsElementGenerator.PlaceholderTypeCodes);
 
+            string type = match.Groups["type"].Value;
             string factory = match.Groups["factory"].Value;
             string workObject = match.Groups["object"].Value;
-            if (factory == WbsElementGenerator.MainFactory)
+            if (WbsElementGenerator.MainFactoryTypeCodes.Contains(type))
             {
+                Assert.Equal(WbsElementGenerator.MainFactory, factory);
+                Assert.Contains(workObject, WbsElementGenerator.MainFactoryDepartments);
+            }
+            else if (type == WbsElementGenerator.ServiceTypeCode)
+            {
+                Assert.Contains(factory, WbsElementGenerator.OtherFactories);
                 Assert.Contains(workObject, WbsElementGenerator.MainFactoryDepartments);
             }
             else
             {
+                Assert.Contains(type, WbsElementGenerator.PlaceholderOtherFactoryTypeCodes);
                 Assert.Contains(factory, WbsElementGenerator.OtherFactories);
-                Assert.Contains(
-                    workObject,
-                    WbsElementGenerator.MainFactoryDepartments
-                        .Concat(WbsElementGenerator.OtherFactoryObjects));
+                Assert.Contains(workObject, WbsElementGenerator.OtherFactoryObjects);
             }
         }
     }
 
     [Fact]
-    public void Next_FixedSeed_CoversFactoryAndYearCases()
+    public void Next_FixedSeed_CoversTypeYearAndFormCases()
     {
         List<Match> matches = Generate(seed: 42, count: 1000);
+        IEnumerable<string> types = WbsElementGenerator.MainFactoryTypeCodes
+            .Append(WbsElementGenerator.ServiceTypeCode)
+            .Concat(WbsElementGenerator.PlaceholderOtherFactoryTypeCodes);
 
-        Assert.Contains(matches, match =>
-            match.Groups["factory"].Value == WbsElementGenerator.MainFactory);
-        Assert.Contains(matches, match =>
-            match.Groups["factory"].Value != WbsElementGenerator.MainFactory
-            && WbsElementGenerator.MainFactoryDepartments.Contains(match.Groups["object"].Value));
-        Assert.Contains(matches, match =>
-            WbsElementGenerator.OtherFactoryObjects.Contains(match.Groups["object"].Value));
+        foreach (string type in types)
+        {
+            Assert.Contains(matches, match => match.Groups["type"].Value == type);
+        }
+
         Assert.Contains(matches, match =>
             match.Groups["year"].Value == WbsElementGenerator.PlaceholderNoYear);
         Assert.Contains(matches, match =>
