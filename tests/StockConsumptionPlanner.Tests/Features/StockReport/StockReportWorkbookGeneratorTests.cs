@@ -1,3 +1,4 @@
+using System.Globalization;
 using StockConsumptionPlanner.App.Features.StockReport.ImportStockReport;
 using StockConsumptionPlanner.App.Features.StockReport.InspectStockReport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
@@ -51,7 +52,13 @@ public sealed class StockReportWorkbookGeneratorTests
             Assert.Matches("^[0-9]{4}$", item.MaterialDocumentItem);
             Assert.InRange(item.MaterialDocumentYear, 2020, 2026);
             Assert.Equal(CellText(worksheet, item, StockReportField.MaterialNumber), item.MaterialNumber);
-            Assert.Matches("^[0-9]{12}$", item.MaterialNumber);
+            Assert.Matches("^[0-9]{7}$", item.MaterialNumber);
+            Assert.Equal(CellText(worksheet, item, StockReportField.BatchNumber), item.BatchNumber);
+            Assert.Matches("^[0-9]{6}/[0-9]{3}$", item.BatchNumber!);
+            Assert.StartsWith(
+                item.GoodsReceiptDate!.Value.ToString("yyMMdd", CultureInfo.InvariantCulture) + "/",
+                item.BatchNumber,
+                StringComparison.Ordinal);
             Assert.False(string.IsNullOrWhiteSpace(item.MaterialDescription));
             Assert.True(item.TotalStockQuantity > 0m);
             Assert.True(item.TotalStockValue > 0m);
@@ -68,6 +75,35 @@ public sealed class StockReportWorkbookGeneratorTests
             }
 
             Assert.Contains(item.StockType, new[] { "F", "X", "S", "T" });
+        }
+    }
+
+    [Fact]
+    public void Generate_ManyRows_NumbersBatchesSequentiallyPerReceiptDate()
+    {
+        StockReportGeneratorOptions options = new()
+        {
+            RowCount = 5000,
+            Seed = 3,
+            HeaderLanguage = StockReportHeaderLanguage.English,
+            SheetName = "Stock"
+        };
+
+        using MemoryStream stream = new();
+        StockReportWorkbookGenerator.Generate(stream, options);
+        StockReportImportResultDto result = _parser.Parse(stream, "generated.xlsx", IdentityMapping());
+
+        List<IGrouping<string, StockReportItemDto>> batchesPerDate = result.Items
+            .OrderBy(item => item.SourceRowNumber)
+            .GroupBy(item => item.BatchNumber![..6])
+            .ToList();
+        Assert.Contains(batchesPerDate, group => group.Count() > 1);
+        foreach (IGrouping<string, StockReportItemDto> group in batchesPerDate)
+        {
+            string[] expected = Enumerable.Range(1, group.Count())
+                .Select(batch => $"{group.Key}/{batch:D3}")
+                .ToArray();
+            Assert.Equal(expected, group.Select(item => item.BatchNumber).ToArray());
         }
     }
 
