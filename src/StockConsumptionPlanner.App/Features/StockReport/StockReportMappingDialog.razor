@@ -364,9 +364,15 @@
 
     private string DescribeIssue(StockReportPreviewIssue issue)
     {
-        string key = issue.Field == StockReportField.WbsElement
-            ? "PreviewIssueWbsElement"
-            : "PreviewIssueYear";
+        string key = issue.Field switch
+        {
+            StockReportField.WbsElement => "PreviewIssueWbsElement",
+            StockReportField.BatchNumber => "PreviewIssueBatch",
+            StockReportField.LocalCurrency => "PreviewIssueCurrency",
+            StockReportField.TotalStockQuantity => "PreviewIssueQuantity",
+            StockReportField.TotalStockValue => "PreviewIssueStockValue",
+            _ => "PreviewIssueYear"
+        };
         return L[
             key,
             issue.Column.ColumnLetter,

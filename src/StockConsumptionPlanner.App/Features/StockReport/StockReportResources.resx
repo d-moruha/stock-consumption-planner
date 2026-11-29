@@ -143,6 +143,18 @@
   <data name="PreviewIssueYear" xml:space="preserve">
     <value>Column {0} “{1}”, row {2}: “{3}” is not a 4-digit year</value>
   </data>
+  <data name="PreviewIssueBatch" xml:space="preserve">
+    <value>Column {0} “{1}”, row {2}: “{3}” does not match the batch format yyMMdd/NNN, for example 261129/001</value>
+  </data>
+  <data name="PreviewIssueCurrency" xml:space="preserve">
+    <value>Column {0} “{1}”, row {2}: “{3}” is not UAH</value>
+  </data>
+  <data name="PreviewIssueQuantity" xml:space="preserve">
+    <value>Column {0} “{1}”, row {2}: “{3}” is not a number with at most 3 decimal places</value>
+  </data>
+  <data name="PreviewIssueStockValue" xml:space="preserve">
+    <value>Column {0} “{1}”, row {2}: “{3}” is not a number with at most 2 decimal places</value>
+  </data>
   <data name="ColumnDisposition" xml:space="preserve">
     <value>Spreadsheet Column Disposition</value>
   </data>
