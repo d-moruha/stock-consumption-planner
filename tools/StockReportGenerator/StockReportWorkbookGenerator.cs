@@ -187,7 +187,8 @@ public static class StockReportWorkbookGenerator
             [StockReportField.MaterialDocumentNumber] = (NextDocumentNumber(random), false),
             [StockReportField.MaterialDocumentItem] = (NextDocumentItem(random), false),
             [StockReportField.MaterialDocumentYear] = (documentYear, true),
-            [StockReportField.WbsElement] = (specialStock == "Q" ? NextWbsElement(random) : string.Empty, false),
+            [StockReportField.WbsElement] =
+                (specialStock == "Q" ? WbsElementGenerator.Next(random) : string.Empty, false),
             [StockReportField.BatchNumber] = (NextDigits(random, 10), false),
             [StockReportField.MaterialNumber] = (NextMaterialNumber(random), false),
             [StockReportField.MaterialDescription] = (Pick(random, MaterialDescriptions), false),
@@ -229,11 +230,6 @@ public static class StockReportWorkbookGenerator
         }
 
         return builder.ToString();
-    }
-
-    private static string NextWbsElement(Random random)
-    {
-        return $"UA-{random.Next(1, 100):D2}-{random.Next(1, 1000):D4}.{random.Next(1, 100):D2}";
     }
 
     private static string NextPurchasingItem(Random random)
