@@ -84,31 +84,55 @@
     <value>Зберегти зіставлення в браузері</value>
   </data>
   <data name="Step2Title" xml:space="preserve">
-    <value>Крок 2 — зіставлення стовпців (цільових полів: {0})</value>
+    <value>Крок 2 — налаштоване зіставлення стовпців</value>
   </data>
   <data name="DetectedColumns" xml:space="preserve">
     <value>Знайдено стовпців: {0} (зіставлено: {1}, ігнорується: {2})</value>
   </data>
-  <data name="TargetField" xml:space="preserve">
-    <value>Цільове поле</value>
+  <data name="MappingDialogTitle" xml:space="preserve">
+    <value>Зіставлення стовпців — {0} / {1}</value>
   </data>
-  <data name="ExpectedHeader" xml:space="preserve">
-    <value>Очікуваний заголовок</value>
+  <data name="MapButton" xml:space="preserve">
+    <value>Зіставити</value>
   </data>
-  <data name="ExcelColumnMapping" xml:space="preserve">
-    <value>Стовпець Excel</value>
+  <data name="EditMapButton" xml:space="preserve">
+    <value>Змінити зіставлення</value>
   </data>
-  <data name="SampleValues" xml:space="preserve">
-    <value>Приклади значень</value>
+  <data name="ResetAllColumns" xml:space="preserve">
+    <value>Скинути</value>
   </data>
-  <data name="SelectExcelColumn" xml:space="preserve">
-    <value>-- Виберіть стовпець Excel --</value>
+  <data name="MissingRequiredFields" xml:space="preserve">
+    <value>Не зіставлено обов’язкові поля ({0}):</value>
   </data>
-  <data name="SamplePreview" xml:space="preserve">
-    <value>(приклад: {0})</value>
+  <data name="AllRequiredMapped" xml:space="preserve">
+    <value>Усі обов’язкові поля зіставлено</value>
   </data>
-  <data name="NoSample" xml:space="preserve">
-    <value>Немає прикладу</value>
+  <data name="IgnoreColumn" xml:space="preserve">
+    <value>— Ігнорувати стовпець —</value>
+  </data>
+  <data name="RequiredFieldsGroup" xml:space="preserve">
+    <value>Обов’язкові поля</value>
+  </data>
+  <data name="OptionalFieldsGroup" xml:space="preserve">
+    <value>Необов’язкові поля</value>
+  </data>
+  <data name="ColumnFieldLabel" xml:space="preserve">
+    <value>Поле для стовпця {0} «{1}»</value>
+  </data>
+  <data name="PreviewCaption" xml:space="preserve">
+    <value>Попередній перегляд аркуша</value>
+  </data>
+  <data name="PreviewRowsShown" xml:space="preserve">
+    <value>Перші {0} з {1} рядків даних</value>
+  </data>
+  <data name="MapRequiredFirst" xml:space="preserve">
+    <value>Спочатку зіставте всі обов’язкові поля</value>
+  </data>
+  <data name="SavedMappingColumnsDropped" xml:space="preserve">
+    <value>Пропущено стовпців, яких немає на аркуші: {0}</value>
+  </data>
+  <data name="UnnamedColumn" xml:space="preserve">
+    <value>Стовпець {0}</value>
   </data>
   <data name="ColumnDisposition" xml:space="preserve">
     <value>Використання стовпців таблиці</value>
@@ -190,12 +214,6 @@
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Очистити</value>
-  </data>
-  <data name="Expand" xml:space="preserve">
-    <value>Розгорнути</value>
-  </data>
-  <data name="Collapse" xml:space="preserve">
-    <value>Згорнути</value>
   </data>
   <data name="NoItems" xml:space="preserve">
     <value>Збережених позицій звіту про запаси немає. Завантажте та імпортуйте файл .xlsx вище.</value>

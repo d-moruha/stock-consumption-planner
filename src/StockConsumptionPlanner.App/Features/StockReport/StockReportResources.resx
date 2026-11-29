@@ -84,31 +84,55 @@
     <value>Save Mapping in Browser</value>
   </data>
   <data name="Step2Title" xml:space="preserve">
-    <value>Step 2 — Interactive Column Mapping ({0} Target Fields)</value>
+    <value>Step 2 — Configured Column Mapping</value>
   </data>
   <data name="DetectedColumns" xml:space="preserve">
     <value>Detected {0} columns ({1} mapped, {2} ignored)</value>
   </data>
-  <data name="TargetField" xml:space="preserve">
-    <value>Target Field</value>
+  <data name="MappingDialogTitle" xml:space="preserve">
+    <value>Column mapping — {0} / {1}</value>
   </data>
-  <data name="ExpectedHeader" xml:space="preserve">
-    <value>Ukrainian / Expected Header</value>
+  <data name="MapButton" xml:space="preserve">
+    <value>Map</value>
   </data>
-  <data name="ExcelColumnMapping" xml:space="preserve">
-    <value>Excel Column Mapping</value>
+  <data name="EditMapButton" xml:space="preserve">
+    <value>Edit map</value>
   </data>
-  <data name="SampleValues" xml:space="preserve">
-    <value>Sample Values</value>
+  <data name="ResetAllColumns" xml:space="preserve">
+    <value>Reset</value>
   </data>
-  <data name="SelectExcelColumn" xml:space="preserve">
-    <value>-- Select Excel Column --</value>
+  <data name="MissingRequiredFields" xml:space="preserve">
+    <value>Required fields not mapped ({0}):</value>
   </data>
-  <data name="SamplePreview" xml:space="preserve">
-    <value>(sample: {0})</value>
+  <data name="AllRequiredMapped" xml:space="preserve">
+    <value>All required fields are mapped</value>
   </data>
-  <data name="NoSample" xml:space="preserve">
-    <value>No sample</value>
+  <data name="IgnoreColumn" xml:space="preserve">
+    <value>— Ignore column —</value>
+  </data>
+  <data name="RequiredFieldsGroup" xml:space="preserve">
+    <value>Required fields</value>
+  </data>
+  <data name="OptionalFieldsGroup" xml:space="preserve">
+    <value>Optional fields</value>
+  </data>
+  <data name="ColumnFieldLabel" xml:space="preserve">
+    <value>Field for column {0} “{1}”</value>
+  </data>
+  <data name="PreviewCaption" xml:space="preserve">
+    <value>Sheet preview</value>
+  </data>
+  <data name="PreviewRowsShown" xml:space="preserve">
+    <value>First {0} of {1} data rows</value>
+  </data>
+  <data name="MapRequiredFirst" xml:space="preserve">
+    <value>Map all required fields first</value>
+  </data>
+  <data name="SavedMappingColumnsDropped" xml:space="preserve">
+    <value>Skipped columns not on this sheet: {0}</value>
+  </data>
+  <data name="UnnamedColumn" xml:space="preserve">
+    <value>Column {0}</value>
   </data>
   <data name="ColumnDisposition" xml:space="preserve">
     <value>Spreadsheet Column Disposition</value>
@@ -190,12 +214,6 @@
   </data>
   <data name="Clear" xml:space="preserve">
     <value>Clear</value>
-  </data>
-  <data name="Expand" xml:space="preserve">
-    <value>Expand</value>
-  </data>
-  <data name="Collapse" xml:space="preserve">
-    <value>Collapse</value>
   </data>
   <data name="NoItems" xml:space="preserve">
     <value>No stock report items are currently stored. Upload and import an .xlsx file above.</value>

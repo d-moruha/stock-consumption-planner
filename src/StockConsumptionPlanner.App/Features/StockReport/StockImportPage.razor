@@ -44,40 +44,17 @@
                     @onclick="ReinspectCurrentFileAsync">
                 @L["Reinspect"]
             </button>
-            <button type="button"
-                    class="btn btn-outline-secondary btn-sm"
-                    disabled="@(_inspection is null)"
-                    @onclick="ApplyAutoSuggestedMapping">
-                @L["ResetMapping"]
-            </button>
-            <button type="button"
-                    class="btn btn-outline-secondary btn-sm"
-                    disabled="@(_inspection is null)"
-                    @onclick="LoadSavedMappingFromStorageAsync">
-                @L["LoadSavedMapping"]
-            </button>
-            <button type="button"
-                    class="btn btn-outline-secondary btn-sm"
-                    disabled="@(_inspection is null)"
-                    @onclick="SaveMappingToStorageAsync">
-                @L["SaveMapping"]
-            </button>
-            @if (_inspection is not null)
-            {
-                <button type="button"
-                        class="btn btn-outline-secondary btn-sm"
-                        aria-expanded="@(IsFileSettingsCollapsed ? "false" : "true")"
-                        @onclick="ToggleMapping">
-                    @(IsFileSettingsCollapsed ? L["Expand"] : L["Collapse"])
-                </button>
-            }
         </div>
     </div>
-    <div class="card-body" hidden="@IsFileSettingsCollapsed">
+    <div class="card-body">
         <div class="row g-3 align-items-end">
             <div class="col-5">
                 <label class="form-label fw-semibold" for="excelFileInput">@L["ExcelWorkbook"]</label>
-                <InputFile id="excelFileInput" class="form-control" accept=".xlsx" OnChange="OnFileSelectedAsync" />
+                <InputFile @key="_fileInputKey"
+                           id="excelFileInput"
+                           class="form-control"
+                           accept=".xlsx"
+                           OnChange="OnFileSelectedAsync" />
             </div>
 
             <div class="col-3">
@@ -125,115 +102,81 @@
 
 @if (_inspection is not null)
 {
-    <div class="stock-mapping-card card border-0 shadow-sm mb-3
-                @(_isMappingExpanded ? "scroll-table-card" : null)">
+    IReadOnlyList<StockReportFieldMetadata> missingFields = GetMissingRequiredFields();
+
+    <div class="stock-mapping-card card border-0 shadow-sm mb-3">
         <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between
                     align-items-center gap-2">
-            <span class="fw-semibold">@L["Step2Title", StockReportFieldCatalog.All.Count]</span>
-            <div class="d-flex gap-3 align-items-center">
-                <span class="small text-muted">
+            <span class="fw-semibold">@L["Step2Title"]</span>
+            <div class="d-flex gap-2 align-items-center">
+                <span class="small text-muted me-1">
                     @L[
                         "DetectedColumns",
                         _inspection.Columns.Count,
                         GetMappedColumnCount(),
                         GetIgnoredColumns().Count]
                 </span>
-                <button type="button"
-                        class="btn btn-primary btn-sm"
-                        disabled="@(!AreRequiredFieldsMapped() || _isBusy)"
-                        @onclick="ExecuteImportAsync">
-                    @L["ImportButton"]
+                <button @ref="_editMapButton"
+                        type="button"
+                        class="btn btn-outline-primary btn-sm"
+                        disabled="@_isBusy"
+                        @onclick="OpenMappingDialog">
+                    @L["EditMapButton"]
                 </button>
                 <button type="button"
                         class="btn btn-outline-secondary btn-sm"
-                        aria-expanded="@(_isMappingExpanded ? "true" : "false")"
-                        @onclick="ToggleMapping">
-                    @(_isMappingExpanded ? L["Collapse"] : L["Expand"])
+                        disabled="@_isBusy"
+                        @onclick="CancelPendingImport">
+                    @L["Cancel"]
+                </button>
+                <button @ref="_importButton"
+                        type="button"
+                        class="btn btn-primary btn-sm"
+                        disabled="@(missingFields.Count > 0 || _isBusy)"
+                        @onclick="ExecuteImportAsync">
+                    @if (_isBusy)
+                    {
+                        <span class="spinner-border spinner-border-sm me-1"
+                              aria-hidden="true"></span>
+                    }
+                    @L["ImportButton"]
                 </button>
             </div>
         </div>
-        <div class="card-body scroll-table-body stock-mapping-body"
-             hidden="@(!_isMappingExpanded)">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th style="width: 24%;">@L["TargetField"]</th>
-                            <th style="width: 24%;">@L["ExpectedHeader"]</th>
-                            <th style="width: 34%;">@L["ExcelColumnMapping"]</th>
-                            <th style="width: 18%;">@L["SampleValues"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (StockReportFieldMetadata metadata in StockReportFieldCatalog.All)
-                        {
-                            int selectedCol = GetSelectedColumn(metadata.Field);
-                            DetectedExcelColumnDto? colInfo = _inspection.Columns.FirstOrDefault(c => c.ColumnIndex == selectedCol);
-
-                            <tr>
-                                <td>
-                                    <div class="fw-semibold">@metadata.GetLocalizedName()</div>
-                                    <code class="small">@metadata.Key</code>
-                                    <span class="badge bg-light text-dark border ms-1">@metadata.GetLocalizedTypeName(L)</span>
-                                    <span class="badge @(metadata.IsRequired ? "bg-danger-subtle text-danger-emphasis" : "bg-light text-muted") border ms-1">@(metadata.IsRequired ? L["Required"] : L["Optional"])</span>
-                                </td>
-                                <td>
-                                    <div>@metadata.UkrainianName</div>
-                                    <div class="small text-muted">@metadata.GetLocalizedDescription(L)</div>
-                                </td>
-                                <td>
-                                    <select class="form-select @(selectedCol > 0 ? "border-success" : metadata.IsRequired ? "border-danger" : null)"
-                                            value="@selectedCol"
-                                            @onchange="e => OnFieldColumnChanged(metadata.Field, e.Value?.ToString())">
-                                        <option value="0">@L["SelectExcelColumn"]</option>
-                                        @foreach (DetectedExcelColumnDto column in _inspection.Columns)
-                                        {
-                                            string samplePreview = column.SampleValues.Count > 0
-                                                ? " " + L["SamplePreview", string.Join(", ", column.SampleValues.Take(2))]
-                                                : string.Empty;
-                                            <option value="@column.ColumnIndex">
-                                                [@column.ColumnLetter] @column.HeaderText@samplePreview
-                                            </option>
-                                        }
-                                    </select>
-                                </td>
-                                <td>
-                                    @if (colInfo is not null && colInfo.SampleValues.Count > 0)
-                                    {
-                                        <div class="small text-truncate" style="max-width: 240px;" title="@string.Join(" | ", colInfo.SampleValues)">
-                                            @string.Join(" | ", colInfo.SampleValues)
-                                        </div>
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small">@L["NoSample"]</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-            <div class="column-disposition border rounded p-3 bg-light">
-                <div class="small fw-semibold text-uppercase text-muted mb-2">@L["ColumnDisposition"]</div>
-                <div class="d-flex flex-wrap gap-2">
-                    @foreach (DetectedExcelColumnDto col in _inspection.Columns)
-                    {
-                        StockReportField? mappedField = GetFieldForColumn(col.ColumnIndex);
-                        if (mappedField.HasValue)
-                        {
-                            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle px-2 py-1">
-                                [@col.ColumnLetter] @col.HeaderText &rarr; @mappedField.Value.GetLocalizedName()
-                            </span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle px-2 py-1">
-                                [@col.ColumnLetter] @col.HeaderText @L["Ignored"]
-                            </span>
-                        }
-                    }
+        <div class="card-body py-2">
+            @if (missingFields.Count > 0)
+            {
+                <div class="small text-danger-emphasis mb-2">
+                    <span class="fw-semibold">
+                        @L["MissingRequiredFields", missingFields.Count]
+                    </span>
+                    @string.Join(", ", missingFields.Select(field => field.GetLocalizedName()))
                 </div>
+            }
+            <div class="column-disposition"
+                 role="list"
+                 aria-label="@L["ColumnDisposition"]">
+                @foreach (DetectedExcelColumnDto col in _inspection.Columns)
+                {
+                    StockReportField? mappedField = GetFieldForColumn(col.ColumnIndex);
+                    string header = StockReportMappingDialog.GetHeaderText(col, L);
+                    if (mappedField.HasValue)
+                    {
+                        <span role="listitem"
+                              class="badge bg-success-subtle text-success-emphasis border
+                                     border-success-subtle px-2 py-1">
+                            [@col.ColumnLetter] @header &rarr; @mappedField.Value.GetLocalizedName()
+                        </span>
+                    }
+                    else
+                    {
+                        <span role="listitem"
+                              class="badge bg-secondary-subtle text-secondary-emphasis border
+                                     border-secondary-subtle px-2 py-1">
+                            [@col.ColumnLetter] @header @L["Ignored"]
+                        </span>
+                    }
+                }
             </div>
         </div>
     </div>
@@ -272,8 +215,7 @@
     </div>
 }
 
-<div class="stock-report-card card border-0 shadow-sm
-            @(IsStoredReportCollapsed ? null : "scroll-table-card")">
+<div class="stock-report-card card border-0 shadow-sm scroll-table-card">
     <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between
                 align-items-center gap-2">
         <div>
@@ -286,15 +228,12 @@
             }
         </div>
         <div class="d-flex gap-2 align-items-center">
-            @if (!IsStoredReportCollapsed)
-            {
-                <input type="search"
-                       class="form-control form-control-sm"
-                       style="min-width: 260px;"
-                       placeholder="@L["SearchPlaceholder"]"
-                       @bind="_searchQuery"
-                       @bind:event="oninput" />
-            }
+            <input type="search"
+                   class="form-control form-control-sm"
+                   style="min-width: 260px;"
+                   placeholder="@L["SearchPlaceholder"]"
+                   @bind="_searchQuery"
+                   @bind:event="oninput" />
             @if (_currentBatch is not null)
             {
                 <button type="button"
@@ -303,22 +242,12 @@
                     @L["Clear"]
                 </button>
             }
-            @if (_inspection is not null)
-            {
-                <button type="button"
-                        class="btn btn-outline-secondary btn-sm"
-                        aria-expanded="@(IsStoredReportCollapsed ? "false" : "true")"
-                        @onclick="ToggleMapping">
-                    @(IsStoredReportCollapsed ? L["Expand"] : L["Collapse"])
-                </button>
-            }
         </div>
     </div>
 
     @if (_currentBatch is null || _currentBatch.Items.Count == 0)
     {
-        <div class="card-body text-center text-muted py-5"
-             hidden="@IsStoredReportCollapsed">
+        <div class="card-body text-center text-muted py-5">
             @L["NoItems"]
         </div>
     }
@@ -326,8 +255,7 @@
     {
         IReadOnlyList<StockReportItem> filteredItems = GetFilteredItems();
 
-        <div class="card-body border-bottom bg-light py-2"
-             hidden="@IsStoredReportCollapsed">
+        <div class="card-body border-bottom bg-light py-2">
             <div class="row text-center">
                 <div class="col-3">
                     <span class="text-muted small">@L["ValidRows"]</span>
@@ -352,7 +280,7 @@
             </div>
         </div>
 
-        <div class="table-responsive" hidden="@IsStoredReportCollapsed">
+        <div class="table-responsive">
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light sticky-top">
                     <tr>
@@ -389,6 +317,18 @@
                             OnClose="CloseClearDialog" />
 }
 
+@if (_draftMapping is not null && _inspection is not null)
+{
+    <StockReportMappingDialog Inspection="_inspection"
+                              Mapping="_draftMapping"
+                              Notice="@_dialogNotice"
+                              IsNoticeError="_isDialogNoticeError"
+                              OnMap="ApplyMapping"
+                              OnCancel="CloseMappingDialog"
+                              OnLoadSaved="LoadSavedMappingFromStorageAsync"
+                              OnSave="SaveMappingToStorageAsync" />
+}
+
 @code {
     private const long MaxUploadFileSizeBytes = 25 * 1024 * 1024;
     private const string LocalStorageKey = "scp.stockReport.lastColumnMapping.v2";
@@ -408,15 +348,35 @@
     private StockReportImportResultDto? _lastImportResult;
     private StockReportBatch? _currentBatch;
     private bool _isClearDialogOpen;
-    private bool _isMappingExpanded;
-
-    private bool IsStoredReportCollapsed => _inspection is not null && _isMappingExpanded;
-
-    private bool IsFileSettingsCollapsed => _inspection is not null && !_isMappingExpanded;
+    private Dictionary<StockReportField, int>? _draftMapping;
+    private string? _dialogNotice;
+    private bool _isDialogNoticeError;
+    private int _fileInputKey;
+    private ElementReference _editMapButton;
+    private ElementReference _importButton;
+    private bool _focusAfterDialog;
 
     protected override async Task OnInitializedAsync()
     {
         _currentBatch = await StockReportRepository.GetCurrentAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusAfterDialog || _draftMapping is not null || _inspection is null)
+        {
+            return;
+        }
+
+        _focusAfterDialog = false;
+        if (GetMissingRequiredFields().Count == 0 && !_isBusy)
+        {
+            await _importButton.FocusAsync();
+        }
+        else
+        {
+            await _editMapButton.FocusAsync();
+        }
     }
 
     private async Task OnFileSelectedAsync(InputFileChangeEventArgs args)
@@ -496,7 +456,7 @@
             _headerRowNumber = _inspection.HeaderRowNumber;
             _dataStartRowNumber = _inspection.DataStartRowNumber;
             ApplyAutoSuggestedMapping();
-            _isMappingExpanded = true;
+            OpenMappingDialog();
         }
         catch (Exception ex)
         {
@@ -519,21 +479,61 @@
         }
     }
 
-    private int GetSelectedColumn(StockReportField field)
+    private void OpenMappingDialog()
     {
-        return _fieldColumnMap.TryGetValue(field, out int colIndex) ? colIndex : 0;
+        _draftMapping = new Dictionary<StockReportField, int>(_fieldColumnMap);
+        _dialogNotice = null;
+        _isDialogNoticeError = false;
     }
 
-    private void OnFieldColumnChanged(StockReportField field, string? rawValue)
+    private void ApplyMapping(IReadOnlyDictionary<StockReportField, int> mapping)
     {
-        if (int.TryParse(rawValue, out int colIndex) && colIndex > 0)
+        if (_inspection is null)
         {
-            _fieldColumnMap[field] = colIndex;
+            return;
         }
-        else
+
+        _fieldColumnMap = KeepUniqueSheetColumns(mapping);
+        CloseMappingDialog();
+    }
+
+    private void CloseMappingDialog()
+    {
+        _draftMapping = null;
+        _dialogNotice = null;
+        _focusAfterDialog = true;
+    }
+
+    private void CancelPendingImport()
+    {
+        _fileBytes = null;
+        _uploadedFileName = null;
+        _inspection = null;
+        _fieldColumnMap = new Dictionary<StockReportField, int>();
+        _draftMapping = null;
+        _selectedSheetName = null;
+        _headerRowNumber = 1;
+        _dataStartRowNumber = 2;
+        _fileInputKey++;
+    }
+
+    private Dictionary<StockReportField, int> KeepUniqueSheetColumns(
+        IReadOnlyDictionary<StockReportField, int> mapping)
+    {
+        HashSet<int> sheetColumns =
+            _inspection?.Columns.Select(c => c.ColumnIndex).ToHashSet() ?? [];
+        Dictionary<StockReportField, int> result = new();
+        foreach (StockReportFieldMetadata metadata in StockReportFieldCatalog.All)
         {
-            _fieldColumnMap.Remove(field);
+            if (mapping.TryGetValue(metadata.Field, out int column)
+                && sheetColumns.Contains(column)
+                && !result.ContainsValue(column))
+            {
+                result[metadata.Field] = column;
+            }
         }
+
+        return result;
     }
 
     private int GetMappedColumnCount()
@@ -565,22 +565,18 @@
         return null;
     }
 
-    private bool AreRequiredFieldsMapped()
+    private IReadOnlyList<StockReportFieldMetadata> GetMissingRequiredFields()
     {
-        foreach (StockReportFieldMetadata metadata in StockReportFieldCatalog.Required)
-        {
-            if (!_fieldColumnMap.TryGetValue(metadata.Field, out int colIndex) || colIndex <= 0)
-            {
-                return false;
-            }
-        }
-
-        return true;
+        return StockReportFieldCatalog.Required
+            .Where(metadata => !_fieldColumnMap.ContainsKey(metadata.Field))
+            .ToList();
     }
 
     private async Task ExecuteImportAsync()
     {
-        if (_fileBytes is null || string.IsNullOrWhiteSpace(_uploadedFileName))
+        if (_fileBytes is null
+            || string.IsNullOrWhiteSpace(_uploadedFileName)
+            || GetMissingRequiredFields().Count > 0)
         {
             return;
         }
@@ -606,7 +602,6 @@
 
             await StockReportRepository.SaveCurrentAsync(batch);
             _currentBatch = batch;
-            _isMappingExpanded = false;
 
             _statusMessage = L[
                 "StatusImported",
@@ -635,18 +630,17 @@
                 SheetName = _selectedSheetName,
                 HeaderRowNumber = _headerRowNumber,
                 DataStartRowNumber = _dataStartRowNumber,
-                FieldColumnMap = new Dictionary<StockReportField, int>(_fieldColumnMap)
+                FieldColumnMap = new Dictionary<StockReportField, int>(
+                    _draftMapping ?? _fieldColumnMap)
             };
 
             string json = JsonSerializer.Serialize(dto);
             await JsRuntime.InvokeVoidAsync("localStorage.setItem", LocalStorageKey, json);
-            _isErrorStatus = false;
-            _statusMessage = L["StatusMappingSaved"];
+            SetDialogNotice(L["StatusMappingSaved"], isError: false);
         }
         catch (Exception ex)
         {
-            _isErrorStatus = true;
-            _statusMessage = L["StatusMappingSaveFailed", ex.Message];
+            SetDialogNotice(L["StatusMappingSaveFailed", ex.Message], isError: true);
         }
     }
 
@@ -654,38 +648,58 @@
     {
         try
         {
-            string? json = await JsRuntime.InvokeAsync<string?>("localStorage.getItem", LocalStorageKey);
+            string? json = await JsRuntime.InvokeAsync<string?>(
+                "localStorage.getItem",
+                LocalStorageKey);
             if (string.IsNullOrWhiteSpace(json))
             {
-                _isErrorStatus = true;
-                _statusMessage = L["StatusNoSavedMapping"];
+                SetDialogNotice(L["StatusNoSavedMapping"], isError: true);
                 return;
             }
 
-            StockReportColumnMappingDto? dto = JsonSerializer.Deserialize<StockReportColumnMappingDto>(json);
+            StockReportColumnMappingDto? dto =
+                JsonSerializer.Deserialize<StockReportColumnMappingDto>(json);
             if (dto is null)
             {
-                _isErrorStatus = true;
-                _statusMessage = L["StatusSavedMappingInvalid"];
+                SetDialogNotice(L["StatusSavedMappingInvalid"], isError: true);
                 return;
             }
 
-            _headerRowNumber = Math.Max(1, dto.HeaderRowNumber);
-            _dataStartRowNumber = Math.Max(_headerRowNumber + 1, dto.DataStartRowNumber);
-            _fieldColumnMap = new Dictionary<StockReportField, int>(dto.FieldColumnMap);
-            _isErrorStatus = false;
-            _statusMessage = L["StatusMappingLoaded"];
+            int headerRow = Math.Max(1, dto.HeaderRowNumber);
+            int dataStartRow = Math.Max(headerRow + 1, dto.DataStartRowNumber);
+            if (headerRow != _headerRowNumber || dataStartRow != _dataStartRowNumber)
+            {
+                _headerRowNumber = headerRow;
+                _dataStartRowNumber = dataStartRow;
+                InspectCurrentBytes();
+            }
+
+            Dictionary<StockReportField, int> loaded = KeepUniqueSheetColumns(dto.FieldColumnMap);
+            List<string> droppedColumns = dto.FieldColumnMap
+                .Where(pair => !loaded.ContainsKey(pair.Key))
+                .Select(pair => ExcelWorksheetHelper.GetColumnLetterFromNumber(pair.Value))
+                .Distinct()
+                .ToList();
+            _draftMapping = loaded;
+
+            string notice = L["StatusMappingLoaded"];
+            if (droppedColumns.Count > 0)
+            {
+                notice += " " + L["SavedMappingColumnsDropped", string.Join(", ", droppedColumns)];
+            }
+
+            SetDialogNotice(notice, isError: false);
         }
         catch (Exception ex)
         {
-            _isErrorStatus = true;
-            _statusMessage = L["StatusMappingLoadFailed", ex.Message];
+            SetDialogNotice(L["StatusMappingLoadFailed", ex.Message], isError: true);
         }
     }
 
-    private void ToggleMapping()
+    private void SetDialogNotice(string message, bool isError)
     {
-        _isMappingExpanded = !_isMappingExpanded;
+        _dialogNotice = message;
+        _isDialogNoticeError = isError;
     }
 
     private void OpenClearDialog()
