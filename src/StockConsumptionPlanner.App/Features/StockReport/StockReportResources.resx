@@ -134,6 +134,15 @@
   <data name="UnnamedColumn" xml:space="preserve">
     <value>Column {0}</value>
   </data>
+  <data name="PreviewIssuesTitle" xml:space="preserve">
+    <value>Invalid values in the preview rows ({0}); Map is still available:</value>
+  </data>
+  <data name="PreviewIssueWbsElement" xml:space="preserve">
+    <value>Column {0} “{1}”, row {2}: “{3}” does not match the WBS element template TTT-FACTORY-YY-OBJECT.00 or .00.00</value>
+  </data>
+  <data name="PreviewIssueYear" xml:space="preserve">
+    <value>Column {0} “{1}”, row {2}: “{3}” is not a 4-digit year</value>
+  </data>
   <data name="ColumnDisposition" xml:space="preserve">
     <value>Spreadsheet Column Disposition</value>
   </data>
