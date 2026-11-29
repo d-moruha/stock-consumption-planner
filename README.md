@@ -162,7 +162,7 @@ Main-factory WBS type codes:
 
 Type codes used by other factories are not documented.
 
-The importer stores the WBS element as free text and does not check this template. `tools/StockReportGenerator` generates WBS elements in both forms. It uses the four main-factory type codes. Its other-factory type codes (`OFA`, `OFB`) and its no-year value (`00`) are placeholders, and its factory and object codes are invented.
+The importer stores the WBS element as free text and does not check this template. For the WBS elements the test data generator writes, see [Stock Report Test Data Generator](#stock-report-test-data-generator).
 
 ## API Endpoints
 
@@ -204,12 +204,21 @@ Generated values:
 | `MaterialNumber` | 7 characters, digits only | `0451207` |
 | `BatchNumber` | `yyMMdd/NNN`: the goods receipt date as 6 digits (2-digit year, month, day, each zero-padded), then the 3-digit batch number of that date, counting `001`, `002`, `003`, … (after `999` it starts again at `001`) | `261129/001` is the first batch received on 29.11.2026 |
 | `StockCreationDate`, `GoodsReceiptDate` | `dd.MM.yyyy`, a day in the document year | `29.11.2026` |
-| `WbsElement` | `UA-NN-NNNN.NN`, only for special stock `Q` | `UA-03-0125.07` |
+| `WbsElement` | The [WBS element template](#wbs-element-format), only for special stock `Q` (see below) | `PMO-UA20-25-D0100.02.01` |
 | `TotalStockQuantity` | `0.001`–`10000`, up to 3 decimals | `125.5` |
 | `TotalStockValue` | `0.01`–`1000000`, 2 decimals, currency `UAH` | `48210.75` |
 | `PurchaseOrder` / `PurchaseRequisition` | `45` / `37` or `48`, then 8 digits | `4500012345` |
 | `PurchaseOrderItem` / `PurchaseRequisitionItem` | 5 digits, multiples of 10 | `00010` |
 | `Vendor` | 10 digits | `0000104567` |
+
+WBS elements come in both forms, `TTT-XXXX-00-XXXXX.00` and `TTT-XXXX-00-XXXXX.00.00`:
+
+- Main-factory work (`ITI`, `PRI`, `PSO`) uses the main factory `UA10` and one of its departments.
+- Services to other factories (`PMO`) use another factory's code with a main-factory department.
+- Other factories' own work uses another factory's code and work object.
+- The year is `20`–`26`, or `00` for "no year".
+
+The other-factory type codes (`OFA`, `OFB`) and the no-year value `00` are placeholders, and the factory, department, and object codes are invented.
 
 Codes and numbers that may start with zeros are written as text cells, so the zeros are kept. The remaining columns are picked from small fixed lists of sample values.
 
