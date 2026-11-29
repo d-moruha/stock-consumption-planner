@@ -14,6 +14,8 @@ public interface IStockReportExcelInspector
 
 public sealed class InspectStockReportHandler : IStockReportExcelInspector
 {
+    public const int PreviewRowCount = 20;
+
     public StockReportInspectionDto Inspect(
         Stream excelStream,
         string fileName,
@@ -37,7 +39,9 @@ public sealed class InspectStockReportHandler : IStockReportExcelInspector
                 resolvedDataStartRow,
                 0,
                 [],
-                new Dictionary<StockReportField, int>());
+                new Dictionary<StockReportField, int>(),
+                [],
+                0);
         }
 
         int firstCol = worksheet.FirstColumn;
@@ -71,6 +75,24 @@ public sealed class InspectStockReportHandler : IStockReportExcelInspector
         }
 
         Dictionary<StockReportField, int> suggestedMapping = SuggestMapping(columns);
+        List<StockReportPreviewRowDto> previewRows = new();
+        int dataRowCount = 0;
+        for (int rowIndex = resolvedDataStartRow; rowIndex <= lastRow; rowIndex++)
+        {
+            List<string> cells = columns
+                .Select(column => worksheet.GetCellString(rowIndex, column.ColumnIndex))
+                .ToList();
+            if (cells.All(string.IsNullOrWhiteSpace))
+            {
+                continue;
+            }
+
+            dataRowCount++;
+            if (previewRows.Count < PreviewRowCount)
+            {
+                previewRows.Add(new StockReportPreviewRowDto(rowIndex, cells));
+            }
+        }
 
         return new StockReportInspectionDto(
             fileName,
@@ -80,7 +102,9 @@ public sealed class InspectStockReportHandler : IStockReportExcelInspector
             resolvedDataStartRow,
             lastRow,
             columns,
-            suggestedMapping);
+            suggestedMapping,
+            previewRows,
+            dataRowCount);
     }
 
     public static Dictionary<StockReportField, int> SuggestMapping(IReadOnlyList<DetectedExcelColumnDto> columns)

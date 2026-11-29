@@ -117,6 +117,17 @@ public sealed class ImportStockReportHandler : IStockReportExcelParser
                 throw new ArgumentException($"Invalid column mapping for field '{pair.Key}'.");
             }
         }
+
+        IGrouping<int, KeyValuePair<StockReportField, int>>? duplicate = mapping.FieldColumnMap
+            .GroupBy(pair => pair.Value)
+            .FirstOrDefault(group => group.Count() > 1);
+        if (duplicate is not null)
+        {
+            string fields = string.Join(", ", duplicate.Select(pair => $"'{pair.Key}'"));
+            string column = ExcelWorksheetHelper.GetColumnLetterFromNumber(duplicate.Key);
+            throw new ArgumentException(
+                $"Column {column} is mapped to more than one field: {fields}.");
+        }
     }
 
     private static StockReportItemDto ReadItem(StockReportRowReader row)
