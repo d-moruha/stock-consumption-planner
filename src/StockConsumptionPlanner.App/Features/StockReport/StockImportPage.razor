@@ -27,11 +27,17 @@
     </div>
 }
 
-<div class="card border-0 shadow-sm mb-3">
+<div class="import-step import-step-file card border-0 shadow-sm mb-3
+            @GetStepClass(IsFileStepComplete)">
     <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between
                 align-items-center gap-2">
         <div class="d-flex align-items-center gap-2">
+            <StockImportStepToggle StepNumber="1"
+                                   BodyId="importStep1Body"
+                                   IsCollapsed="_isFileStepCollapsed"
+                                   OnToggle="ToggleFileStep" />
             <span class="fw-semibold">@L["Step1Title"]</span>
+            @RenderStepDone(IsFileStepComplete)
             @if (!string.IsNullOrWhiteSpace(_uploadedFileName))
             {
                 <span class="badge bg-primary">@_uploadedFileName</span>
@@ -46,7 +52,7 @@
             </button>
         </div>
     </div>
-    <div class="card-body">
+    <div id="importStep1Body" class="card-body @(_isFileStepCollapsed ? "d-none" : null)">
         <div class="row g-3 align-items-end">
             <div class="col-5">
                 <label class="form-label fw-semibold" for="excelFileInput">@L["ExcelWorkbook"]</label>
@@ -104,10 +110,18 @@
 {
     IReadOnlyList<StockReportFieldMetadata> missingFields = GetMissingRequiredFields();
 
-    <div class="stock-mapping-card card border-0 shadow-sm mb-3">
+    <div class="import-step stock-mapping-card card border-0 shadow-sm mb-3
+                @GetStepClass(missingFields.Count == 0)">
         <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between
                     align-items-center gap-2">
-            <span class="fw-semibold">@L["Step2Title"]</span>
+            <div class="d-flex align-items-center gap-2">
+                <StockImportStepToggle StepNumber="2"
+                                       BodyId="importStep2Body"
+                                       IsCollapsed="_isMapStepCollapsed"
+                                       OnToggle="ToggleMapStep" />
+                <span class="fw-semibold">@L["Step2Title"]</span>
+                @RenderStepDone(missingFields.Count == 0)
+            </div>
             <div class="d-flex gap-2 align-items-center">
                 <span class="small text-muted me-1">
                     @L[
@@ -121,7 +135,7 @@
                         class="btn btn-outline-primary btn-sm"
                         disabled="@_isBusy"
                         @onclick="OpenMappingDialog">
-                    @L["EditMapButton"]
+                    @L[_isMapApplied ? "EditMapButton" : "OpenMapButton"]
                 </button>
                 <button type="button"
                         class="btn btn-outline-secondary btn-sm"
@@ -143,7 +157,8 @@
                 </button>
             </div>
         </div>
-        <div class="card-body py-2">
+        <div id="importStep2Body"
+             class="card-body py-2 @(_isMapStepCollapsed ? "d-none" : null)">
             @if (missingFields.Count > 0)
             {
                 <div class="small text-danger-emphasis mb-2">
@@ -215,14 +230,20 @@
     </div>
 }
 
-<div class="stock-report-card card border-0 shadow-sm scroll-table-card">
+<div class="import-step stock-report-card card border-0 shadow-sm scroll-table-card
+            @GetStepClass(_currentBatch is not null)">
     <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between
                 align-items-center gap-2">
-        <div>
+        <div class="d-flex align-items-center gap-2">
+            <StockImportStepToggle StepNumber="3"
+                                   BodyId="importStep3Body"
+                                   IsCollapsed="_isReportStepCollapsed"
+                                   OnToggle="ToggleReportStep" />
             <span class="fw-semibold">@L["Step3Title"]</span>
+            @RenderStepDone(_currentBatch is not null)
             @if (_currentBatch is not null)
             {
-                <span class="text-muted small ms-2">
+                <span class="text-muted small">
                     @L["StoredReportSummary", _currentBatch.SourceFileName, _currentBatch.SheetName, _currentBatch.TotalRows]
                 </span>
             }
@@ -245,67 +266,82 @@
         </div>
     </div>
 
-    @if (_currentBatch is null || _currentBatch.Items.Count == 0)
-    {
-        <div class="card-body text-center text-muted py-5">
-            @L["NoItems"]
-        </div>
-    }
-    else
-    {
-        IReadOnlyList<StockReportItem> filteredItems = GetFilteredItems();
+    <div id="importStep3Body"
+         class="scroll-table-body @(_isReportStepCollapsed ? "d-none" : null)">
+        @if (_currentBatch is null || _currentBatch.Items.Count == 0)
+        {
+            <div class="card-body text-center text-muted py-5">
+                @L["NoItems"]
+            </div>
+        }
+        else
+        {
+            IReadOnlyList<StockReportItem> filteredItems = GetFilteredItems();
 
-        <div class="card-body border-bottom bg-light py-2">
-            <div class="row text-center">
-                <div class="col-3">
-                    <span class="text-muted small">@L["ValidRows"]</span>
-                    <strong class="ms-1">@_currentBatch.TotalRows</strong>
-                    @if (filteredItems.Count != _currentBatch.TotalRows)
-                    {
-                        <span class="text-muted small">@L["Showing", filteredItems.Count]</span>
-                    }
-                </div>
-                <div class="col-3">
-                    <span class="text-muted small">@L["TotalQuantity"]</span>
-                    <strong class="ms-1 text-primary">@_currentBatch.TotalQuantity.ToString("N3")</strong>
-                </div>
-                <div class="col-3">
-                    <span class="text-muted small">@L["TotalValue"]</span>
-                    <strong class="ms-1 text-success">@_currentBatch.TotalValue.ToString("N2")</strong>
-                </div>
-                <div class="col-3">
-                    <span class="text-muted small">@L["ImportedAt"]</span>
-                    <strong class="ms-1">@L["UtcTime", _currentBatch.ImportedAtUtc]</strong>
+            <div class="card-body border-bottom bg-light py-2">
+                <div class="row text-center">
+                    <div class="col-3">
+                        <span class="text-muted small">@L["ValidRows"]</span>
+                        <strong class="ms-1">@_currentBatch.TotalRows</strong>
+                        @if (filteredItems.Count != _currentBatch.TotalRows)
+                        {
+                            <span class="text-muted small">@L["Showing", filteredItems.Count]</span>
+                        }
+                    </div>
+                    <div class="col-3">
+                        <span class="text-muted small">@L["TotalQuantity"]</span>
+                        <strong class="ms-1 text-primary">
+                            @_currentBatch.TotalQuantity.ToString("N3")
+                        </strong>
+                    </div>
+                    <div class="col-3">
+                        <span class="text-muted small">@L["TotalValue"]</span>
+                        <strong class="ms-1 text-success">
+                            @_currentBatch.TotalValue.ToString("N2")
+                        </strong>
+                    </div>
+                    <div class="col-3">
+                        <span class="text-muted small">@L["ImportedAt"]</span>
+                        <strong class="ms-1">@L["UtcTime", _currentBatch.ImportedAtUtc]</strong>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
-                <thead class="table-light sticky-top">
-                    <tr>
-                        <th>@L["Row"]</th>
-                        @foreach (StockReportFieldMetadata metadata in StockReportFieldCatalog.All)
-                        {
-                            <th class="text-nowrap @(IsNumeric(metadata) ? "text-end" : null)" title="@metadata.GetAlternateName()">@metadata.GetLocalizedName()</th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (StockReportItem item in filteredItems)
-                    {
+            <div class="table-responsive">
+                <table class="table table-sm table-hover align-middle mb-0">
+                    <thead class="table-light sticky-top">
                         <tr>
-                            <td class="text-muted small">@item.SourceRowNumber</td>
+                            <th>@L["Row"]</th>
                             @foreach (StockReportFieldMetadata metadata in StockReportFieldCatalog.All)
                             {
-                                <td class="text-nowrap @(IsNumeric(metadata) ? "text-end font-monospace" : null)">@FormatValue(item, metadata.Field)</td>
+                                <th class="text-nowrap @(IsNumeric(metadata) ? "text-end" : null)"
+                                    title="@metadata.GetAlternateName()">
+                                    @metadata.GetLocalizedName()
+                                </th>
                             }
                         </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    }
+                    </thead>
+                    <tbody>
+                        @foreach (StockReportItem item in filteredItems)
+                        {
+                            <tr>
+                                <td class="text-muted small">@item.SourceRowNumber</td>
+                                @foreach (StockReportFieldMetadata metadata in
+                                          StockReportFieldCatalog.All)
+                                {
+                                    <td class="text-nowrap @(IsNumeric(metadata)
+                                                   ? "text-end font-monospace"
+                                                   : null)">
+                                        @FormatValue(item, metadata.Field)
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 </div>
 </div>
 
@@ -355,6 +391,12 @@
     private ElementReference _editMapButton;
     private ElementReference _importButton;
     private bool _focusAfterDialog;
+    private bool _isMapApplied;
+    private bool _isFileStepCollapsed;
+    private bool _isMapStepCollapsed;
+    private bool _isReportStepCollapsed;
+
+    private bool IsFileStepComplete => !string.IsNullOrWhiteSpace(_uploadedFileName);
 
     protected override async Task OnInitializedAsync()
     {
@@ -456,7 +498,7 @@
             _headerRowNumber = _inspection.HeaderRowNumber;
             _dataStartRowNumber = _inspection.DataStartRowNumber;
             ApplyAutoSuggestedMapping();
-            OpenMappingDialog();
+            _isMapApplied = false;
         }
         catch (Exception ex)
         {
@@ -494,6 +536,7 @@
         }
 
         _fieldColumnMap = KeepUniqueSheetColumns(mapping);
+        _isMapApplied = true;
         CloseMappingDialog();
     }
 
@@ -511,6 +554,7 @@
         _inspection = null;
         _fieldColumnMap = new Dictionary<StockReportField, int>();
         _draftMapping = null;
+        _isMapApplied = false;
         _selectedSheetName = null;
         _headerRowNumber = 1;
         _dataStartRowNumber = 2;
@@ -774,6 +818,36 @@
                 Contains(item.VendorName, q))
             .ToList();
     }
+
+    private void ToggleFileStep()
+    {
+        _isFileStepCollapsed = !_isFileStepCollapsed;
+    }
+
+    private void ToggleMapStep()
+    {
+        _isMapStepCollapsed = !_isMapStepCollapsed;
+    }
+
+    private void ToggleReportStep()
+    {
+        _isReportStepCollapsed = !_isReportStepCollapsed;
+    }
+
+    private static string? GetStepClass(bool isComplete)
+    {
+        return isComplete ? "import-step-complete" : null;
+    }
+
+    private RenderFragment RenderStepDone(bool isComplete) => __builder =>
+    {
+        if (isComplete)
+        {
+            <span class="import-step-done badge bg-success">
+                <span aria-hidden="true">✓</span> @L["StepComplete"]
+            </span>
+        }
+    };
 
     private static bool Contains(string? value, string query)
     {

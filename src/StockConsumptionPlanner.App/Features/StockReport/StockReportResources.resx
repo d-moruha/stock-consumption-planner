@@ -98,6 +98,24 @@
   <data name="EditMapButton" xml:space="preserve">
     <value>Edit map</value>
   </data>
+  <data name="OpenMapButton" xml:space="preserve">
+    <value>Map columns</value>
+  </data>
+  <data name="CollapseStep" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="ExpandStep" xml:space="preserve">
+    <value>Expand</value>
+  </data>
+  <data name="CollapseStepLabel" xml:space="preserve">
+    <value>Collapse step {0}</value>
+  </data>
+  <data name="ExpandStepLabel" xml:space="preserve">
+    <value>Expand step {0}</value>
+  </data>
+  <data name="StepComplete" xml:space="preserve">
+    <value>Done</value>
+  </data>
   <data name="ResetAllColumns" xml:space="preserve">
     <value>Reset</value>
   </data>
