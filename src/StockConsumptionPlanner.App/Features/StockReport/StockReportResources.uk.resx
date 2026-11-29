@@ -143,6 +143,18 @@
   <data name="PreviewIssueYear" xml:space="preserve">
     <value>Стовпець {0} «{1}», рядок {2}: «{3}» — це не рік із 4 цифр</value>
   </data>
+  <data name="PreviewIssueBatch" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» не відповідає формату партії РРММДД/NNN, наприклад 261129/001</value>
+  </data>
+  <data name="PreviewIssueCurrency" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» — це не UAH</value>
+  </data>
+  <data name="PreviewIssueQuantity" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» — це не число з не більш ніж 3 знаками після коми</value>
+  </data>
+  <data name="PreviewIssueStockValue" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» — це не число з не більш ніж 2 знаками після коми</value>
+  </data>
   <data name="ColumnDisposition" xml:space="preserve">
     <value>Використання стовпців таблиці</value>
   </data>

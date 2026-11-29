@@ -113,8 +113,92 @@ public sealed class StockReportMappingDialogValidationTests : BunitContext
         Assert.Empty(dialog.FindAll(IssueItems));
     }
 
+    [Theory]
+    [InlineData(
+        PlannerCultures.English,
+        8,
+        "261329/001",
+        "Column I “Batch”, row 5: “261329/001” does not match the batch format yyMMdd/NNN, "
+            + "for example 261129/001")]
+    [InlineData(
+        PlannerCultures.Ukrainian,
+        8,
+        "261129/01",
+        "Стовпець I «Batch», рядок 5: «261129/01» не відповідає формату партії РРММДД/NNN, "
+            + "наприклад 261129/001")]
+    [InlineData(
+        PlannerCultures.English,
+        9,
+        "USD",
+        "Column J “Local Currency”, row 5: “USD” is not UAH")]
+    [InlineData(
+        PlannerCultures.Ukrainian,
+        9,
+        "uah",
+        "Стовпець J «Local Currency», рядок 5: «uah» — це не UAH")]
+    [InlineData(
+        PlannerCultures.English,
+        6,
+        "1.2345",
+        "Column G “Total Stock”, row 5: “1.2345” is not a number with at most 3 decimal places")]
+    [InlineData(
+        PlannerCultures.Ukrainian,
+        6,
+        "1,2345",
+        "Стовпець G «Total Stock», рядок 5: «1,2345» — це не число з не більш ніж 3 знаками "
+            + "після коми")]
+    [InlineData(
+        PlannerCultures.English,
+        7,
+        "10.005",
+        "Column H “Total Value”, row 5: “10.005” is not a number with at most 2 decimal places")]
+    [InlineData(
+        PlannerCultures.Ukrainian,
+        7,
+        "abc",
+        "Стовпець H «Total Value», рядок 5: «abc» — це не число з не більш ніж 2 знаками "
+            + "після коми")]
+    public void BatchCurrencyQuantityAndValue_AreCheckedAndListed(
+        string culture,
+        int cellIndex,
+        string value,
+        string message)
+    {
+        using CultureScope _ = new(culture);
+        string[] cells = CreateCells("PSO-UA10-22-EN001.03", "2026", 0);
+        cells[cellIndex] = value;
+
+        IRenderedComponent<StockReportMappingDialog> dialog = RenderDialogWithCells(cells);
+
+        Assert.Equal([message], dialog.FindAll(IssueItems).Select(item => item.TextContent.Trim()));
+        IElement invalid = Assert.Single(dialog.FindAll(InvalidCells));
+        Assert.Equal(message, invalid.QuerySelector("div")?.GetAttribute("title"));
+        Assert.False(dialog.Find(MapButton).HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void ValidBatchCurrencyQuantityAndValue_WithCommaDecimals_ShowNoIssues()
+    {
+        using CultureScope _ = new(PlannerCultures.English);
+        string[] cells = CreateCells("PSO-UA10-22-EN001.03", "2026", 0);
+        cells[6] = "1234,567";
+        cells[7] = "48210,75";
+
+        IRenderedComponent<StockReportMappingDialog> dialog = RenderDialogWithCells(cells);
+
+        Assert.Empty(dialog.FindAll(IssueItems));
+    }
+
     private IRenderedComponent<StockReportMappingDialog> RenderDialog(
         params (string Wbs, string Year)[] rows)
+    {
+        return RenderDialogWithCells(rows
+            .Select((row, index) => CreateCells(row.Wbs, row.Year, index))
+            .ToArray());
+    }
+
+    private IRenderedComponent<StockReportMappingDialog> RenderDialogWithCells(
+        params string[][] rows)
     {
         return Render<StockReportMappingDialog>(parameters => parameters
             .Add(p => p.Inspection, CreateInspection(rows))
@@ -123,12 +207,18 @@ public sealed class StockReportMappingDialogValidationTests : BunitContext
             .Add(p => p.OnCancel, () => { }));
     }
 
-    private static StockReportInspectionDto CreateInspection((string Wbs, string Year)[] rows)
+    private static string[] CreateCells(string wbs, string year, int index)
+    {
+        return
+        [
+            wbs, year, "MAT-" + index, "49000", "0001", "Pump", "1.5", "10", "261129/001", "UAH"
+        ];
+    }
+
+    private static StockReportInspectionDto CreateInspection(string[][] rows)
     {
         List<StockReportPreviewRowDto> previewRows = rows
-            .Select((row, index) => new StockReportPreviewRowDto(
-                index + 5,
-                [row.Wbs, row.Year, "MAT-" + index, "49000", "0001", "Pump", "1.5", "10"]))
+            .Select((cells, index) => new StockReportPreviewRowDto(index + 5, cells))
             .ToList();
 
         return new StockReportInspectionDto(
@@ -146,7 +236,9 @@ public sealed class StockReportMappingDialogValidationTests : BunitContext
                 new DetectedExcelColumnDto(5, "E", "Material Document Item", []),
                 new DetectedExcelColumnDto(6, "F", "Material Description", []),
                 new DetectedExcelColumnDto(7, "G", "Total Stock", []),
-                new DetectedExcelColumnDto(8, "H", "Total Value", [])
+                new DetectedExcelColumnDto(8, "H", "Total Value", []),
+                new DetectedExcelColumnDto(9, "I", "Batch", []),
+                new DetectedExcelColumnDto(10, "J", "Local Currency", [])
             ],
             CreateMapping(),
             previewRows,
@@ -164,7 +256,9 @@ public sealed class StockReportMappingDialogValidationTests : BunitContext
             [StockReportField.MaterialDocumentItem] = 5,
             [StockReportField.MaterialDescription] = 6,
             [StockReportField.TotalStockQuantity] = 7,
-            [StockReportField.TotalStockValue] = 8
+            [StockReportField.TotalStockValue] = 8,
+            [StockReportField.BatchNumber] = 9,
+            [StockReportField.LocalCurrency] = 10
         };
     }
 }
