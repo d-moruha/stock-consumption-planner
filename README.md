@@ -140,7 +140,7 @@ Columns of the SAP stock report (a custom MB51-based transaction), in export ord
 
 ### WBS element format
 
-WBS elements follow the template `TTT-XXXX-00-XXXXX.00` or `TTT-XXXX-00-XXXXX.00.00`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
+WBS elements follow the template `TTT-XXXX-00-XXXXX.00`, where the `.00` detail block repeats 1 to 10 times, for example `PMO-UA10-25-D0100.02` or `PMO-UA10-25-D0100.02.01.03`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
 
 | Segment | Meaning |
 | --- | --- |
@@ -148,8 +148,7 @@ WBS elements follow the template `TTT-XXXX-00-XXXXX.00` or `TTT-XXXX-00-XXXXX.00
 | `XXXX` | SAP factory: the main factory or another factory. The main factory provides services to the other factories, so main-factory departments can have WBS elements with another factory's code. |
 | `00` | WBS element year, 2 digits. One specific value means "no year"; that value is not documented yet. |
 | `XXXXX` | Main object of the work. When `XXXX` is the main factory, it identifies a department or another significant work object. |
-| `.00` | Further clarification of the work object. Required. |
-| `.00` (second) | Further clarification. Optional. |
+| `.00` | Detail blocks that further clarify the work object. 1 to 10 blocks of 2 digits; the first is required. |
 
 Main-factory WBS type codes:
 
@@ -162,7 +161,7 @@ Main-factory WBS type codes:
 
 Type codes used by other factories are not documented.
 
-The importer stores the WBS element as free text and does not check this template. For the WBS elements the test data generator writes, see [Stock Report Test Data Generator](#stock-report-test-data-generator).
+The importer stores the WBS element as free text and does not check this template. The column mapping popup checks the preview rows against it and marks values that don't match, but Map and Import still accept them. For the WBS elements the test data generator writes, see [Stock Report Test Data Generator](#stock-report-test-data-generator).
 
 ## API Endpoints
 
@@ -211,7 +210,7 @@ Generated values:
 | `PurchaseOrderItem` / `PurchaseRequisitionItem` | 5 digits, multiples of 10 | `00010` |
 | `Vendor` | 10 digits | `0000104567` |
 
-WBS elements come in both forms, `TTT-XXXX-00-XXXXX.00` and `TTT-XXXX-00-XXXXX.00.00`:
+WBS elements have 1 to 10 detail blocks: mostly 1 or 2, sometimes 3 to 10. The first block is `01`–`03` and the others `00`–`02`. Other generated parts:
 
 - Main-factory work (`ITI`, `PRI`, `PSO`) uses the main factory `UA10` and one of its departments.
 - Services to other factories (`PMO`) use another factory's code with a main-factory department.

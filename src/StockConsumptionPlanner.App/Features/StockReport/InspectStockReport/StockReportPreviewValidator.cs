@@ -58,7 +58,7 @@ public static partial class StockReportPreviewValidator
         };
     }
 
-    [GeneratedRegex(@"^[A-Z]{3}-[A-Z0-9]+-[0-9]{2}-[A-Z0-9]+\.[0-9]{2}(\.[0-9]{2})?$")]
+    [GeneratedRegex(@"^[A-Z]{3}-[A-Z0-9]+-[0-9]{2}-[A-Z0-9]+(\.[0-9]{2}){1,10}$")]
     private static partial Regex WbsElementPattern();
 
     [GeneratedRegex("^[0-9]{4}$")]
