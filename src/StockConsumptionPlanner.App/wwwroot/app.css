@@ -207,10 +207,6 @@ h1:focus {
     z-index: 1;
 }
 
-.stock-mapping-card {
-    --table-card-min-height: 13rem;
-}
-
 .stock-report-card {
     --table-card-min-height: 18rem;
 }
@@ -238,9 +234,15 @@ h1:focus {
     min-width: 0;
 }
 
-.stock-mapping-body > .column-disposition {
+.stock-mapping-card {
+    flex: 0 0 auto;
+}
+
+.stock-mapping-card .column-disposition {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     max-height: 4.5rem;
-    margin-top: 1rem;
     overflow-y: auto;
 }
 
@@ -249,22 +251,80 @@ h1:focus {
     text-align: start;
 }
 
-@media (min-width: 1280px) {
-    .stock-mapping-body {
-        flex-direction: row;
-        gap: 1rem;
-    }
+.stock-mapping-dialog {
+    width: min(calc(100vw - 2rem), 1800px);
+    max-width: none;
+    height: calc(100vh - 2rem);
+    margin: 1rem auto;
+}
 
-    .stock-mapping-body > .table-responsive {
-        flex: 1 1 0;
-        min-width: 0;
-    }
+.stock-mapping-dialog .modal-content {
+    height: 100%;
+}
 
-    .stock-mapping-body > .column-disposition {
-        flex: 0 0 18rem;
-        max-height: none;
-        margin-top: 0;
-    }
+.stock-mapping-dialog-body {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.stock-mapping-preview {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.stock-mapping-preview table {
+    width: max-content;
+    min-width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+.stock-mapping-preview thead {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.stock-mapping-preview thead th {
+    min-width: 11rem;
+    max-width: 16rem;
+    vertical-align: top;
+}
+
+.stock-mapping-preview .stock-mapping-row-number {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 3.5rem;
+    background-color: var(--bs-tertiary-bg);
+}
+
+.stock-mapping-preview thead .stock-mapping-row-number {
+    z-index: 3;
+    vertical-align: middle;
+}
+
+.stock-mapping-cell {
+    max-width: 16rem;
+}
+
+.stock-mapping-preview thead tr:first-child th.mapping-col-required {
+    border-top: 3px solid var(--bs-success);
+}
+
+.stock-mapping-preview thead tr:first-child th.mapping-col-optional {
+    border-top: 3px solid var(--bs-success-border-subtle);
+}
+
+.stock-mapping-preview thead th.mapping-col-ignored {
+    background-color: var(--bs-secondary-bg);
+}
+
+.stock-mapping-preview td.mapping-col-ignored {
+    color: var(--bs-secondary-color);
 }
 
 .screen-row {
