@@ -327,6 +327,18 @@ h1:focus {
     color: var(--bs-secondary-color);
 }
 
+.stock-mapping-preview td.mapping-cell-invalid {
+    background-color: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+    box-shadow: inset 0 0 0 1px var(--bs-danger);
+}
+
+.stock-mapping-issues {
+    flex: 0 0 auto;
+    max-height: 5.5rem;
+    overflow-y: auto;
+}
+
 .screen-row {
     display: flex;
     flex: 1 1 auto;

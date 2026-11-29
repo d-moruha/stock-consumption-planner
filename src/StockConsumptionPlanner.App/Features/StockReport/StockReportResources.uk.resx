@@ -134,6 +134,15 @@
   <data name="UnnamedColumn" xml:space="preserve">
     <value>Стовпець {0}</value>
   </data>
+  <data name="PreviewIssuesTitle" xml:space="preserve">
+    <value>Некоректні значення в рядках попереднього перегляду ({0}); зіставити все одно можна:</value>
+  </data>
+  <data name="PreviewIssueWbsElement" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» не відповідає шаблону елемента СПП ТТТ-ЗАВОД-РР-ОБ’ЄКТ і від 1 до 10 блоків .00</value>
+  </data>
+  <data name="PreviewIssueYear" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» — це не рік із 4 цифр</value>
+  </data>
   <data name="ColumnDisposition" xml:space="preserve">
     <value>Використання стовпців таблиці</value>
   </data>

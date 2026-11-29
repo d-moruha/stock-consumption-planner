@@ -7,7 +7,7 @@ public sealed class WbsElementGeneratorTests
 {
     public const string TemplatePattern =
         "^(?<type>[A-Z]{3})-(?<factory>[A-Z0-9]{4})-(?<year>[0-9]{2})-"
-        + @"(?<object>[A-Z0-9]{5})\.[0-9]{2}(?<subClarification>\.[0-9]{2})?$";
+        + @"(?<object>[A-Z0-9]{5})(?<block>\.[0-9]{2}){1,10}$";
 
     [Fact]
     public void Next_FixedSeed_FollowsTemplate()
@@ -55,8 +55,10 @@ public sealed class WbsElementGeneratorTests
             match.Groups["year"].Value == WbsElementGenerator.PlaceholderNoYear);
         Assert.Contains(matches, match =>
             match.Groups["year"].Value != WbsElementGenerator.PlaceholderNoYear);
-        Assert.Contains(matches, match => match.Groups["subClarification"].Success);
-        Assert.Contains(matches, match => !match.Groups["subClarification"].Success);
+        foreach (int blockCount in new[] { 1, 2, WbsElementGenerator.MaxDetailBlocks })
+        {
+            Assert.Contains(matches, match => match.Groups["block"].Captures.Count == blockCount);
+        }
     }
 
     [Fact]

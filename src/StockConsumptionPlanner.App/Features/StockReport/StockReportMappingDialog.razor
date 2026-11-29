@@ -3,6 +3,8 @@
 @{
     IReadOnlyList<StockReportFieldMetadata> missingFields = GetMissingRequiredFields();
     int mappedColumnCount = GetMappedColumnCount();
+    IReadOnlyList<StockReportPreviewIssue> previewIssues =
+        StockReportPreviewValidator.Validate(Inspection, Mapping);
 }
 
 <div class="modal d-block"
@@ -10,7 +12,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="mappingDialogTitle"
-     aria-describedby="mappingDialogStatus"
+     aria-describedby="mappingDialogStatus mappingPreviewIssues"
      @onkeydown="OnKeyDownAsync">
     <div class="modal-dialog stock-mapping-dialog">
         <div class="modal-content">
@@ -75,6 +77,22 @@
                         </div>
                     </div>
                 </div>
+                <div id="mappingPreviewIssues" aria-live="polite">
+                    @if (previewIssues.Count > 0)
+                    {
+                        <div class="stock-mapping-issues alert alert-warning py-1 px-2 mb-2 small">
+                            <div class="fw-semibold">
+                                @L["PreviewIssuesTitle", previewIssues.Count]
+                            </div>
+                            <ul class="mb-0 ps-3">
+                                @foreach (StockReportPreviewIssue issue in previewIssues)
+                                {
+                                    <li>@DescribeIssue(issue)</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
                 <div class="stock-mapping-preview border rounded"
                      role="region"
                      tabindex="0"
@@ -123,12 +141,31 @@
                                         string cell = index < row.Cells.Count
                                             ? row.Cells[index]
                                             : string.Empty;
-                                        <td class="@GetColumnClass(GetFieldForColumn(columnIndex))">
-                                            <div class="stock-mapping-cell text-truncate"
-                                                 title="@cell">
-                                                @cell
-                                            </div>
-                                        </td>
+                                        StockReportPreviewIssue? issue = previewIssues
+                                            .FirstOrDefault(i => i.RowNumber == row.RowNumber
+                                                && i.Column.ColumnIndex == columnIndex);
+                                        string columnClass =
+                                            GetColumnClass(GetFieldForColumn(columnIndex));
+                                        if (issue is null)
+                                        {
+                                            <td class="@columnClass">
+                                                <div class="stock-mapping-cell text-truncate"
+                                                     title="@cell">
+                                                    @cell
+                                                </div>
+                                            </td>
+                                        }
+                                        else
+                                        {
+                                            string message = DescribeIssue(issue);
+                                            <td class="@columnClass mapping-cell-invalid">
+                                                <div class="stock-mapping-cell text-truncate"
+                                                     title="@message">
+                                                    @cell
+                                                    <span class="visually-hidden">@message</span>
+                                                </div>
+                                            </td>
+                                        }
                                     }
                                 </tr>
                             }
@@ -323,6 +360,19 @@
     {
         return Inspection.Columns.Count(
             column => GetFieldForColumn(column.ColumnIndex) is not null);
+    }
+
+    private string DescribeIssue(StockReportPreviewIssue issue)
+    {
+        string key = issue.Field == StockReportField.WbsElement
+            ? "PreviewIssueWbsElement"
+            : "PreviewIssueYear";
+        return L[
+            key,
+            issue.Column.ColumnLetter,
+            GetHeaderText(issue.Column, L),
+            issue.RowNumber,
+            issue.Value];
     }
 
     private string GetSelectLabel(DetectedExcelColumnDto column)
