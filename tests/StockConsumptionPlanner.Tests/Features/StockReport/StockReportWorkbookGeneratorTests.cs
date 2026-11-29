@@ -62,6 +62,11 @@ public sealed class StockReportWorkbookGeneratorTests
             Assert.Matches("^[0-9]{10}$", item.Vendor!);
             Assert.Equal(item.MaterialDocumentYear, item.GoodsReceiptDate!.Value.Year);
             Assert.Equal(item.SpecialStockIndicator == "Q", item.WbsElement is not null);
+            if (item.WbsElement is not null)
+            {
+                Assert.Matches(WbsElementGeneratorTests.TemplatePattern, item.WbsElement);
+            }
+
             Assert.Contains(item.StockType, new[] { "F", "X", "S", "T" });
         }
     }
