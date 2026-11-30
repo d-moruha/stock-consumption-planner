@@ -14,7 +14,7 @@ public sealed class StockImportPageStepsTests : BunitContext
 {
     private const string Steps = ".import-step";
     private const string CompleteSteps = ".import-step.import-step-complete";
-    private const string OpenButton = MapView + " .card-header .btn-outline-primary";
+    private const string OpenButton = MapView + " .import-map-button";
 
     private static readonly DateTimeOffset November10 = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
 

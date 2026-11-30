@@ -116,6 +116,36 @@
   <data name="StepComplete" xml:space="preserve">
     <value>Готово</value>
   </data>
+  <data name="RequiredMappedCount" xml:space="preserve">
+    <value>Обов’язкові: {0}/{1}</value>
+  </data>
+  <data name="OptionalMappedCount" xml:space="preserve">
+    <value>Додаткові: {0}</value>
+  </data>
+  <data name="IgnoredColumnCount" xml:space="preserve">
+    <value>Ігноруються: {0}</value>
+  </data>
+  <data name="MapFilterPlaceholder" xml:space="preserve">
+    <value>Фільтр за стовпцем або полем...</value>
+  </data>
+  <data name="MapFilterEmpty" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
+  <data name="ShowOptionalFields" xml:space="preserve">
+    <value>Показати ще {0} додаткових полів SAP ▾</value>
+  </data>
+  <data name="HideOptionalFields" xml:space="preserve">
+    <value>Сховати {0} додаткових полів SAP ▴</value>
+  </data>
+  <data name="FieldNotMapped" xml:space="preserve">
+    <value>Не зіставлено</value>
+  </data>
+  <data name="RequiredFieldsGrid" xml:space="preserve">
+    <value>Обов’язкові поля</value>
+  </data>
+  <data name="OptionalFieldsGrid" xml:space="preserve">
+    <value>Додаткові поля</value>
+  </data>
   <data name="ResetAllColumns" xml:space="preserve">
     <value>Скинути</value>
   </data>

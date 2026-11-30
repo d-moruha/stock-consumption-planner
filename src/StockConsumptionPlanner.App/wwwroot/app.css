@@ -256,17 +256,102 @@ h1:focus {
     width: 1em;
 }
 
-.stock-mapping-card .column-disposition {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    max-height: 4.5rem;
-    overflow-y: auto;
+.mapping-summary .mapping-filter {
+    width: 16rem;
+    max-width: 100%;
+    margin-left: auto;
 }
 
-.column-disposition .badge {
-    white-space: normal;
-    text-align: start;
+.mapping-pill {
+    font-weight: 500;
+}
+
+.mapping-pill-required {
+    background-color: var(--bs-success);
+    color: var(--bs-white);
+}
+
+.mapping-pill-optional {
+    background-color: var(--bs-secondary-bg);
+    color: var(--bs-body-color);
+    border: 1px solid var(--bs-border-color);
+}
+
+.mapping-pill-ignored {
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-secondary-color);
+}
+
+.mapping-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 0.5rem;
+}
+
+.mapping-card {
+    display: flex;
+    align-items: baseline;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    background: var(--bs-body-bg);
+}
+
+.mapping-card-letter {
+    flex: 0 0 auto;
+    padding: 0.05rem 0.35rem;
+    border-radius: 0.25rem;
+    background: var(--bs-secondary-bg);
+    font-family: var(--bs-font-monospace);
+    font-size: 0.85em;
+}
+
+.mapping-card-source {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--bs-secondary-color);
+}
+
+.mapping-card-arrow {
+    flex: 0 0 auto;
+    color: var(--bs-secondary-color);
+}
+
+.mapping-card-target {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-weight: 600;
+}
+
+.mapping-card-unmapped {
+    border-color: var(--bs-warning-border-subtle);
+    background: var(--bs-warning-bg-subtle);
+}
+
+.mapping-card-unmapped-label {
+    flex: 1 1 auto;
+    color: var(--bs-warning-text-emphasis);
+}
+
+.mapping-optional-toggle {
+    text-decoration: none;
+}
+
+.import-cancel-button {
+    background: transparent;
+    border-color: transparent;
+    color: var(--bs-secondary-color);
+}
+
+.import-cancel-button:hover,
+.import-cancel-button:focus-visible {
+    background: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
 }
 
 .stock-mapping-dialog {
