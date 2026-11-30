@@ -7,6 +7,7 @@
 @inject IStockReportRepository StockReportRepository
 @inject IJSRuntime JsRuntime
 @inject IStringLocalizer<StockReportResources> L
+@implements IDisposable
 
 <PageTitle>@L["ImportPageTitle"]</PageTitle>
 
@@ -252,19 +253,19 @@
 }
 
 <div class="import-step stock-report-card card border-0 shadow-sm scroll-table-card
-            @GetStepClass(_currentBatch is not null)">
+            @GetStepClass(_summary is not null)">
     <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
         <StockImportStepToggle StepNumber="3"
                                BodyId="importStep3Body"
                                IsCollapsed="_isReportStepCollapsed"
                                OnToggle="ToggleReportStep" />
         <span class="fw-semibold">@L["Step3Title"]</span>
-        @RenderStepDone(_currentBatch is not null)
+        @RenderStepDone(_summary is not null)
     </div>
 
     <div id="importStep3Body"
          class="scroll-table-body @(_isReportStepCollapsed ? "d-none" : null)">
-        @if (_currentBatch is null || _currentBatch.Items.Count == 0)
+        @if (_summary is null || _summary.TotalRows == 0 || _itemsPage is null)
         {
             <div class="card-body text-center text-muted py-5">
                 @L["NoItems"]
@@ -272,18 +273,16 @@
         }
         else
         {
-            IReadOnlyList<StockReportItem> filteredItems = GetFilteredItems();
-
             <div class="mapping-summary d-flex flex-wrap align-items-center gap-2
                         px-3 pt-2">
                 <span class="mapping-pill mapping-pill-optional badge rounded-pill">
-                    @_currentBatch.SourceFileName
+                    @_summary.SourceFileName
                 </span>
                 <span class="mapping-pill mapping-pill-ignored badge rounded-pill">
-                    @_currentBatch.SheetName
+                    @_summary.SheetName
                 </span>
                 <span class="mapping-pill mapping-pill-required badge rounded-pill">
-                    @L["StoredRowCount", _currentBatch.TotalRows]
+                    @L["StoredRowCount", _summary.TotalRows]
                 </span>
                 <input id="storedReportSearch"
                        type="search"
@@ -291,33 +290,34 @@
                        placeholder="@L["SearchPlaceholder"]"
                        aria-label="@L["SearchPlaceholder"]"
                        @bind="_searchQuery"
-                       @bind:event="oninput" />
+                       @bind:event="oninput"
+                       @bind:after="OnSearchChangedAsync" />
             </div>
             <div class="card-body border-bottom bg-light py-2">
                 <div class="row text-center">
                     <div class="col-3">
                         <span class="text-muted small">@L["ValidRows"]</span>
-                        <strong class="ms-1">@_currentBatch.TotalRows</strong>
-                        @if (filteredItems.Count != _currentBatch.TotalRows)
+                        <strong class="ms-1">@_summary.TotalRows</strong>
+                        @if (_itemsPage.TotalCount != _summary.TotalRows)
                         {
-                            <span class="text-muted small">@L["Showing", filteredItems.Count]</span>
+                            <span class="text-muted small">@L["Showing", _itemsPage.TotalCount]</span>
                         }
                     </div>
                     <div class="col-3">
                         <span class="text-muted small">@L["TotalQuantity"]</span>
                         <strong class="ms-1 text-primary">
-                            @_currentBatch.TotalQuantity.ToString("N3")
+                            @_summary.TotalQuantity.ToString("N3")
                         </strong>
                     </div>
                     <div class="col-3">
                         <span class="text-muted small">@L["TotalValue"]</span>
                         <strong class="ms-1 text-success">
-                            @_currentBatch.TotalValue.ToString("N2")
+                            @_summary.TotalValue.ToString("N2")
                         </strong>
                     </div>
                     <div class="col-3">
                         <span class="text-muted small">@L["ImportedAt"]</span>
-                        <strong class="ms-1">@L["UtcTime", _currentBatch.ImportedAtUtc]</strong>
+                        <strong class="ms-1">@L["UtcTime", _summary.ImportedAtUtc]</strong>
                     </div>
                 </div>
             </div>
@@ -337,7 +337,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (StockReportItem item in filteredItems)
+                        @foreach (StockReportItem item in _itemsPage.Items)
                         {
                             <tr>
                                 <td class="text-muted small">@item.SourceRowNumber</td>
@@ -355,9 +355,33 @@
                     </tbody>
                 </table>
             </div>
+            <div class="stock-report-pager border-top bg-white d-flex justify-content-between
+                        align-items-center gap-3 px-3 py-2">
+                <span class="small text-muted">
+                    @if (_itemsPage.TotalCount > 0)
+                    {
+                        @L["RowsRange", FirstRowOnPage, FirstRowOnPage + _itemsPage.Items.Count - 1,
+                            _itemsPage.TotalCount]
+                    }
+                </span>
+                <div class="text-nowrap">
+                    <button type="button"
+                            class="stock-report-previous btn btn-sm btn-outline-secondary"
+                            disabled="@(_itemsPage.Page <= 1 || _isReportLoading)"
+                            @onclick="() => GoToPageAsync(_itemsPage.Page - 1)">
+                        @L["Previous"]
+                    </button>
+                    <button type="button"
+                            class="stock-report-next btn btn-sm btn-outline-secondary ms-1"
+                            disabled="@(!HasNextPage || _isReportLoading)"
+                            @onclick="() => GoToPageAsync(_itemsPage.Page + 1)">
+                        @L["Next"]
+                    </button>
+                </div>
+            </div>
         }
     </div>
-    @if (_currentBatch is not null)
+    @if (_summary is not null)
     {
         <div class="card-footer bg-white d-flex flex-wrap justify-content-end gap-2 py-2">
             <button type="button"
@@ -370,10 +394,10 @@
 </div>
 </div>
 
-@if (_isClearDialogOpen && _currentBatch is not null)
+@if (_isClearDialogOpen && _summary is not null)
 {
-    <ClearStockReportDialog FileName="@_currentBatch.SourceFileName"
-                            RowCount="_currentBatch.TotalRows"
+    <ClearStockReportDialog FileName="@_summary.SourceFileName"
+                            RowCount="_summary.TotalRows"
                             OnConfirm="ClearStoredReportAsync"
                             OnClose="CloseClearDialog" />
 }
@@ -393,6 +417,7 @@
 @code {
     private const long MaxUploadFileSizeBytes = 25 * 1024 * 1024;
     private const string LocalStorageKey = "scp.stockReport.lastColumnMapping.v2";
+    private const int SearchDebounceMilliseconds = 300;
 
     private byte[]? _fileBytes;
     private string? _uploadedFileName;
@@ -407,7 +432,11 @@
     private StockReportInspectionDto? _inspection;
     private Dictionary<StockReportField, int> _fieldColumnMap = new();
     private StockReportImportResultDto? _lastImportResult;
-    private StockReportBatch? _currentBatch;
+    private StockReportSummary? _summary;
+    private StockReportItemsPage? _itemsPage;
+    private int _page = 1;
+    private bool _isReportLoading;
+    private CancellationTokenSource? _searchCts;
     private bool _isClearDialogOpen;
     private Dictionary<StockReportField, int>? _draftMapping;
     private string? _dialogNotice;
@@ -425,9 +454,77 @@
 
     private bool IsFileStepComplete => !string.IsNullOrWhiteSpace(_uploadedFileName);
 
+    private int FirstRowOnPage =>
+        _itemsPage is null ? 0 : ((_itemsPage.Page - 1) * _itemsPage.PageSize) + 1;
+
+    private bool HasNextPage =>
+        _itemsPage is not null && _itemsPage.Page * _itemsPage.PageSize < _itemsPage.TotalCount;
+
+    public void Dispose()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+    }
+
     protected override async Task OnInitializedAsync()
     {
-        _currentBatch = await StockReportRepository.GetCurrentAsync();
+        await LoadReportAsync();
+    }
+
+    private async Task LoadReportAsync()
+    {
+        _summary = await StockReportRepository.GetCurrentSummaryAsync();
+        if (_summary is null)
+        {
+            _itemsPage = null;
+            _page = 1;
+            return;
+        }
+
+        await LoadItemsPageAsync();
+    }
+
+    private async Task LoadItemsPageAsync(CancellationToken cancellationToken = default)
+    {
+        _isReportLoading = true;
+        try
+        {
+            _itemsPage = await StockReportRepository.GetCurrentItemsPageAsync(
+                _searchQuery,
+                _page,
+                pageSize: null,
+                cancellationToken);
+            _page = _itemsPage.Page;
+        }
+        finally
+        {
+            _isReportLoading = false;
+        }
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _page = Math.Max(1, page);
+        await LoadItemsPageAsync();
+    }
+
+    private async Task OnSearchChangedAsync()
+    {
+        _searchCts?.Cancel();
+        _searchCts?.Dispose();
+        _searchCts = new CancellationTokenSource();
+        CancellationToken token = _searchCts.Token;
+
+        try
+        {
+            await Task.Delay(SearchDebounceMilliseconds, token);
+            _page = 1;
+            await LoadItemsPageAsync(token);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return;
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -756,7 +853,8 @@
             StockReportBatch batch = _lastImportResult.ToBatch();
 
             await StockReportRepository.SaveCurrentAsync(batch);
-            _currentBatch = batch;
+            _page = 1;
+            await LoadReportAsync();
 
             _statusMessage = L[
                 "StatusImported",
@@ -871,7 +969,8 @@
     {
         await StockReportRepository.ClearAsync();
         _isClearDialogOpen = false;
-        _currentBatch = null;
+        _page = 1;
+        await LoadReportAsync();
         _lastImportResult = null;
         _isErrorStatus = false;
         _statusMessage = L["StatusReportCleared"];
@@ -903,33 +1002,6 @@
         return L["RowErrorInvalid", fieldName, error.RawValue];
     }
 
-    private IReadOnlyList<StockReportItem> GetFilteredItems()
-    {
-        if (_currentBatch is null)
-        {
-            return [];
-        }
-
-        if (string.IsNullOrWhiteSpace(_searchQuery))
-        {
-            return _currentBatch.Items;
-        }
-
-        string q = _searchQuery.Trim();
-        return _currentBatch.Items
-            .Where(item =>
-                item.MaterialDocumentNumber.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                item.MaterialDocumentItem.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                item.MaterialNumber.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                item.MaterialDescription.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                item.MaterialDocumentYear.ToString().Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                Contains(item.WbsElement, q) ||
-                Contains(item.BatchNumber, q) ||
-                Contains(item.PurchaseOrder, q) ||
-                Contains(item.VendorName, q))
-            .ToList();
-    }
-
     private void ToggleFileStep()
     {
         _isFileStepCollapsed = !_isFileStepCollapsed;
@@ -959,11 +1031,6 @@
             </span>
         }
     };
-
-    private static bool Contains(string? value, string query)
-    {
-        return value?.Contains(query, StringComparison.OrdinalIgnoreCase) == true;
-    }
 
     private static bool IsNumeric(StockReportFieldMetadata metadata)
     {

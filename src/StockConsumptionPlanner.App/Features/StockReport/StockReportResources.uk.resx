@@ -296,6 +296,15 @@
   <data name="Showing" xml:space="preserve">
     <value>(показано: {0})</value>
   </data>
+  <data name="RowsRange" xml:space="preserve">
+    <value>Рядки {0}–{1} з {2}</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Назад</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Далі</value>
+  </data>
   <data name="TotalQuantity" xml:space="preserve">
     <value>Загальна кількість:</value>
   </data>

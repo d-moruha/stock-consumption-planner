@@ -201,6 +201,11 @@ h1:focus {
     overflow: auto;
 }
 
+.scroll-table-card .table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
 .scroll-table-card thead {
     position: sticky;
     top: 0;

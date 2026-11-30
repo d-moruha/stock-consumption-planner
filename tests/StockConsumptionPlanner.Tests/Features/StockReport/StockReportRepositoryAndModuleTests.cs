@@ -381,6 +381,113 @@ public sealed class StockReportRepositoryAndModuleTests
     }
 
     [Fact]
+    public async Task EfCoreSqliteRepository_SummaryAndItemsPage_AggregateAndPageTheActiveReport()
+    {
+        string dbPath = Path.Combine(Path.GetTempPath(), $"scp-sqlite-paging-{Guid.NewGuid():N}.db");
+
+        try
+        {
+            ServiceCollection services = new();
+            IConfiguration configuration = new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Persistence:Provider"] = "Sqlite",
+                    ["ConnectionStrings:Sqlite"] = $"Data Source={dbPath};Pooling=False"
+                })
+                .Build();
+
+            services.AddStockReportFeature(configuration);
+
+            await using ServiceProvider provider = services.BuildServiceProvider();
+            foreach (IHostedService hostedService in provider.GetServices<IHostedService>())
+            {
+                await hostedService.StartAsync(CancellationToken.None);
+            }
+
+            IStockReportRepository repository = provider.GetRequiredService<IStockReportRepository>();
+
+            Assert.Null(await repository.GetCurrentSummaryAsync());
+            StockReportItemsPage emptyPage = await repository.GetCurrentItemsPageAsync(null, null, null);
+            Assert.Empty(emptyPage.Items);
+            Assert.Equal(0, emptyPage.TotalCount);
+            Assert.Equal(1, emptyPage.Page);
+            Assert.Equal(StockReportItemsPage.DefaultPageSize, emptyPage.PageSize);
+
+            List<StockReportItem> items = Enumerable.Range(1, 120)
+                .Select(idx => new StockReportItem(
+                    idx + 1,
+                    $"4900{idx:D6}",
+                    "0001",
+                    idx % 2 == 0 ? 2026 : 2025,
+                    $"MAT-{idx:D5}",
+                    idx % 10 == 0 ? $"Труба {idx}" : $"Болт {idx}",
+                    1.5m,
+                    10.25m)
+                {
+                    VendorName = idx == 77 ? "ТОВ «Металопрокат»" : null
+                })
+                .ToList();
+
+            await repository.SaveCurrentAsync(new StockReportBatch(
+                "paged.xlsx",
+                "Залишки",
+                new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero),
+                items));
+
+            StockReportSummary? summary = await repository.GetCurrentSummaryAsync();
+            Assert.NotNull(summary);
+            Assert.Equal("paged.xlsx", summary.SourceFileName);
+            Assert.Equal("Залишки", summary.SheetName);
+            Assert.Equal(new DateTimeOffset(2026, 11, 30, 9, 0, 0, TimeSpan.Zero), summary.ImportedAtUtc);
+            Assert.Equal(120, summary.TotalRows);
+            Assert.Equal(180.0m, summary.TotalQuantity);
+            Assert.Equal(1230.00m, summary.TotalValue);
+
+            StockReportItemsPage firstPage = await repository.GetCurrentItemsPageAsync(null, null, null);
+            Assert.Equal(50, firstPage.Items.Count);
+            Assert.Equal(120, firstPage.TotalCount);
+            Assert.Equal(1, firstPage.Page);
+            Assert.Equal(2, firstPage.Items[0].SourceRowNumber);
+            Assert.Equal(51, firstPage.Items[^1].SourceRowNumber);
+
+            StockReportItemsPage lastPage = await repository.GetCurrentItemsPageAsync(null, 3, null);
+            Assert.Equal(20, lastPage.Items.Count);
+            Assert.Equal(102, lastPage.Items[0].SourceRowNumber);
+
+            StockReportItemsPage beyondLastPage = await repository.GetCurrentItemsPageAsync(null, 9, null);
+            Assert.Equal(3, beyondLastPage.Page);
+            Assert.Equal(20, beyondLastPage.Items.Count);
+
+            StockReportItemsPage oversizedPage = await repository.GetCurrentItemsPageAsync(null, 1, 10_000);
+            Assert.Equal(StockReportItemsPage.MaxPageSize, oversizedPage.PageSize);
+            Assert.Equal(120, oversizedPage.Items.Count);
+
+            StockReportItemsPage byDescription = await repository.GetCurrentItemsPageAsync(" Труба ", 1, null);
+            Assert.Equal(12, byDescription.TotalCount);
+            Assert.All(byDescription.Items, item => Assert.StartsWith("Труба", item.MaterialDescription));
+
+            StockReportItemsPage byVendor = await repository.GetCurrentItemsPageAsync("Металопрокат", 1, null);
+            StockReportItem vendorItem = Assert.Single(byVendor.Items);
+            Assert.Equal(78, vendorItem.SourceRowNumber);
+
+            StockReportItemsPage byYear = await repository.GetCurrentItemsPageAsync("2025", 1, null);
+            Assert.Equal(60, byYear.TotalCount);
+
+            StockReportItemsPage noMatch = await repository.GetCurrentItemsPageAsync("missing", 2, null);
+            Assert.Empty(noMatch.Items);
+            Assert.Equal(0, noMatch.TotalCount);
+            Assert.Equal(1, noMatch.Page);
+        }
+        finally
+        {
+            if (File.Exists(dbPath))
+            {
+                File.Delete(dbPath);
+            }
+        }
+    }
+
+    [Fact]
     public async Task SqlitePersistence_SurvivesAcrossSeparateHostServiceProvidersAndSupportsPurgeOfStaleStaging()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"scp-sqlite-restart-{Guid.NewGuid():N}.db");
