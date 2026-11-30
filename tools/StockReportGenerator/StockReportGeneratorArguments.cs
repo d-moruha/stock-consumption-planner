@@ -15,7 +15,7 @@ public static class StockReportGeneratorArguments
         int? rowCount = null;
         string? outputPath = null;
         int? seed = null;
-        StockReportHeaderLanguage headerLanguage = StockReportHeaderLanguage.English;
+        StockReportHeaderLanguage headerLanguage = StockReportHeaderLanguage.Ukrainian;
         string sheetName = "Stock";
 
         for (int index = 0; index < args.Count; index++)

@@ -179,10 +179,10 @@ The importer stores the WBS element as free text and does not check this templat
 
 ## Stock Report Test Data Generator
 
-`tools/StockReportGenerator` writes a synthetic stock report `.xlsx` with every column from [Stock Report Fields](#stock-report-fields), so the import can be tried without a real SAP export. The headers are in row 1 and the data starts in row 2, so `/api/stock-reports/inspect` maps every column automatically.
+`tools/StockReportGenerator` writes a synthetic stock report `.xlsx` with every column from [Stock Report Fields](#stock-report-fields), so the import can be tried without a real SAP export. The headers are in row 1 and the data starts in row 2. A normal run writes the Ukrainian SAP column names, and `/api/stock-reports/inspect` maps every column automatically. `--headers en` writes the English column names.
 
 ```bash
-dotnet run --project tools/StockReportGenerator -- --rows 2000 --output ./artifacts/stock-2000.xlsx --seed 42 --headers uk
+dotnet run --project tools/StockReportGenerator -- --rows 2000 --output ./artifacts/stock-2000.xlsx --seed 42
 ```
 
 | Argument | Required | Default | Meaning |
@@ -190,7 +190,7 @@ dotnet run --project tools/StockReportGenerator -- --rows 2000 --output ./artifa
 | `--rows <count>` | yes | | Number of stock rows, at least `1`. |
 | `--output <file.xlsx>` | yes | | Output file; missing folders are created. |
 | `--seed <int>` | | random | The same seed and arguments produce a byte-identical file. |
-| `--headers en\|uk` | | `en` | English or Ukrainian column headers. |
+| `--headers en\|uk` | | `uk` | `uk` writes the Ukrainian SAP column names. `en` writes English names. |
 | `--sheet <name>` | | `Stock` | Worksheet name (at most 31 characters). |
 
 Generated values:

@@ -12,7 +12,8 @@ public sealed record StockReportGeneratorOptions
 
     public int? Seed { get; init; }
 
-    public StockReportHeaderLanguage HeaderLanguage { get; init; } = StockReportHeaderLanguage.English;
+    public StockReportHeaderLanguage HeaderLanguage { get; init; } =
+        StockReportHeaderLanguage.Ukrainian;
 
     public string SheetName { get; init; } = "Stock";
 

@@ -122,10 +122,67 @@ public sealed class StockReportWorkbookGeneratorTests
 
         using MemoryStream stream = new();
         StockReportWorkbookGenerator.Generate(stream, options);
+        byte[] bytes = stream.ToArray();
 
-        StockReportInspectionDto inspection = _inspector.Inspect(stream, "generated.xlsx", "Stock");
+        AssertHeaderRow(bytes, headerLanguage);
+
+        using MemoryStream inspectStream = new(bytes, writable: false);
+        StockReportInspectionDto inspection = _inspector.Inspect(
+            inspectStream,
+            "generated.xlsx",
+            "Stock");
 
         Assert.Equal(IdentityMapping().FieldColumnMap, inspection.SuggestedMapping);
+    }
+
+    [Fact]
+    public void Generate_DefaultOptions_WritesUkrainianSapHeadersAndAutoMaps()
+    {
+        StockReportGeneratorOptions options = new()
+        {
+            RowCount = 1,
+            Seed = 7
+        };
+
+        Assert.Equal(StockReportHeaderLanguage.Ukrainian, options.HeaderLanguage);
+
+        using MemoryStream stream = new();
+        StockReportWorkbookGenerator.Generate(stream, options);
+        byte[] bytes = stream.ToArray();
+
+        AssertHeaderRow(bytes, StockReportHeaderLanguage.Ukrainian);
+
+        using MemoryStream inspectStream = new(bytes, writable: false);
+        StockReportInspectionDto inspection = _inspector.Inspect(
+            inspectStream,
+            "generated.xlsx",
+            "Stock");
+        Assert.Equal(IdentityMapping().FieldColumnMap, inspection.SuggestedMapping);
+    }
+
+    [Fact]
+    public void Parse_OmitsHeaders_DefaultsToUkrainian()
+    {
+        ParsedStockReportGeneratorArguments parsed = StockReportGeneratorArguments.Parse(
+            ["--rows", "3", "--output", "stock.xlsx", "--seed", "1"]);
+
+        Assert.Equal("stock.xlsx", parsed.OutputPath);
+        Assert.Equal(3, parsed.Options.RowCount);
+        Assert.Equal(1, parsed.Options.Seed);
+        Assert.Equal(StockReportHeaderLanguage.Ukrainian, parsed.Options.HeaderLanguage);
+    }
+
+    [Theory]
+    [InlineData("en", StockReportHeaderLanguage.English)]
+    [InlineData("EN", StockReportHeaderLanguage.English)]
+    [InlineData("uk", StockReportHeaderLanguage.Ukrainian)]
+    [InlineData("UK", StockReportHeaderLanguage.Ukrainian)]
+    public void Parse_HeadersFlag_SelectsLanguage(string value, StockReportHeaderLanguage expected)
+    {
+        ParsedStockReportGeneratorArguments parsed = StockReportGeneratorArguments.Parse(
+            ["--rows", "1", "--output", "stock.xlsx", "--headers", value]);
+
+        Assert.Equal(expected, parsed.Options.HeaderLanguage);
     }
 
     [Fact]
@@ -153,5 +210,27 @@ public sealed class StockReportWorkbookGeneratorTests
     private static string CellText(OpenXmlWorksheetData worksheet, StockReportItemDto item, StockReportField field)
     {
         return worksheet.GetCellString(item.SourceRowNumber, IdentityMapping().FieldColumnMap[field]);
+    }
+
+    private static void AssertHeaderRow(byte[] workbook, StockReportHeaderLanguage headerLanguage)
+    {
+        using MemoryStream stream = new(workbook, writable: false);
+        OpenXmlWorksheetData worksheet = ExcelWorksheetHelper.ReadWorksheet(stream, "Stock");
+        List<string> headers = [];
+        for (int index = 0; index < StockReportFieldCatalog.All.Count; index++)
+        {
+            StockReportFieldMetadata metadata = StockReportFieldCatalog.All[index];
+            string expected = headerLanguage == StockReportHeaderLanguage.Ukrainian
+                ? metadata.UkrainianName
+                : metadata.EnglishName;
+            string actual = worksheet.GetCellString(1, index + 1);
+            Assert.Equal(expected, actual);
+            headers.Add(actual);
+        }
+
+        if (headerLanguage == StockReportHeaderLanguage.Ukrainian)
+        {
+            Assert.Equal(StockReportHeaderMatcherTests.SapUkrainianHeaders, headers);
+        }
     }
 }
