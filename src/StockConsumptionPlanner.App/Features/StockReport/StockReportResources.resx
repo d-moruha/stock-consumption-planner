@@ -278,6 +278,9 @@
   <data name="StoredReportSummary" xml:space="preserve">
     <value>({0} / {1} — {2} rows)</value>
   </data>
+  <data name="StoredRowCount" xml:space="preserve">
+    <value>{0} rows</value>
+  </data>
   <data name="SearchPlaceholder" xml:space="preserve">
     <value>Search material, document, description...</value>
   </data>

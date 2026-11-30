@@ -133,7 +133,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         page.Find($"{MapView} .import-cancel-button").Click();
 
         Assert.Empty(page.FindAll(MapView));
-        Assert.Empty(page.FindAll(".card-header .badge.bg-primary"));
+        Assert.Empty(page.FindAll(".import-file-pill"));
         Assert.True(page.Find("#sheetSelector").HasAttribute("disabled"));
         Assert.Single(page.FindAll(".stock-report-card tbody tr"));
         Assert.Equal(1, (await host.Repository.GetCurrentAsync())?.TotalRows);

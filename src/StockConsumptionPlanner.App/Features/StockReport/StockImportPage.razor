@@ -29,30 +29,24 @@
 
 <div class="import-step import-step-file card border-0 shadow-sm mb-3
             @GetStepClass(IsFileStepComplete)">
-    <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between
-                align-items-center gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <StockImportStepToggle StepNumber="1"
-                                   BodyId="importStep1Body"
-                                   IsCollapsed="_isFileStepCollapsed"
-                                   OnToggle="ToggleFileStep" />
-            <span class="fw-semibold">@L["Step1Title"]</span>
-            @RenderStepDone(IsFileStepComplete)
-            @if (!string.IsNullOrWhiteSpace(_uploadedFileName))
-            {
-                <span class="badge bg-primary">@_uploadedFileName</span>
-            }
-        </div>
-        <div class="d-flex flex-wrap gap-2">
-            <button type="button"
-                    class="btn btn-outline-primary btn-sm"
-                    disabled="@(_fileBytes is null || _isBusy)"
-                    @onclick="ReinspectCurrentFileAsync">
-                @L["Reinspect"]
-            </button>
-        </div>
+    <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
+        <StockImportStepToggle StepNumber="1"
+                               BodyId="importStep1Body"
+                               IsCollapsed="_isFileStepCollapsed"
+                               OnToggle="ToggleFileStep" />
+        <span class="fw-semibold">@L["Step1Title"]</span>
+        @RenderStepDone(IsFileStepComplete)
     </div>
     <div id="importStep1Body" class="card-body @(_isFileStepCollapsed ? "d-none" : null)">
+        @if (!string.IsNullOrWhiteSpace(_uploadedFileName))
+        {
+            <div class="mapping-summary d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="import-file-pill mapping-pill mapping-pill-optional badge
+                             rounded-pill">
+                    @_uploadedFileName
+                </span>
+            </div>
+        }
         <div class="row g-3 align-items-end">
             <div class="col-5">
                 <label class="form-label fw-semibold" for="excelFileInput">@L["ExcelWorkbook"]</label>
@@ -103,6 +97,14 @@
                        @bind="_dataStartRowNumber" />
             </div>
         </div>
+    </div>
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-end gap-2 py-2">
+        <button type="button"
+                class="import-reinspect-button btn btn-outline-secondary btn-sm"
+                disabled="@(_fileBytes is null || _isBusy)"
+                @onclick="ReinspectCurrentFileAsync">
+            @L["Reinspect"]
+        </button>
     </div>
 </div>
 
@@ -251,38 +253,13 @@
 
 <div class="import-step stock-report-card card border-0 shadow-sm scroll-table-card
             @GetStepClass(_currentBatch is not null)">
-    <div class="card-header bg-white py-2 d-flex flex-wrap justify-content-between
-                align-items-center gap-2">
-        <div class="d-flex align-items-center gap-2">
-            <StockImportStepToggle StepNumber="3"
-                                   BodyId="importStep3Body"
-                                   IsCollapsed="_isReportStepCollapsed"
-                                   OnToggle="ToggleReportStep" />
-            <span class="fw-semibold">@L["Step3Title"]</span>
-            @RenderStepDone(_currentBatch is not null)
-            @if (_currentBatch is not null)
-            {
-                <span class="text-muted small">
-                    @L["StoredReportSummary", _currentBatch.SourceFileName, _currentBatch.SheetName, _currentBatch.TotalRows]
-                </span>
-            }
-        </div>
-        <div class="d-flex gap-2 align-items-center">
-            <input type="search"
-                   class="form-control form-control-sm"
-                   style="min-width: 260px;"
-                   placeholder="@L["SearchPlaceholder"]"
-                   @bind="_searchQuery"
-                   @bind:event="oninput" />
-            @if (_currentBatch is not null)
-            {
-                <button type="button"
-                        class="btn btn-outline-danger btn-sm"
-                        @onclick="OpenClearDialog">
-                    @L["Clear"]
-                </button>
-            }
-        </div>
+    <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
+        <StockImportStepToggle StepNumber="3"
+                               BodyId="importStep3Body"
+                               IsCollapsed="_isReportStepCollapsed"
+                               OnToggle="ToggleReportStep" />
+        <span class="fw-semibold">@L["Step3Title"]</span>
+        @RenderStepDone(_currentBatch is not null)
     </div>
 
     <div id="importStep3Body"
@@ -297,6 +274,25 @@
         {
             IReadOnlyList<StockReportItem> filteredItems = GetFilteredItems();
 
+            <div class="mapping-summary d-flex flex-wrap align-items-center gap-2
+                        px-3 pt-2">
+                <span class="mapping-pill mapping-pill-optional badge rounded-pill">
+                    @_currentBatch.SourceFileName
+                </span>
+                <span class="mapping-pill mapping-pill-ignored badge rounded-pill">
+                    @_currentBatch.SheetName
+                </span>
+                <span class="mapping-pill mapping-pill-required badge rounded-pill">
+                    @L["StoredRowCount", _currentBatch.TotalRows]
+                </span>
+                <input id="storedReportSearch"
+                       type="search"
+                       class="form-control form-control-sm mapping-filter"
+                       placeholder="@L["SearchPlaceholder"]"
+                       aria-label="@L["SearchPlaceholder"]"
+                       @bind="_searchQuery"
+                       @bind:event="oninput" />
+            </div>
             <div class="card-body border-bottom bg-light py-2">
                 <div class="row text-center">
                     <div class="col-3">
@@ -361,6 +357,16 @@
             </div>
         }
     </div>
+    @if (_currentBatch is not null)
+    {
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-end gap-2 py-2">
+            <button type="button"
+                    class="btn btn-outline-danger btn-sm"
+                    @onclick="OpenClearDialog">
+                @L["Clear"]
+            </button>
+        </div>
+    }
 </div>
 </div>
 

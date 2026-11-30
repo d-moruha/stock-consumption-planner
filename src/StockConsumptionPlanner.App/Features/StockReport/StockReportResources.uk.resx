@@ -278,6 +278,9 @@
   <data name="StoredReportSummary" xml:space="preserve">
     <value>({0} / {1} — рядків: {2})</value>
   </data>
+  <data name="StoredRowCount" xml:space="preserve">
+    <value>Рядків: {0}</value>
+  </data>
   <data name="SearchPlaceholder" xml:space="preserve">
     <value>Пошук за матеріалом, документом, описом...</value>
   </data>
