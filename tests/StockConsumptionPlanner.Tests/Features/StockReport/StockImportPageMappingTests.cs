@@ -55,16 +55,17 @@ public sealed class StockImportPageMappingTests : BunitContext
         Assert.Equal(
             "Step 2 — Configured Column Mapping",
             page.Find($"{MapView} .card-header .fw-semibold").TextContent.Trim());
-        IReadOnlyList<IElement> badges = page.FindAll($"{MapView} .column-disposition .badge");
-        Assert.Equal(9, badges.Count);
+        Assert.Empty(page.FindAll($"{MapView} .card-header button:not(.import-step-toggle)"));
+        IReadOnlyList<IElement> cards =
+            page.FindAll($"{MapView} .mapping-grid-required .mapping-card");
+        Assert.Equal(StockReportFieldCatalog.Required.Count(), cards.Count);
         Assert.Equal(
             "[A] MaterialDocumentNumber → Material Document",
-            Normalize(badges[0].TextContent));
-        Assert.Equal("[I] Comment (Ignored)", Normalize(badges[8].TextContent));
+            Normalize(cards[0].TextContent));
+        Assert.Empty(page.FindAll($"{MapView} .mapping-grid-optional"));
         Assert.Equal(
             ["Edit map", "Cancel", "Import Mapped Stock Report"],
-            page.FindAll($"{MapView} .card-header button:not(.import-step-toggle)")
-                .Select(b => b.TextContent.Trim()));
+            page.FindAll($"{MapView} .card-footer button").Select(b => b.TextContent.Trim()));
         Assert.Null(await host.Repository.GetCurrentAsync());
     }
 
@@ -100,7 +101,7 @@ public sealed class StockImportPageMappingTests : BunitContext
         page.FindAll(ColumnSelects)[7].Change(string.Empty);
         page.Find(".modal-footer .btn-primary").Click();
 
-        page.Find($"{MapView} .btn-outline-primary").Click();
+        page.Find($"{MapView} .import-map-button").Click();
         Assert.Equal(string.Empty, page.FindAll(ColumnSelects)[7].GetAttribute("value"));
         page.FindAll(ColumnSelects)[0].Change(string.Empty);
         page.Find(".modal-header .btn-close").Click();
@@ -108,13 +109,11 @@ public sealed class StockImportPageMappingTests : BunitContext
         Assert.Empty(page.FindAll(Dialog));
         Assert.Contains(
             "[A] MaterialDocumentNumber → Material Document",
-            page.FindAll($"{MapView} .column-disposition .badge")
-                .Select(b => Normalize(b.TextContent)));
-        Assert.Contains(
-            "[H] VendorName (Ignored)",
-            page.FindAll($"{MapView} .column-disposition .badge")
-                .Select(b => Normalize(b.TextContent)));
-        page.Find($"{MapView} .btn-outline-primary").Click();
+            page.FindAll($"{MapView} .mapping-card").Select(b => Normalize(b.TextContent)));
+        Assert.DoesNotContain(
+            "Vendor",
+            page.Find($"{MapView} .card-body").TextContent);
+        page.Find($"{MapView} .import-map-button").Click();
         Assert.Equal(
             nameof(StockReportField.MaterialDocumentNumber),
             page.FindAll(ColumnSelects)[0].GetAttribute("value"));
@@ -131,10 +130,10 @@ public sealed class StockImportPageMappingTests : BunitContext
         OpenPopup(page);
         page.Find(".modal-footer .btn-primary").Click();
 
-        page.Find($"{MapView} .btn-outline-secondary").Click();
+        page.Find($"{MapView} .import-cancel-button").Click();
 
         Assert.Empty(page.FindAll(MapView));
-        Assert.Empty(page.FindAll(".card-header .badge.bg-primary"));
+        Assert.Empty(page.FindAll(".import-file-pill"));
         Assert.True(page.Find("#sheetSelector").HasAttribute("disabled"));
         Assert.Single(page.FindAll(".stock-report-card tbody tr"));
         Assert.Equal(1, (await host.Repository.GetCurrentAsync())?.TotalRows);
@@ -153,7 +152,10 @@ public sealed class StockImportPageMappingTests : BunitContext
 
         Assert.Empty(page.FindAll(Dialog));
         Assert.True(page.Find($"{MapView} .btn-primary").HasAttribute("disabled"));
-        Assert.Contains("Total Value", page.Find($"{MapView} .card-body").TextContent);
+        IElement unmapped = Assert.Single(page.FindAll($"{MapView} .mapping-card-unmapped"));
+        Assert.Contains("Total Value", unmapped.TextContent);
+        Assert.Contains("Not mapped", unmapped.TextContent);
+        Assert.DoesNotContain("[", unmapped.TextContent);
     }
 
     internal static void Upload(
@@ -196,7 +198,7 @@ public sealed class StockImportPageMappingTests : BunitContext
     {
         page.WaitForElement(MapView);
         Assert.Empty(page.FindAll(Dialog));
-        page.Find($"{MapView} .card-header .btn-outline-primary").Click();
+        page.Find($"{MapView} .import-map-button").Click();
         page.WaitForElement(Dialog);
     }
 

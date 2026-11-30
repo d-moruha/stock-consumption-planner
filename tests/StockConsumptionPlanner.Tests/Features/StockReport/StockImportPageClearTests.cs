@@ -12,7 +12,7 @@ namespace StockConsumptionPlanner.Tests.Features.StockReport;
 public sealed class StockImportPageClearTests : BunitContext
 {
     private const string ClearButtonSelector =
-        ".scroll-table-card .card-header .btn-outline-danger";
+        ".stock-report-card .card-footer .btn-outline-danger";
 
     private static readonly DateTimeOffset November10 = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
 

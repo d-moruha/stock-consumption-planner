@@ -116,6 +116,36 @@
   <data name="StepComplete" xml:space="preserve">
     <value>Done</value>
   </data>
+  <data name="RequiredMappedCount" xml:space="preserve">
+    <value>Required: {0}/{1}</value>
+  </data>
+  <data name="OptionalMappedCount" xml:space="preserve">
+    <value>Optional: {0}</value>
+  </data>
+  <data name="IgnoredColumnCount" xml:space="preserve">
+    <value>Ignored: {0}</value>
+  </data>
+  <data name="MapFilterPlaceholder" xml:space="preserve">
+    <value>Filter by column or field...</value>
+  </data>
+  <data name="MapFilterEmpty" xml:space="preserve">
+    <value>No matches</value>
+  </data>
+  <data name="ShowOptionalFields" xml:space="preserve">
+    <value>Show {0} more optional SAP fields ▾</value>
+  </data>
+  <data name="HideOptionalFields" xml:space="preserve">
+    <value>Hide {0} optional SAP fields ▴</value>
+  </data>
+  <data name="FieldNotMapped" xml:space="preserve">
+    <value>Not mapped</value>
+  </data>
+  <data name="RequiredFieldsGrid" xml:space="preserve">
+    <value>Required fields</value>
+  </data>
+  <data name="OptionalFieldsGrid" xml:space="preserve">
+    <value>Optional fields</value>
+  </data>
   <data name="ResetAllColumns" xml:space="preserve">
     <value>Reset</value>
   </data>
@@ -247,6 +277,9 @@
   </data>
   <data name="StoredReportSummary" xml:space="preserve">
     <value>({0} / {1} — {2} rows)</value>
+  </data>
+  <data name="StoredRowCount" xml:space="preserve">
+    <value>{0} rows</value>
   </data>
   <data name="SearchPlaceholder" xml:space="preserve">
     <value>Search material, document, description...</value>

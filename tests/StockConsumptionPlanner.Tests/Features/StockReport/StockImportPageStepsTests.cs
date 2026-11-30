@@ -14,7 +14,7 @@ public sealed class StockImportPageStepsTests : BunitContext
 {
     private const string Steps = ".import-step";
     private const string CompleteSteps = ".import-step.import-step-complete";
-    private const string OpenButton = MapView + " .card-header .btn-outline-primary";
+    private const string OpenButton = MapView + " .import-map-button";
 
     private static readonly DateTimeOffset November10 = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
 
@@ -59,7 +59,7 @@ public sealed class StockImportPageStepsTests : BunitContext
         OpenPopup(page);
         page.Find(".modal-footer .btn-primary").Click();
 
-        page.Find(".import-step-file .card-header .btn-outline-primary").Click();
+        page.Find(".import-step-file .import-reinspect-button").Click();
         Assert.Empty(page.FindAll(Dialog));
         page.Find("#sheetSelector").Change("Stock");
 
@@ -166,6 +166,42 @@ public sealed class StockImportPageStepsTests : BunitContext
     }
 
     [Fact]
+    public async Task StepHeaders_KeepOnlyTheToggle_AndActionsSitInTheFooter()
+    {
+        using CultureScope _ = new(PlannerCultures.English);
+        await using ConsumptionPlanTestHost host = await StartAsync(November10);
+        IRenderedComponent<StockImportPage> page = RenderPage(host);
+        Upload(page);
+        page.WaitForElement(MapView);
+
+        Assert.Equal(["report.xlsx"], FilePills(page));
+        AssertHeaderHasOnlyTheToggle(page, ".import-step-file");
+        Assert.Equal(
+            "Re-inspect Sheet & Headers",
+            page.Find(".import-step-file .card-footer button").TextContent.Trim());
+        AssertHeaderHasOnlyTheToggle(page, MapView);
+        AssertHeaderHasOnlyTheToggle(page, ".stock-report-card");
+        Assert.Empty(page.FindAll(".stock-report-card .card-footer"));
+
+        OpenPopup(page);
+        page.Find(".modal-footer .btn-primary").Click();
+        page.Find($"{MapView} .btn-primary").Click();
+        page.WaitForAssertion(() =>
+            Assert.Equal(2, page.FindAll(".stock-report-card tbody tr").Count));
+
+        AssertHeaderHasOnlyTheToggle(page, ".stock-report-card");
+        Assert.Equal(
+            "Clear",
+            page.Find(".stock-report-card .card-footer button").TextContent.Trim());
+        Assert.Equal(
+            "Search material, document, description...",
+            page.Find("#storedReportSearch").GetAttribute("placeholder"));
+        Assert.Equal(
+            "2 rows",
+            page.Find(".stock-report-card .mapping-pill-required").TextContent.Trim());
+    }
+
+    [Fact]
     public async Task StoredReport_HighlightsStepThreeOnLoad()
     {
         using CultureScope _ = new(PlannerCultures.English);
@@ -176,6 +212,19 @@ public sealed class StockImportPageStepsTests : BunitContext
 
         IElement step = Assert.Single(page.FindAll(CompleteSteps));
         Assert.True(step.ClassList.Contains("stock-report-card"));
+    }
+
+    private static void AssertHeaderHasOnlyTheToggle(
+        IRenderedComponent<StockImportPage> page,
+        string step)
+    {
+        IElement toggle = Assert.Single(page.FindAll($"{step} .card-header button"));
+        Assert.Contains("import-step-toggle", toggle.ClassList);
+    }
+
+    private static List<string> FilePills(IRenderedComponent<StockImportPage> page)
+    {
+        return page.FindAll(".import-file-pill").Select(pill => pill.TextContent.Trim()).ToList();
     }
 
     private static IElement Toggle(IRenderedComponent<StockImportPage> page, int step)
