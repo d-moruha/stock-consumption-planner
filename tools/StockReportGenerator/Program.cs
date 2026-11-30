@@ -15,7 +15,10 @@ public static class Program
         {
             Console.Error.WriteLine(exception.Message);
             Console.Error.WriteLine(
-                "Usage: StockReportGenerator --rows <count> --output <file.xlsx> [--seed <int>] [--headers en|uk] [--sheet <name>]");
+                "Usage: StockReportGenerator --rows <count> --output <file.xlsx> "
+                + "[--seed <int>] [--headers en|uk] [--sheet <name>]");
+            Console.Error.WriteLine(
+                "--headers defaults to uk. Pass --headers en for English column names.");
             return 1;
         }
         catch (IOException exception)
