@@ -113,3 +113,29 @@ public sealed record StockReportBatch(
 
     public decimal TotalValue => Items.Sum(item => item.TotalStockValue);
 }
+
+public sealed record StockReportSummary(
+    string SourceFileName,
+    string SheetName,
+    DateTimeOffset ImportedAtUtc,
+    int TotalRows,
+    decimal TotalQuantity,
+    decimal TotalValue);
+
+public sealed record StockReportItemsPage(
+    IReadOnlyList<StockReportItem> Items,
+    int TotalCount,
+    int Page,
+    int PageSize)
+{
+    public const int DefaultPageSize = 50;
+
+    public const int MaxPageSize = 500;
+
+    public static (int Page, int PageSize) Normalize(int? page, int? pageSize)
+    {
+        int normalizedPage = Math.Max(1, page ?? 1);
+        int normalizedSize = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+        return (normalizedPage, normalizedSize);
+    }
+}

@@ -10,6 +10,14 @@ public interface IStockReportRepository
 
     Task<StockReportBatch?> GetCurrentAsync(CancellationToken cancellationToken = default);
 
+    Task<StockReportSummary?> GetCurrentSummaryAsync(CancellationToken cancellationToken = default);
+
+    Task<StockReportItemsPage> GetCurrentItemsPageAsync(
+        string? search,
+        int? page,
+        int? pageSize,
+        CancellationToken cancellationToken = default);
+
     Task ClearAsync(CancellationToken cancellationToken = default);
 }
 
@@ -156,20 +164,13 @@ public sealed class EfCoreStockReportRepository(
     {
         await using PlannerDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        StockReportBatchEntity? batchEntity = await dbContext.StockReportBatches
-            .AsNoTracking()
-            .Where(b => b.LifecycleStatus == StockLifecycleStatus.Active)
-            .OrderByDescending(b => b.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-
+        StockReportBatchEntity? batchEntity = await FindActiveBatchAsync(dbContext, cancellationToken);
         if (batchEntity is null)
         {
             return null;
         }
 
-        List<StockReportItemEntity> itemEntities = await dbContext.StockReportItems
-            .AsNoTracking()
-            .Where(i => i.BatchId == batchEntity.Id && i.LifecycleStatus == StockLifecycleStatus.Active)
+        List<StockReportItemEntity> itemEntities = await ActiveItems(dbContext, batchEntity.Id)
             .OrderBy(i => i.SourceRowNumber)
             .ThenBy(i => i.Id)
             .ToListAsync(cancellationToken);
@@ -184,11 +185,102 @@ public sealed class EfCoreStockReportRepository(
             batchEntity.LifecycleStatus);
     }
 
+    public async Task<StockReportSummary?> GetCurrentSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        await using PlannerDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        StockReportBatchEntity? batchEntity = await FindActiveBatchAsync(dbContext, cancellationToken);
+        if (batchEntity is null)
+        {
+            return null;
+        }
+
+        var amounts = await ActiveItems(dbContext, batchEntity.Id)
+            .Select(i => new { i.TotalStockQuantity, i.TotalStockValue })
+            .ToListAsync(cancellationToken);
+
+        return new StockReportSummary(
+            batchEntity.SourceFileName,
+            batchEntity.SheetName,
+            batchEntity.ImportedAtUtc,
+            amounts.Count,
+            amounts.Sum(a => a.TotalStockQuantity ?? 0m),
+            amounts.Sum(a => a.TotalStockValue ?? 0m));
+    }
+
+    public async Task<StockReportItemsPage> GetCurrentItemsPageAsync(
+        string? search,
+        int? page,
+        int? pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        (int normalizedPage, int normalizedSize) = StockReportItemsPage.Normalize(page, pageSize);
+
+        await using PlannerDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+
+        StockReportBatchEntity? batchEntity = await FindActiveBatchAsync(dbContext, cancellationToken);
+        if (batchEntity is null)
+        {
+            return new StockReportItemsPage([], 0, normalizedPage, normalizedSize);
+        }
+
+        IQueryable<StockReportItemEntity> items = ActiveItems(dbContext, batchEntity.Id);
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            string q = search.Trim();
+            items = items.Where(i =>
+                i.MaterialDocumentNumber.Contains(q) ||
+                i.MaterialDocumentItem.Contains(q) ||
+                i.MaterialNumber.Contains(q) ||
+                i.MaterialDescription.Contains(q) ||
+                i.MaterialDocumentYear.ToString().Contains(q) ||
+                (i.WbsElement != null && i.WbsElement.Contains(q)) ||
+                (i.BatchNumber != null && i.BatchNumber.Contains(q)) ||
+                (i.PurchaseOrder != null && i.PurchaseOrder.Contains(q)) ||
+                (i.VendorName != null && i.VendorName.Contains(q)));
+        }
+
+        int totalCount = await items.CountAsync(cancellationToken);
+        int lastPage = Math.Max(1, (totalCount + normalizedSize - 1) / normalizedSize);
+        normalizedPage = Math.Min(normalizedPage, lastPage);
+
+        List<StockReportItemEntity> pageEntities = await items
+            .OrderBy(i => i.SourceRowNumber)
+            .ThenBy(i => i.Id)
+            .Skip((normalizedPage - 1) * normalizedSize)
+            .Take(normalizedSize)
+            .ToListAsync(cancellationToken);
+
+        return new StockReportItemsPage(
+            pageEntities.Select(ToDomain).ToList(),
+            totalCount,
+            normalizedPage,
+            normalizedSize);
+    }
+
     public async Task ClearAsync(CancellationToken cancellationToken = default)
     {
         await using PlannerDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
         await dbContext.StockReportBatches.ExecuteDeleteAsync(cancellationToken);
+    }
+
+    private static Task<StockReportBatchEntity?> FindActiveBatchAsync(
+        PlannerDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        return dbContext.StockReportBatches
+            .AsNoTracking()
+            .Where(b => b.LifecycleStatus == StockLifecycleStatus.Active)
+            .OrderByDescending(b => b.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private static IQueryable<StockReportItemEntity> ActiveItems(PlannerDbContext dbContext, int batchId)
+    {
+        return dbContext.StockReportItems
+            .AsNoTracking()
+            .Where(i => i.BatchId == batchId && i.LifecycleStatus == StockLifecycleStatus.Active);
     }
 
     private static StockReportItemEntity ToEntity(StockReportItem item, int batchId)
