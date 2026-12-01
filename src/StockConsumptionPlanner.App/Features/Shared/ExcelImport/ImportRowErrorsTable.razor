@@ -1,0 +1,38 @@
+@inject IStringLocalizer<ExcelImportResources> L
+
+<div class="import-errors-card card border-warning shadow-sm scroll-table-card">
+    <div class="card-header bg-warning-subtle text-warning-emphasis py-2 fw-semibold">
+        @Title
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped align-middle mb-0">
+            <thead class="sticky-top">
+                <tr>
+                    <th>@L["RowNumber"]</th>
+                    <th>@L["Field"]</th>
+                    <th>@L["RawValue"]</th>
+                    <th>@L["Message"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (ImportRowErrorView error in Rows)
+                {
+                    <tr>
+                        <td><code>@error.RowNumber</code></td>
+                        <td>@error.FieldName</td>
+                        <td><code>@(error.RawValue ?? L["Empty"])</code></td>
+                        <td class="text-danger">@error.Message</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ImportRowErrorView> Rows { get; set; } = [];
+}

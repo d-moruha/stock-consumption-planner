@@ -74,44 +74,17 @@
   <data name="Reinspect" xml:space="preserve">
     <value>Re-inspect Sheet &amp; Headers</value>
   </data>
-  <data name="ResetMapping" xml:space="preserve">
-    <value>Reset to Auto-Suggested Mapping</value>
-  </data>
-  <data name="LoadSavedMapping" xml:space="preserve">
-    <value>Load Saved Mapping</value>
-  </data>
-  <data name="SaveMapping" xml:space="preserve">
-    <value>Save Mapping in Browser</value>
-  </data>
   <data name="Step2Title" xml:space="preserve">
     <value>Step 2 — Configured Column Mapping</value>
   </data>
-  <data name="DetectedColumns" xml:space="preserve">
-    <value>Detected {0} columns ({1} mapped, {2} ignored)</value>
-  </data>
   <data name="MappingDialogTitle" xml:space="preserve">
     <value>Column mapping — {0} / {1}</value>
-  </data>
-  <data name="MapButton" xml:space="preserve">
-    <value>Map</value>
   </data>
   <data name="EditMapButton" xml:space="preserve">
     <value>Edit map</value>
   </data>
   <data name="OpenMapButton" xml:space="preserve">
     <value>Map columns</value>
-  </data>
-  <data name="CollapseStep" xml:space="preserve">
-    <value>Collapse</value>
-  </data>
-  <data name="ExpandStep" xml:space="preserve">
-    <value>Expand</value>
-  </data>
-  <data name="CollapseStepLabel" xml:space="preserve">
-    <value>Collapse step {0}</value>
-  </data>
-  <data name="ExpandStepLabel" xml:space="preserve">
-    <value>Expand step {0}</value>
   </data>
   <data name="StepComplete" xml:space="preserve">
     <value>Done</value>
@@ -137,53 +110,14 @@
   <data name="HideOptionalFields" xml:space="preserve">
     <value>Hide {0} optional SAP fields ▴</value>
   </data>
-  <data name="FieldNotMapped" xml:space="preserve">
-    <value>Not mapped</value>
-  </data>
   <data name="RequiredFieldsGrid" xml:space="preserve">
     <value>Required fields</value>
   </data>
   <data name="OptionalFieldsGrid" xml:space="preserve">
     <value>Optional fields</value>
   </data>
-  <data name="ResetAllColumns" xml:space="preserve">
-    <value>Reset</value>
-  </data>
-  <data name="MissingRequiredFields" xml:space="preserve">
-    <value>Required fields not mapped ({0}):</value>
-  </data>
-  <data name="AllRequiredMapped" xml:space="preserve">
-    <value>All required fields are mapped</value>
-  </data>
-  <data name="IgnoreColumn" xml:space="preserve">
-    <value>— Ignore column —</value>
-  </data>
-  <data name="RequiredFieldsGroup" xml:space="preserve">
-    <value>Required fields</value>
-  </data>
-  <data name="OptionalFieldsGroup" xml:space="preserve">
-    <value>Optional fields</value>
-  </data>
-  <data name="ColumnFieldLabel" xml:space="preserve">
-    <value>Field for column {0} “{1}”</value>
-  </data>
-  <data name="PreviewCaption" xml:space="preserve">
-    <value>Sheet preview</value>
-  </data>
-  <data name="PreviewRowsShown" xml:space="preserve">
-    <value>First {0} of {1} data rows</value>
-  </data>
-  <data name="MapRequiredFirst" xml:space="preserve">
-    <value>Map all required fields first</value>
-  </data>
   <data name="SavedMappingColumnsDropped" xml:space="preserve">
     <value>Skipped columns not on this sheet: {0}</value>
-  </data>
-  <data name="UnnamedColumn" xml:space="preserve">
-    <value>Column {0}</value>
-  </data>
-  <data name="PreviewIssuesTitle" xml:space="preserve">
-    <value>Invalid values in the preview rows ({0}); Map is still available:</value>
   </data>
   <data name="PreviewIssueWbsElement" xml:space="preserve">
     <value>Column {0} “{1}”, row {2}: “{3}” does not match the WBS element template TTT-FACTORY-YY-OBJECT followed by 1 to 10 .00 blocks</value>
@@ -206,29 +140,11 @@
   <data name="ColumnDisposition" xml:space="preserve">
     <value>Spreadsheet Column Disposition</value>
   </data>
-  <data name="Ignored" xml:space="preserve">
-    <value>(Ignored)</value>
-  </data>
   <data name="ImportButton" xml:space="preserve">
     <value>Import Mapped Stock Report</value>
   </data>
   <data name="RowErrorsTitle" xml:space="preserve">
     <value>Row Validation &amp; Conversion Errors ({0} errors across {1} rows)</value>
-  </data>
-  <data name="RowNumber" xml:space="preserve">
-    <value>Row #</value>
-  </data>
-  <data name="Field" xml:space="preserve">
-    <value>Field</value>
-  </data>
-  <data name="RawValue" xml:space="preserve">
-    <value>Raw Value</value>
-  </data>
-  <data name="Message" xml:space="preserve">
-    <value>Message</value>
-  </data>
-  <data name="Empty" xml:space="preserve">
-    <value>(empty)</value>
   </data>
   <data name="RowErrorRequired" xml:space="preserve">
     <value>{0} is required.</value>
@@ -250,12 +166,6 @@
   </data>
   <data name="RowErrorInvalid_Flag" xml:space="preserve">
     <value>Invalid value '{1}' for {0}. Expected X or blank.</value>
-  </data>
-  <data name="Required" xml:space="preserve">
-    <value>required</value>
-  </data>
-  <data name="Optional" xml:space="preserve">
-    <value>optional</value>
   </data>
   <data name="FieldType_Text" xml:space="preserve">
     <value>Text</value>

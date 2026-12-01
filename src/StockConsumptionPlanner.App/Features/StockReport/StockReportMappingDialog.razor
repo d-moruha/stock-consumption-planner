@@ -1,230 +1,24 @@
 @inject IStringLocalizer<StockReportResources> L
+@inject IStringLocalizer<ExcelImportResources> ImportL
 
-@{
-    IReadOnlyList<StockReportFieldMetadata> missingFields = GetMissingRequiredFields();
-    int mappedColumnCount = GetMappedColumnCount();
-    IReadOnlyList<StockReportPreviewIssue> previewIssues =
-        StockReportPreviewValidator.Validate(Inspection, Mapping);
-}
-
-<div class="modal d-block"
-     tabindex="-1"
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="mappingDialogTitle"
-     aria-describedby="mappingDialogStatus mappingPreviewIssues"
-     @onkeydown="OnKeyDownAsync">
-    <div class="modal-dialog stock-mapping-dialog">
-        <div class="modal-content">
-            <div tabindex="0" @onfocus="FocusLastAsync"></div>
-            <div class="modal-header py-2">
-                <h2 class="modal-title h5" id="mappingDialogTitle">
-                    @L["MappingDialogTitle", Inspection.FileName, Inspection.ActiveSheetName]
-                </h2>
-                <button @ref="_closeButton"
-                        type="button"
-                        class="btn-close"
-                        aria-label="@L["Close"]"
-                        @onclick="CancelAsync"></button>
-            </div>
-            <div class="modal-body stock-mapping-dialog-body">
-                @if (!string.IsNullOrWhiteSpace(Notice))
-                {
-                    <div class="alert @(IsNoticeError ? "alert-danger" : "alert-info")
-                                py-1 px-2 mb-2 small"
-                         role="status">
-                        @Notice
-                    </div>
-                }
-                <div id="mappingDialogStatus"
-                     class="d-flex justify-content-between align-items-start gap-3 mb-2">
-                    <div id="mappingMissingFields"
-                         class="stock-mapping-missing d-flex flex-wrap align-items-center gap-1"
-                         aria-live="polite">
-                        @if (missingFields.Count > 0)
-                        {
-                            <span class="small fw-semibold me-1">
-                                @L["MissingRequiredFields", missingFields.Count]
-                            </span>
-                            @foreach (StockReportFieldMetadata metadata in missingFields)
-                            {
-                                <span class="badge bg-danger-subtle text-danger-emphasis border
-                                             border-danger-subtle">
-                                    @metadata.GetLocalizedName()
-                                </span>
-                            }
-                        }
-                        else
-                        {
-                            <span class="small fw-semibold text-success">
-                                @L["AllRequiredMapped"]
-                            </span>
-                        }
-                    </div>
-                    <div class="small text-muted text-end text-nowrap">
-                        <div>
-                            @L[
-                                "DetectedColumns",
-                                Inspection.Columns.Count,
-                                mappedColumnCount,
-                                Inspection.Columns.Count - mappedColumnCount]
-                        </div>
-                        <div>
-                            @L[
-                                "PreviewRowsShown",
-                                Inspection.PreviewRows.Count,
-                                Inspection.DataRowCount]
-                        </div>
-                    </div>
-                </div>
-                <div id="mappingPreviewIssues" aria-live="polite">
-                    @if (previewIssues.Count > 0)
-                    {
-                        <div class="stock-mapping-issues alert alert-warning py-1 px-2 mb-2 small">
-                            <div class="fw-semibold">
-                                @L["PreviewIssuesTitle", previewIssues.Count]
-                            </div>
-                            <ul class="mb-0 ps-3">
-                                @foreach (StockReportPreviewIssue issue in previewIssues)
-                                {
-                                    <li>@DescribeIssue(issue)</li>
-                                }
-                            </ul>
-                        </div>
-                    }
-                </div>
-                <div class="stock-mapping-preview border rounded"
-                     role="region"
-                     tabindex="0"
-                     aria-label="@L["PreviewCaption"]">
-                    <table class="table table-sm table-bordered align-middle mb-0">
-                        <caption class="visually-hidden">@L["PreviewCaption"]</caption>
-                        <thead class="table-light">
-                            <tr>
-                                <th scope="col" rowspan="2" class="stock-mapping-row-number">
-                                    @L["RowNumber"]
-                                </th>
-                                @foreach (DetectedExcelColumnDto column in Inspection.Columns)
-                                {
-                                    StockReportField? field = GetFieldForColumn(column.ColumnIndex);
-                                    <th scope="col" class="@GetColumnClass(field)">
-                                        @RenderColumnSelect(column, field)
-                                    </th>
-                                }
-                            </tr>
-                            <tr>
-                                @foreach (DetectedExcelColumnDto column in Inspection.Columns)
-                                {
-                                    string header = GetHeaderText(column, L);
-                                    StockReportField? field = GetFieldForColumn(column.ColumnIndex);
-                                    <th scope="col" class="@GetColumnClass(field)">
-                                        <div class="stock-mapping-cell text-truncate"
-                                             title="@header">
-                                            <span class="text-muted">[@column.ColumnLetter]</span>
-                                            @header
-                                        </div>
-                                    </th>
-                                }
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (StockReportPreviewRowDto row in Inspection.PreviewRows)
-                            {
-                                <tr>
-                                    <th scope="row"
-                                        class="stock-mapping-row-number text-muted small">
-                                        @row.RowNumber
-                                    </th>
-                                    @for (int index = 0; index < Inspection.Columns.Count; index++)
-                                    {
-                                        int columnIndex = Inspection.Columns[index].ColumnIndex;
-                                        string cell = index < row.Cells.Count
-                                            ? row.Cells[index]
-                                            : string.Empty;
-                                        StockReportPreviewIssue? issue = previewIssues
-                                            .FirstOrDefault(i => i.RowNumber == row.RowNumber
-                                                && i.Column.ColumnIndex == columnIndex);
-                                        string columnClass =
-                                            GetColumnClass(GetFieldForColumn(columnIndex));
-                                        if (issue is null)
-                                        {
-                                            <td class="@columnClass">
-                                                <div class="stock-mapping-cell text-truncate"
-                                                     title="@cell">
-                                                    @cell
-                                                </div>
-                                            </td>
-                                        }
-                                        else
-                                        {
-                                            string message = DescribeIssue(issue);
-                                            <td class="@columnClass mapping-cell-invalid">
-                                                <div class="stock-mapping-cell text-truncate"
-                                                     title="@message">
-                                                    @cell
-                                                    <span class="visually-hidden">@message</span>
-                                                </div>
-                                            </td>
-                                        }
-                                    }
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="modal-footer justify-content-between py-2">
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="button"
-                            class="btn btn-outline-secondary btn-sm"
-                            @onclick="ResetAllColumns">
-                        @L["ResetAllColumns"]
-                    </button>
-                    <button type="button"
-                            class="btn btn-outline-secondary btn-sm"
-                            @onclick="ApplySuggestedMapping">
-                        @L["ResetMapping"]
-                    </button>
-                    <button type="button"
-                            class="btn btn-outline-secondary btn-sm"
-                            @onclick="OnLoadSaved">
-                        @L["LoadSavedMapping"]
-                    </button>
-                    <button type="button"
-                            class="btn btn-outline-secondary btn-sm"
-                            @onclick="OnSave">
-                        @L["SaveMapping"]
-                    </button>
-                </div>
-                <div class="d-flex gap-2">
-                    <button @ref="_cancelButton"
-                            type="button"
-                            class="btn btn-outline-secondary"
-                            @onclick="CancelAsync">
-                        @L["Cancel"]
-                    </button>
-                    <button @ref="_mapButton"
-                            type="button"
-                            class="btn btn-primary"
-                            disabled="@(missingFields.Count > 0)"
-                            aria-describedby="mappingMissingFields"
-                            title="@(missingFields.Count > 0 ? L["MapRequiredFirst"].Value : null)"
-                            @onclick="MapAsync">
-                        @L["MapButton"]
-                    </button>
-                </div>
-            </div>
-            <div tabindex="0" @onfocus="FocusFirstAsync"></div>
-        </div>
-    </div>
-</div>
-<div class="modal-backdrop show"></div>
+<ColumnMappingDialog TField="StockReportField"
+                     Title="@DialogTitle"
+                     Columns="Inspection.Columns"
+                     PreviewRows="_previewRows"
+                     DataRowCount="Inspection.DataRowCount"
+                     Fields="GetFields()"
+                     Mapping="Mapping"
+                     SuggestedMapping="Inspection.SuggestedMapping"
+                     ValidatePreview="ValidatePreview"
+                     Notice="@Notice"
+                     IsNoticeError="IsNoticeError"
+                     OnMap="OnMap"
+                     OnCancel="OnCancel"
+                     OnLoadSaved="OnLoadSaved"
+                     OnSave="OnSave" />
 
 @code {
-    private readonly Dictionary<int, ElementReference> _selectRefs = new();
-    private ElementReference _closeButton;
-    private ElementReference _cancelButton;
-    private ElementReference _mapButton;
+    private IReadOnlyList<ExcelPreviewRowDto> _previewRows = [];
 
     [Parameter, EditorRequired]
     public StockReportInspectionDto Inspection { get; set; } = default!;
@@ -250,116 +44,42 @@
     [Parameter]
     public EventCallback OnSave { get; set; }
 
+    private string DialogTitle =>
+        L["MappingDialogTitle", Inspection.FileName, Inspection.ActiveSheetName];
+
     public static string GetHeaderText(DetectedExcelColumnDto column, IStringLocalizer localizer)
     {
-        ArgumentNullException.ThrowIfNull(column);
-        ArgumentNullException.ThrowIfNull(localizer);
-
-        return column.HeaderText == $"Column {column.ColumnLetter}"
-            ? localizer["UnnamedColumn", column.ColumnLetter]
-            : column.HeaderText;
+        return ExcelColumnText.GetHeaderText(column, localizer);
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender)
+    protected override void OnParametersSet()
     {
-        if (!firstRender)
-        {
-            return;
-        }
-
-        if (GetMissingRequiredFields().Count == 0)
-        {
-            await _mapButton.FocusAsync();
-            return;
-        }
-
-        DetectedExcelColumnDto? target = Inspection.Columns
-            .FirstOrDefault(column => GetFieldForColumn(column.ColumnIndex) is null)
-            ?? Inspection.Columns.FirstOrDefault();
-        if (target is not null
-            && _selectRefs.TryGetValue(target.ColumnIndex, out ElementReference select))
-        {
-            await select.FocusAsync();
-        }
-        else
-        {
-            await _closeButton.FocusAsync();
-        }
+        _previewRows = Inspection.PreviewRows
+            .Select(row => new ExcelPreviewRowDto(row.RowNumber, row.Cells))
+            .ToList();
     }
 
-    private RenderFragment RenderColumnSelect(
-        DetectedExcelColumnDto column,
-        StockReportField? field) =>
-        @<text>
-            <select @ref="_selectRefs[column.ColumnIndex]"
-                    class="form-select form-select-sm"
-                    aria-label="@GetSelectLabel(column)"
-                    title="@GetFieldTitle(field)"
-                    value="@(field?.ToString() ?? string.Empty)"
-                    @onchange="args => OnColumnFieldChanged(column.ColumnIndex, args.Value)">
-                <option value="">@L["IgnoreColumn"]</option>
-                @RenderFieldGroup(
-                    L["RequiredFieldsGroup"],
-                    GetAvailableFields(column, required: true))
-                @RenderFieldGroup(
-                    L["OptionalFieldsGroup"],
-                    GetAvailableFields(column, required: false))
-            </select>
-            <div class="small mt-1 text-nowrap">
-                @if (field is StockReportField mapped)
-                {
-                    StockReportFieldMetadata metadata = StockReportFieldCatalog.GetMetadata(mapped);
-                    <span class="badge bg-light text-dark border">
-                        @metadata.GetLocalizedTypeName(L)
-                    </span>
-                    <span class="text-muted ms-1">
-                        @(metadata.IsRequired ? L["Required"] : L["Optional"])
-                    </span>
-                }
-                else
-                {
-                    <span class="text-muted">@L["Ignored"]</span>
-                }
-            </div>
-        </text>;
-
-    private static RenderFragment RenderFieldGroup(
-        string label,
-        IReadOnlyList<StockReportFieldMetadata> fields) =>
-        @<text>
-            @if (fields.Count > 0)
-            {
-                <optgroup label="@label">
-                    @foreach (StockReportFieldMetadata metadata in fields)
-                    {
-                        <option value="@metadata.Key">@metadata.GetLocalizedName()</option>
-                    }
-                </optgroup>
-            }
-        </text>;
-
-    private IReadOnlyList<StockReportFieldMetadata> GetAvailableFields(
-        DetectedExcelColumnDto column,
-        bool required)
+    private IReadOnlyList<ImportFieldDescriptor<StockReportField>> GetFields()
     {
         return StockReportFieldCatalog.All
-            .Where(metadata => metadata.IsRequired == required)
-            .Where(metadata => !Mapping.TryGetValue(metadata.Field, out int assigned)
-                || assigned == column.ColumnIndex)
+            .Select(metadata => new ImportFieldDescriptor<StockReportField>(
+                metadata.Field,
+                metadata.GetLocalizedName(),
+                metadata.GetLocalizedDescription(L),
+                metadata.GetLocalizedTypeName(L),
+                metadata.IsRequired))
             .ToList();
     }
 
-    private IReadOnlyList<StockReportFieldMetadata> GetMissingRequiredFields()
+    private IReadOnlyList<ImportPreviewIssue> ValidatePreview(
+        IReadOnlyDictionary<StockReportField, int> mapping)
     {
-        return StockReportFieldCatalog.Required
-            .Where(metadata => !Mapping.ContainsKey(metadata.Field))
+        return StockReportPreviewValidator.Validate(Inspection, mapping)
+            .Select(issue => new ImportPreviewIssue(
+                issue.RowNumber,
+                issue.Column.ColumnIndex,
+                DescribeIssue(issue)))
             .ToList();
-    }
-
-    private int GetMappedColumnCount()
-    {
-        return Inspection.Columns.Count(
-            column => GetFieldForColumn(column.ColumnIndex) is not null);
     }
 
     private string DescribeIssue(StockReportPreviewIssue issue)
@@ -376,114 +96,8 @@
         return L[
             key,
             issue.Column.ColumnLetter,
-            GetHeaderText(issue.Column, L),
+            GetHeaderText(issue.Column, ImportL),
             issue.RowNumber,
             issue.Value];
-    }
-
-    private string GetSelectLabel(DetectedExcelColumnDto column)
-    {
-        return L["ColumnFieldLabel", column.ColumnLetter, GetHeaderText(column, L)];
-    }
-
-    private StockReportField? GetFieldForColumn(int columnIndex)
-    {
-        foreach (KeyValuePair<StockReportField, int> pair in Mapping)
-        {
-            if (pair.Value == columnIndex)
-            {
-                return pair.Key;
-            }
-        }
-
-        return null;
-    }
-
-    private string? GetFieldTitle(StockReportField? field)
-    {
-        return field is StockReportField mapped
-            ? StockReportFieldCatalog.GetMetadata(mapped).GetLocalizedDescription(L)
-            : null;
-    }
-
-    private static string GetColumnClass(StockReportField? field)
-    {
-        if (field is not StockReportField mapped)
-        {
-            return "mapping-col-ignored";
-        }
-
-        return StockReportFieldCatalog.GetMetadata(mapped).IsRequired
-            ? "mapping-col-required"
-            : "mapping-col-optional";
-    }
-
-    private void OnColumnFieldChanged(int columnIndex, object? rawField)
-    {
-        StockReportField? current = GetFieldForColumn(columnIndex);
-        if (current is StockReportField previous)
-        {
-            Mapping.Remove(previous);
-        }
-
-        if (Enum.TryParse(rawField?.ToString(), out StockReportField field)
-            && !Mapping.ContainsKey(field))
-        {
-            Mapping[field] = columnIndex;
-        }
-    }
-
-    private void ResetAllColumns()
-    {
-        Mapping.Clear();
-    }
-
-    private void ApplySuggestedMapping()
-    {
-        Mapping.Clear();
-        foreach (KeyValuePair<StockReportField, int> pair in Inspection.SuggestedMapping)
-        {
-            Mapping[pair.Key] = pair.Value;
-        }
-    }
-
-    private async Task MapAsync()
-    {
-        if (GetMissingRequiredFields().Count > 0)
-        {
-            return;
-        }
-
-        await OnMap.InvokeAsync(new Dictionary<StockReportField, int>(Mapping));
-    }
-
-    private async Task CancelAsync()
-    {
-        await OnCancel.InvokeAsync();
-    }
-
-    private async Task OnKeyDownAsync(KeyboardEventArgs args)
-    {
-        if (args.Key == "Escape")
-        {
-            await CancelAsync();
-        }
-    }
-
-    private async Task FocusFirstAsync()
-    {
-        await _closeButton.FocusAsync();
-    }
-
-    private async Task FocusLastAsync()
-    {
-        if (GetMissingRequiredFields().Count == 0)
-        {
-            await _mapButton.FocusAsync();
-        }
-        else
-        {
-            await _cancelButton.FocusAsync();
-        }
     }
 }

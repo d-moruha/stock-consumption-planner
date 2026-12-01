@@ -1,3 +1,4 @@
+using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 
 namespace StockConsumptionPlanner.App.Features.StockReport.InspectStockReport;
@@ -14,7 +15,7 @@ public interface IStockReportExcelInspector
 
 public sealed class InspectStockReportHandler : IStockReportExcelInspector
 {
-    public const int PreviewRowCount = 20;
+    public const int PreviewRowCount = WorksheetInspector.PreviewRowCount;
 
     public StockReportInspectionDto Inspect(
         Stream excelStream,
@@ -25,89 +26,29 @@ public sealed class InspectStockReportHandler : IStockReportExcelInspector
     {
         ArgumentNullException.ThrowIfNull(excelStream);
 
-        int resolvedHeaderRow = Math.Max(1, headerRowNumber);
-        int resolvedDataStartRow = Math.Max(resolvedHeaderRow + 1, dataStartRowNumber ?? (resolvedHeaderRow + 1));
-
-        OpenXmlWorksheetData worksheet = ExcelWorksheetHelper.ReadWorksheet(excelStream, sheetName);
-        if (!worksheet.HasData)
-        {
-            return new StockReportInspectionDto(
-                fileName,
-                worksheet.AllSheetNames,
-                worksheet.SheetName,
-                resolvedHeaderRow,
-                resolvedDataStartRow,
-                0,
-                [],
-                new Dictionary<StockReportField, int>(),
-                [],
-                0);
-        }
-
-        int firstCol = worksheet.FirstColumn;
-        int lastCol = worksheet.LastColumn;
-        int lastRow = worksheet.LastRow;
-
-        List<DetectedExcelColumnDto> columns = new();
-        for (int colIndex = firstCol; colIndex <= lastCol; colIndex++)
-        {
-            string headerText = worksheet.GetCellString(resolvedHeaderRow, colIndex);
-            string colLetter = ExcelWorksheetHelper.GetColumnLetterFromNumber(colIndex);
-
-            List<string> samples = new();
-            for (int rowIndex = resolvedDataStartRow; rowIndex <= lastRow && samples.Count < 3; rowIndex++)
-            {
-                string sampleValue = worksheet.GetCellString(rowIndex, colIndex);
-                if (!string.IsNullOrWhiteSpace(sampleValue))
-                {
-                    samples.Add(sampleValue);
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(headerText) || samples.Count > 0)
-            {
-                columns.Add(new DetectedExcelColumnDto(
-                    colIndex,
-                    colLetter,
-                    string.IsNullOrWhiteSpace(headerText) ? $"Column {colLetter}" : headerText,
-                    samples));
-            }
-        }
-
-        Dictionary<StockReportField, int> suggestedMapping = SuggestMapping(columns);
-        List<StockReportPreviewRowDto> previewRows = new();
-        int dataRowCount = 0;
-        for (int rowIndex = resolvedDataStartRow; rowIndex <= lastRow; rowIndex++)
-        {
-            List<string> cells = columns
-                .Select(column => worksheet.GetCellString(rowIndex, column.ColumnIndex))
-                .ToList();
-            if (cells.All(string.IsNullOrWhiteSpace))
-            {
-                continue;
-            }
-
-            dataRowCount++;
-            if (previewRows.Count < PreviewRowCount)
-            {
-                previewRows.Add(new StockReportPreviewRowDto(rowIndex, cells));
-            }
-        }
+        WorksheetInspection inspection = WorksheetInspector.Inspect(
+            excelStream,
+            sheetName,
+            headerRowNumber,
+            dataStartRowNumber);
 
         return new StockReportInspectionDto(
             fileName,
-            worksheet.AllSheetNames,
-            worksheet.SheetName,
-            resolvedHeaderRow,
-            resolvedDataStartRow,
-            lastRow,
-            columns,
-            suggestedMapping,
-            previewRows,
-            dataRowCount);
+            inspection.SheetNames,
+            inspection.ActiveSheetName,
+            inspection.HeaderRowNumber,
+            inspection.DataStartRowNumber,
+            inspection.TotalPopulatedRows,
+            inspection.Columns,
+            SuggestMapping(inspection.Columns),
+            inspection.PreviewRows
+                .Select(row => new StockReportPreviewRowDto(row.RowNumber, row.Cells))
+                .ToList(),
+            inspection.DataRowCount);
     }
 
-    public static Dictionary<StockReportField, int> SuggestMapping(IReadOnlyList<DetectedExcelColumnDto> columns)
+    public static Dictionary<StockReportField, int> SuggestMapping(
+        IReadOnlyList<DetectedExcelColumnDto> columns)
     {
         ArgumentNullException.ThrowIfNull(columns);
 

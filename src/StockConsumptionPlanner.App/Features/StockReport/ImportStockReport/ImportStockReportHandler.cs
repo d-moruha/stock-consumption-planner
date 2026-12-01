@@ -1,4 +1,4 @@
-using System.Globalization;
+using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 
 namespace StockConsumptionPlanner.App.Features.StockReport.ImportStockReport;
@@ -180,46 +180,5 @@ public sealed class ImportStockReportHandler : IStockReportExcelParser
         }
 
         return true;
-    }
-
-    public static bool TryParseFlexibleDecimalString(string? rawInput, out decimal value)
-    {
-        value = 0m;
-        if (string.IsNullOrWhiteSpace(rawInput))
-        {
-            return false;
-        }
-
-        string cleaned = rawInput
-            .Trim()
-            .Replace("\u00A0", string.Empty, StringComparison.Ordinal)
-            .Replace(" ", string.Empty, StringComparison.Ordinal)
-            .Replace("'", string.Empty, StringComparison.Ordinal);
-
-        int lastComma = cleaned.LastIndexOf(',');
-        int lastDot = cleaned.LastIndexOf('.');
-
-        if (lastComma >= 0 && lastDot >= 0)
-        {
-            if (lastComma > lastDot)
-            {
-                cleaned = cleaned.Replace(".", string.Empty, StringComparison.Ordinal)
-                    .Replace(',', '.');
-            }
-            else
-            {
-                cleaned = cleaned.Replace(",", string.Empty, StringComparison.Ordinal);
-            }
-        }
-        else if (lastComma >= 0)
-        {
-            cleaned = cleaned.Replace(',', '.');
-        }
-
-        return decimal.TryParse(
-            cleaned,
-            NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
-            CultureInfo.InvariantCulture,
-            out value);
     }
 }

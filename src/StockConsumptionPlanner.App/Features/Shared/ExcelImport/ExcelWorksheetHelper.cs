@@ -3,7 +3,7 @@ using System.Text;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
 
-namespace StockConsumptionPlanner.App.Features.StockReport.Shared;
+namespace StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 
 public sealed record OpenXmlCellData(
     string DisplayText,

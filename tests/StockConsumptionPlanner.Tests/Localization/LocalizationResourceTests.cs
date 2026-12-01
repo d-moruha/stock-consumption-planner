@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using System.Resources;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans;
+using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 using StockConsumptionPlanner.App.Localization;
@@ -14,7 +15,8 @@ public sealed class LocalizationResourceTests
     {
         typeof(SharedResources),
         typeof(StockReportResources),
-        typeof(ConsumptionPlansResources)
+        typeof(ConsumptionPlansResources),
+        typeof(ExcelImportResources)
     };
 
     [Theory]

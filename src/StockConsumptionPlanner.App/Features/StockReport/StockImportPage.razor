@@ -7,6 +7,7 @@
 @inject IStockReportRepository StockReportRepository
 @inject IJSRuntime JsRuntime
 @inject IStringLocalizer<StockReportResources> L
+@inject IStringLocalizer<ExcelImportResources> ImportL
 @implements IDisposable
 
 <PageTitle>@L["ImportPageTitle"]</PageTitle>
@@ -31,10 +32,10 @@
 <div class="import-step import-step-file card border-0 shadow-sm mb-3
             @GetStepClass(IsFileStepComplete)">
     <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
-        <StockImportStepToggle StepNumber="1"
-                               BodyId="importStep1Body"
-                               IsCollapsed="_isFileStepCollapsed"
-                               OnToggle="ToggleFileStep" />
+        <ImportStepToggle StepNumber="1"
+                          BodyId="importStep1Body"
+                          IsCollapsed="_isFileStepCollapsed"
+                          OnToggle="ToggleFileStep" />
         <span class="fw-semibold">@L["Step1Title"]</span>
         @RenderStepDone(IsFileStepComplete)
     </div>
@@ -111,20 +112,22 @@
 
 @if (_inspection is not null)
 {
-    IReadOnlyList<MappingCard> requiredCards = GetRequiredCards();
-    IReadOnlyList<MappingCard> optionalCards = GetOptionalMappedCards();
-    IReadOnlyList<MappingCard> visibleRequired = FilterCards(requiredCards);
-    IReadOnlyList<MappingCard> visibleOptional = FilterCards(optionalCards);
+    IReadOnlyList<MappingCardView> requiredCards = GetRequiredCards();
+    IReadOnlyList<MappingCardView> optionalCards = GetOptionalMappedCards();
+    IReadOnlyList<MappingCardView> visibleRequired =
+        MappingCardGrid.Filter(requiredCards, _mapFilter);
+    IReadOnlyList<MappingCardView> visibleOptional =
+        MappingCardGrid.Filter(optionalCards, _mapFilter);
     int requiredMapped = requiredCards.Count(card => card.IsMapped);
     bool mapComplete = requiredMapped == requiredCards.Count;
 
     <div class="import-step stock-mapping-card card border-0 shadow-sm mb-3
                 @GetStepClass(mapComplete)">
         <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
-            <StockImportStepToggle StepNumber="2"
-                                   BodyId="importStep2Body"
-                                   IsCollapsed="_isMapStepCollapsed"
-                                   OnToggle="ToggleMapStep" />
+            <ImportStepToggle StepNumber="2"
+                              BodyId="importStep2Body"
+                              IsCollapsed="_isMapStepCollapsed"
+                              OnToggle="ToggleMapStep" />
             <span class="fw-semibold">@L["Step2Title"]</span>
             @RenderStepDone(mapComplete)
         </div>
@@ -148,14 +151,9 @@
                        @bind="_mapFilter"
                        @bind:event="oninput" />
             </div>
-            <div class="mapping-grid mapping-grid-required"
-                 role="list"
-                 aria-label="@L["RequiredFieldsGrid"]">
-                @foreach (MappingCard card in visibleRequired)
-                {
-                    @RenderMappingCard(card)
-                }
-            </div>
+            <MappingCardGrid Cards="visibleRequired"
+                             CssClass="mapping-grid-required"
+                             AriaLabel="@L["RequiredFieldsGrid"]" />
             @if (_mapFilter.Trim().Length > 0 && visibleRequired.Count == 0)
             {
                 <p class="mapping-filter-empty text-muted small mb-0 mt-2">
@@ -172,14 +170,9 @@
                 </button>
                 @if (_optionalFieldsExpanded)
                 {
-                    <div class="mapping-grid mapping-grid-optional mt-2"
-                         role="list"
-                         aria-label="@L["OptionalFieldsGrid"]">
-                        @foreach (MappingCard card in visibleOptional)
-                        {
-                            @RenderMappingCard(card)
-                        }
-                    </div>
+                    <MappingCardGrid Cards="visibleOptional"
+                                     CssClass="mapping-grid-optional mt-2"
+                                     AriaLabel="@L["OptionalFieldsGrid"]" />
                     @if (_mapFilter.Trim().Length > 0 && visibleOptional.Count == 0)
                     {
                         <p class="mapping-filter-empty text-muted small mb-0 mt-2">
@@ -222,43 +215,17 @@
 <div class="import-results">
 @if (_lastImportResult is not null && _lastImportResult.Errors.Count > 0)
 {
-    <div class="import-errors-card card border-warning shadow-sm scroll-table-card">
-        <div class="card-header bg-warning-subtle text-warning-emphasis py-2 fw-semibold">
-            @L["RowErrorsTitle", _lastImportResult.Errors.Count, _lastImportResult.ErrorRowCount]
-        </div>
-        <div class="table-responsive">
-            <table class="table table-sm table-striped align-middle mb-0">
-                <thead class="sticky-top">
-                    <tr>
-                        <th>@L["RowNumber"]</th>
-                        <th>@L["Field"]</th>
-                        <th>@L["RawValue"]</th>
-                        <th>@L["Message"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (StockReportRowErrorDto err in _lastImportResult.Errors)
-                    {
-                        <tr>
-                            <td><code>@err.RowNumber</code></td>
-                            <td>@StockReportFieldLocalization.GetLocalizedFieldName(err.Field)</td>
-                            <td><code>@(err.RawValue ?? L["Empty"])</code></td>
-                            <td class="text-danger">@LocalizeRowError(err)</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
+    <ImportRowErrorsTable Title="@RowErrorsTitle(_lastImportResult)"
+                          Rows="GetRowErrors(_lastImportResult)" />
 }
 
 <div class="import-step stock-report-card card border-0 shadow-sm scroll-table-card
             @GetStepClass(_summary is not null)">
     <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
-        <StockImportStepToggle StepNumber="3"
-                               BodyId="importStep3Body"
-                               IsCollapsed="_isReportStepCollapsed"
-                               OnToggle="ToggleReportStep" />
+        <ImportStepToggle StepNumber="3"
+                          BodyId="importStep3Body"
+                          IsCollapsed="_isReportStepCollapsed"
+                          OnToggle="ToggleReportStep" />
         <span class="fw-semibold">@L["Step3Title"]</span>
         @RenderStepDone(_summary is not null)
     </div>
@@ -719,12 +686,12 @@
         return _inspection.Columns.Where(c => !mapped.Contains(c.ColumnIndex)).ToList();
     }
 
-    private IReadOnlyList<MappingCard> GetRequiredCards()
+    private IReadOnlyList<MappingCardView> GetRequiredCards()
     {
         return StockReportFieldCatalog.Required.Select(CreateCard).ToList();
     }
 
-    private IReadOnlyList<MappingCard> GetOptionalMappedCards()
+    private IReadOnlyList<MappingCardView> GetOptionalMappedCards()
     {
         return StockReportFieldCatalog.All
             .Where(metadata => !metadata.IsRequired
@@ -733,59 +700,26 @@
             .ToList();
     }
 
-    private MappingCard CreateCard(StockReportFieldMetadata metadata)
+    private MappingCardView CreateCard(StockReportFieldMetadata metadata)
     {
         string targetName = metadata.GetLocalizedName();
         if (_inspection is null
             || !_fieldColumnMap.TryGetValue(metadata.Field, out int columnIndex))
         {
-            return new MappingCard(targetName, null, null);
+            return new MappingCardView(targetName, null, null);
         }
 
         DetectedExcelColumnDto? column = _inspection.Columns
             .FirstOrDefault(item => item.ColumnIndex == columnIndex);
         if (column is null)
         {
-            return new MappingCard(targetName, null, null);
+            return new MappingCardView(targetName, null, null);
         }
 
-        return new MappingCard(
+        return new MappingCardView(
             targetName,
             column.ColumnLetter,
-            StockReportMappingDialog.GetHeaderText(column, L));
-    }
-
-    private IReadOnlyList<MappingCard> FilterCards(IReadOnlyList<MappingCard> cards)
-    {
-        string query = _mapFilter.Trim();
-        if (query.Length == 0)
-        {
-            return cards;
-        }
-
-        return cards.Where(card => CardMatches(card, query)).ToList();
-    }
-
-    private static bool CardMatches(MappingCard card, string query)
-    {
-        if (card.TargetName.Contains(query, StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-
-        if (card.SourceHeader?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)
-        {
-            return true;
-        }
-
-        if (card.ColumnLetter is null)
-        {
-            return false;
-        }
-
-        string bracketed = $"[{card.ColumnLetter}]";
-        return card.ColumnLetter.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || bracketed.Contains(query, StringComparison.OrdinalIgnoreCase);
+            ExcelColumnText.GetHeaderText(column, ImportL));
     }
 
     private void ToggleOptionalFields()
@@ -798,24 +732,6 @@
         string key = _optionalFieldsExpanded ? "HideOptionalFields" : "ShowOptionalFields";
         return L[key, count];
     }
-
-    private RenderFragment RenderMappingCard(MappingCard card) => __builder =>
-    {
-        <div role="listitem"
-             class="mapping-card @(card.IsMapped ? null : "mapping-card-unmapped")">
-            @if (card.IsMapped)
-            {
-                <span class="mapping-card-letter">[@card.ColumnLetter]</span>
-                <span class="mapping-card-source">@card.SourceHeader</span>
-            }
-            else
-            {
-                <span class="mapping-card-unmapped-label">@L["FieldNotMapped"]</span>
-            }
-            <span class="mapping-card-arrow" aria-hidden="true"> &rarr; </span>
-            <span class="mapping-card-target">@card.TargetName</span>
-        </div>
-    };
 
     private IReadOnlyList<StockReportFieldMetadata> GetMissingRequiredFields()
     {
@@ -976,6 +892,22 @@
         _statusMessage = L["StatusReportCleared"];
     }
 
+    private string RowErrorsTitle(StockReportImportResultDto result)
+    {
+        return L["RowErrorsTitle", result.Errors.Count, result.ErrorRowCount];
+    }
+
+    private IReadOnlyList<ImportRowErrorView> GetRowErrors(StockReportImportResultDto result)
+    {
+        return result.Errors
+            .Select(error => new ImportRowErrorView(
+                error.RowNumber,
+                StockReportFieldLocalization.GetLocalizedFieldName(error.Field),
+                error.RawValue,
+                LocalizeRowError(error)))
+            .ToList();
+    }
+
     private string LocalizeRowError(StockReportRowErrorDto error)
     {
         string fieldName = StockReportFieldLocalization.GetLocalizedFieldName(error.Field);
@@ -1035,11 +967,6 @@
     private static bool IsNumeric(StockReportFieldMetadata metadata)
     {
         return metadata.DataType == StockReportFieldType.Decimal;
-    }
-
-    private sealed record MappingCard(string TargetName, string? ColumnLetter, string? SourceHeader)
-    {
-        public bool IsMapped => ColumnLetter is not null;
     }
 
     private static string FormatValue(StockReportItem item, StockReportField field)

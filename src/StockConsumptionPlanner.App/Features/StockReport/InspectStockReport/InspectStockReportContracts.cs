@@ -1,12 +1,7 @@
+using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 
 namespace StockConsumptionPlanner.App.Features.StockReport.InspectStockReport;
-
-public sealed record DetectedExcelColumnDto(
-    int ColumnIndex,
-    string ColumnLetter,
-    string HeaderText,
-    IReadOnlyList<string> SampleValues);
 
 public sealed record StockReportInspectionDto(
     string FileName,
