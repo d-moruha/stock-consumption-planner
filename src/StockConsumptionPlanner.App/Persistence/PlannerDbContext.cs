@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
+using StockConsumptionPlanner.App.Features.MaterialDocuments.Shared;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 
 namespace StockConsumptionPlanner.App.Persistence;
@@ -12,6 +13,9 @@ public sealed class PlannerDbContext(DbContextOptions<PlannerDbContext> options)
     public DbSet<StockReportItemEntity> StockReportItems => Set<StockReportItemEntity>();
 
     public DbSet<ConsumptionPlan> ConsumptionPlans => Set<ConsumptionPlan>();
+
+    public DbSet<MaterialDocumentItemEntity> MaterialDocumentItems =>
+        Set<MaterialDocumentItemEntity>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

@@ -1,3 +1,5 @@
+using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
+
 namespace StockConsumptionPlanner.App.Features.StockReport.InspectStockReport;
 
 public static class InspectStockReportEndpoint
@@ -13,55 +15,26 @@ public static class InspectStockReportEndpoint
         IStockReportExcelInspector inspector,
         CancellationToken cancellationToken)
     {
-        if (!request.HasFormContentType)
+        (ExcelUploadForm? upload, IResult? error) =
+            await ExcelImportForm.ReadAsync(request, cancellationToken);
+        if (upload is null)
         {
-            return Results.BadRequest(new { error = "Expected multipart/form-data request." });
+            return error!;
         }
 
-        IFormCollection form = await request.ReadFormAsync(cancellationToken);
-        IFormFile? file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
-        if (file is null || file.Length == 0)
-        {
-            return Results.BadRequest(new { error = "An .xlsx file is required." });
-        }
-
-        string? sheetName = form.TryGetValue("sheetName", out var sheetValues)
-            ? sheetValues.FirstOrDefault()
-            : request.Query["sheetName"].FirstOrDefault();
-
-        int headerRowNumber = 1;
-        string? rawHeaderRow = form.TryGetValue("headerRowNumber", out var headerValues)
-            ? headerValues.FirstOrDefault()
-            : request.Query["headerRowNumber"].FirstOrDefault();
-
-        if (!string.IsNullOrWhiteSpace(rawHeaderRow) && int.TryParse(rawHeaderRow, out int parsedHeaderRow))
-        {
-            headerRowNumber = Math.Max(1, parsedHeaderRow);
-        }
-
-        int? dataStartRowNumber = null;
-        string? rawDataStartRow = form.TryGetValue("dataStartRowNumber", out var dataStartValues)
-            ? dataStartValues.FirstOrDefault()
-            : request.Query["dataStartRowNumber"].FirstOrDefault();
-
-        if (!string.IsNullOrWhiteSpace(rawDataStartRow) && int.TryParse(rawDataStartRow, out int parsedDataStart))
-        {
-            dataStartRowNumber = Math.Max(headerRowNumber + 1, parsedDataStart);
-        }
+        ExcelInspectOptions options = ExcelImportForm.ReadInspectOptions(request, upload.Form);
 
         try
         {
-            await using Stream stream = file.OpenReadStream();
-            using MemoryStream memoryStream = new();
-            await stream.CopyToAsync(memoryStream, cancellationToken);
-            memoryStream.Position = 0;
+            using MemoryStream memoryStream =
+                await ExcelImportForm.CopyToMemoryAsync(upload.File, cancellationToken);
 
             StockReportInspectionDto inspection = inspector.Inspect(
                 memoryStream,
-                file.FileName,
-                sheetName,
-                headerRowNumber,
-                dataStartRowNumber);
+                upload.File.FileName,
+                options.SheetName,
+                options.HeaderRowNumber,
+                options.DataStartRowNumber);
 
             return Results.Ok(inspection);
         }

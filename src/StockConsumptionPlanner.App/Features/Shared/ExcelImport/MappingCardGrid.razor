@@ -1,0 +1,71 @@
+@inject IStringLocalizer<ExcelImportResources> L
+
+<div class="mapping-grid @CssClass"
+     role="list"
+     aria-label="@AriaLabel">
+    @foreach (MappingCardView card in Cards)
+    {
+        <div role="listitem"
+             class="mapping-card @(card.IsMapped ? null : "mapping-card-unmapped")">
+            @if (card.IsMapped)
+            {
+                <span class="mapping-card-letter">[@card.ColumnLetter]</span>
+                <span class="mapping-card-source">@card.SourceHeader</span>
+            }
+            else
+            {
+                <span class="mapping-card-unmapped-label">@L["FieldNotMapped"]</span>
+            }
+            <span class="mapping-card-arrow" aria-hidden="true"> &rarr; </span>
+            <span class="mapping-card-target">@card.TargetName</span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MappingCardView> Cards { get; set; } = [];
+
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    [Parameter]
+    public string? AriaLabel { get; set; }
+
+    public static IReadOnlyList<MappingCardView> Filter(
+        IReadOnlyList<MappingCardView> cards,
+        string? query)
+    {
+        ArgumentNullException.ThrowIfNull(cards);
+
+        string trimmed = query?.Trim() ?? string.Empty;
+        if (trimmed.Length == 0)
+        {
+            return cards;
+        }
+
+        return cards.Where(card => Matches(card, trimmed)).ToList();
+    }
+
+    private static bool Matches(MappingCardView card, string query)
+    {
+        if (card.TargetName.Contains(query, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (card.SourceHeader?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return true;
+        }
+
+        if (card.ColumnLetter is null)
+        {
+            return false;
+        }
+
+        string bracketed = $"[{card.ColumnLetter}]";
+        return card.ColumnLetter.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || bracketed.Contains(query, StringComparison.OrdinalIgnoreCase);
+    }
+}

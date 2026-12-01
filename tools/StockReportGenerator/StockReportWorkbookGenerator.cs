@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
+using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 
 namespace StockReportGenerator;
@@ -302,7 +303,7 @@ public static class StockReportWorkbookGenerator
         return value.ToString("0.00", CultureInfo.InvariantCulture);
     }
 
-    private static void AppendTextCell(Row row, int columnIndex, int rowNumber, string text)
+    internal static void AppendTextCell(Row row, int columnIndex, int rowNumber, string text)
     {
         row.Append(new Cell
         {
@@ -312,7 +313,11 @@ public static class StockReportWorkbookGenerator
         });
     }
 
-    private static void AppendNumberCell(Row row, int columnIndex, int rowNumber, string invariantNumber)
+    internal static void AppendNumberCell(
+        Row row,
+        int columnIndex,
+        int rowNumber,
+        string invariantNumber)
     {
         row.Append(new Cell
         {
@@ -327,7 +332,7 @@ public static class StockReportWorkbookGenerator
         return $"{ExcelWorksheetHelper.GetColumnLetterFromNumber(columnIndex)}{rowNumber}";
     }
 
-    private static byte[] NormalizePackage(byte[] packageBytes)
+    internal static byte[] NormalizePackage(byte[] packageBytes)
     {
         Dictionary<string, byte[]> entries = ReadPackageEntries(packageBytes);
         RenameCorePropertiesPart(entries);

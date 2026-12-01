@@ -1,5 +1,6 @@
 using StockConsumptionPlanner.App.Components;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans;
+using StockConsumptionPlanner.App.Features.MaterialDocuments;
 using StockConsumptionPlanner.App.Features.StockReport;
 using StockConsumptionPlanner.App.Localization;
 
@@ -11,6 +12,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddPlannerLocalization();
 builder.Services.AddStockReportFeature(builder.Configuration);
 builder.Services.AddConsumptionPlansFeature(builder.Configuration);
+builder.Services.AddMaterialDocumentsFeature();
 
 WebApplication app = builder.Build();
 app.Services.GetRequiredService<PlannerLocalizationOptions>();
@@ -36,6 +38,7 @@ app.MapGet("/healthz", (StockReportPersistenceOptions persistenceOptions) =>
 app.MapCultureEndpoint();
 app.MapStockReportEndpoints();
 app.MapConsumptionPlanEndpoints();
+app.MapMaterialDocumentEndpoints();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

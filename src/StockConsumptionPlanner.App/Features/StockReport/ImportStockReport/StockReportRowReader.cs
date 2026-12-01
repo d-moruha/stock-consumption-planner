@@ -1,4 +1,5 @@
 using System.Globalization;
+using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 
 namespace StockConsumptionPlanner.App.Features.StockReport.ImportStockReport;
@@ -8,12 +9,6 @@ public sealed class StockReportRowReader(
     int rowNumber,
     IReadOnlyDictionary<StockReportField, int> fieldColumnMap)
 {
-    private static readonly string[] DateFormats =
-    [
-        "dd.MM.yyyy", "d.M.yyyy", "dd.MM.yy", "dd.MM.yyyy HH:mm:ss", "dd.MM.yyyy H:mm",
-        "yyyy-MM-dd", "yyyy-MM-ddTHH:mm:ss", "yyyyMMdd", "dd/MM/yyyy", "d/M/yyyy"
-    ];
-
     private static readonly string[] TrueFlags = ["x", "1", "true", "yes", "y", "так", "т"];
 
     private static readonly string[] FalseFlags = ["0", "false", "no", "n", "ні", "-"];
@@ -92,7 +87,7 @@ public sealed class StockReportRowReader(
             return Convert.ToDecimal(numeric, CultureInfo.InvariantCulture);
         }
 
-        if (ImportStockReportHandler.TryParseFlexibleDecimalString(rawValue, out decimal parsed))
+        if (ExcelCellParsers.TryParseFlexibleDecimal(rawValue, out decimal parsed))
         {
             return parsed;
         }
@@ -105,12 +100,12 @@ public sealed class StockReportRowReader(
     {
         OpenXmlCellData? cell = GetCell(field);
         string rawValue = cell?.DisplayText.Trim() ?? string.Empty;
-        if (cell is null || rawValue.Length == 0 || IsSapInitialDate(rawValue))
+        if (cell is null || rawValue.Length == 0 || ExcelCellParsers.IsSapInitialDate(rawValue))
         {
             return null;
         }
 
-        if (TryParseDate(cell, rawValue, out DateOnly date))
+        if (ExcelCellParsers.TryParseDate(cell, rawValue, out DateOnly date))
         {
             return date;
         }
@@ -139,34 +134,6 @@ public sealed class StockReportRowReader(
 
         AddError(field, rawValue, $"Invalid {field} '{rawValue}'. Expected X or blank.");
         return false;
-    }
-
-    private static bool TryParseDate(OpenXmlCellData cell, string rawValue, out DateOnly date)
-    {
-        if (cell.NumericValue is double serial && serial is >= 1 and < 2958466)
-        {
-            date = DateOnly.FromDateTime(DateTime.FromOADate(serial));
-            return true;
-        }
-
-        if (DateTime.TryParseExact(
-                rawValue,
-                DateFormats,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.AllowWhiteSpaces,
-                out DateTime parsed))
-        {
-            date = DateOnly.FromDateTime(parsed);
-            return true;
-        }
-
-        date = default;
-        return false;
-    }
-
-    private static bool IsSapInitialDate(string rawValue)
-    {
-        return rawValue is "00.00.0000" or "00000000" or "0000-00-00";
     }
 
     private OpenXmlCellData? GetCell(StockReportField field)

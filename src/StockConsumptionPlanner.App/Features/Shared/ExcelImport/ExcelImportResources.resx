@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="MissingRequiredFields" xml:space="preserve">
+    <value>Required fields not mapped ({0}):</value>
+  </data>
+  <data name="AllRequiredMapped" xml:space="preserve">
+    <value>All required fields are mapped</value>
+  </data>
+  <data name="DetectedColumns" xml:space="preserve">
+    <value>Detected {0} columns ({1} mapped, {2} ignored)</value>
+  </data>
+  <data name="PreviewRowsShown" xml:space="preserve">
+    <value>First {0} of {1} data rows</value>
+  </data>
+  <data name="PreviewIssuesTitle" xml:space="preserve">
+    <value>Invalid values in the preview rows ({0}); Map is still available:</value>
+  </data>
+  <data name="PreviewCaption" xml:space="preserve">
+    <value>Sheet preview</value>
+  </data>
+  <data name="RowNumber" xml:space="preserve">
+    <value>Row #</value>
+  </data>
+  <data name="ResetAllColumns" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="ResetMapping" xml:space="preserve">
+    <value>Reset to Auto-Suggested Mapping</value>
+  </data>
+  <data name="LoadSavedMapping" xml:space="preserve">
+    <value>Load Saved Mapping</value>
+  </data>
+  <data name="SaveMapping" xml:space="preserve">
+    <value>Save Mapping in Browser</value>
+  </data>
+  <data name="MapButton" xml:space="preserve">
+    <value>Map</value>
+  </data>
+  <data name="MapRequiredFirst" xml:space="preserve">
+    <value>Map all required fields first</value>
+  </data>
+  <data name="IgnoreColumn" xml:space="preserve">
+    <value>— Ignore column —</value>
+  </data>
+  <data name="RequiredFieldsGroup" xml:space="preserve">
+    <value>Required fields</value>
+  </data>
+  <data name="OptionalFieldsGroup" xml:space="preserve">
+    <value>Optional fields</value>
+  </data>
+  <data name="Required" xml:space="preserve">
+    <value>required</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>optional</value>
+  </data>
+  <data name="Ignored" xml:space="preserve">
+    <value>(Ignored)</value>
+  </data>
+  <data name="ColumnFieldLabel" xml:space="preserve">
+    <value>Field for column {0} “{1}”</value>
+  </data>
+  <data name="UnnamedColumn" xml:space="preserve">
+    <value>Column {0}</value>
+  </data>
+  <data name="ExpandStep" xml:space="preserve">
+    <value>Expand</value>
+  </data>
+  <data name="CollapseStep" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="ExpandStepLabel" xml:space="preserve">
+    <value>Expand step {0}</value>
+  </data>
+  <data name="CollapseStepLabel" xml:space="preserve">
+    <value>Collapse step {0}</value>
+  </data>
+  <data name="Field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="RawValue" xml:space="preserve">
+    <value>Raw Value</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>(empty)</value>
+  </data>
+  <data name="FieldNotMapped" xml:space="preserve">
+    <value>Not mapped</value>
+  </data>
+</root>

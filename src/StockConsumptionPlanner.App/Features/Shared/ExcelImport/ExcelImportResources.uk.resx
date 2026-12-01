@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="MissingRequiredFields" xml:space="preserve">
+    <value>Не зіставлено обов’язкові поля ({0}):</value>
+  </data>
+  <data name="AllRequiredMapped" xml:space="preserve">
+    <value>Усі обов’язкові поля зіставлено</value>
+  </data>
+  <data name="DetectedColumns" xml:space="preserve">
+    <value>Знайдено стовпців: {0} (зіставлено: {1}, ігнорується: {2})</value>
+  </data>
+  <data name="PreviewRowsShown" xml:space="preserve">
+    <value>Перші {0} з {1} рядків даних</value>
+  </data>
+  <data name="PreviewIssuesTitle" xml:space="preserve">
+    <value>Некоректні значення в рядках попереднього перегляду ({0}); зіставити все одно можна:</value>
+  </data>
+  <data name="PreviewCaption" xml:space="preserve">
+    <value>Попередній перегляд аркуша</value>
+  </data>
+  <data name="RowNumber" xml:space="preserve">
+    <value>№ рядка</value>
+  </data>
+  <data name="ResetAllColumns" xml:space="preserve">
+    <value>Скинути</value>
+  </data>
+  <data name="ResetMapping" xml:space="preserve">
+    <value>Скинути до автоматичного зіставлення</value>
+  </data>
+  <data name="LoadSavedMapping" xml:space="preserve">
+    <value>Завантажити збережене зіставлення</value>
+  </data>
+  <data name="SaveMapping" xml:space="preserve">
+    <value>Зберегти зіставлення в браузері</value>
+  </data>
+  <data name="MapButton" xml:space="preserve">
+    <value>Зіставити</value>
+  </data>
+  <data name="MapRequiredFirst" xml:space="preserve">
+    <value>Спочатку зіставте всі обов’язкові поля</value>
+  </data>
+  <data name="IgnoreColumn" xml:space="preserve">
+    <value>— Ігнорувати стовпець —</value>
+  </data>
+  <data name="RequiredFieldsGroup" xml:space="preserve">
+    <value>Обов’язкові поля</value>
+  </data>
+  <data name="OptionalFieldsGroup" xml:space="preserve">
+    <value>Необов’язкові поля</value>
+  </data>
+  <data name="Required" xml:space="preserve">
+    <value>обов’язкове</value>
+  </data>
+  <data name="Optional" xml:space="preserve">
+    <value>необов’язкове</value>
+  </data>
+  <data name="Ignored" xml:space="preserve">
+    <value>(ігнорується)</value>
+  </data>
+  <data name="ColumnFieldLabel" xml:space="preserve">
+    <value>Поле для стовпця {0} «{1}»</value>
+  </data>
+  <data name="UnnamedColumn" xml:space="preserve">
+    <value>Стовпець {0}</value>
+  </data>
+  <data name="ExpandStep" xml:space="preserve">
+    <value>Розгорнути</value>
+  </data>
+  <data name="CollapseStep" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
+  <data name="ExpandStepLabel" xml:space="preserve">
+    <value>Розгорнути крок {0}</value>
+  </data>
+  <data name="CollapseStepLabel" xml:space="preserve">
+    <value>Згорнути крок {0}</value>
+  </data>
+  <data name="Field" xml:space="preserve">
+    <value>Поле</value>
+  </data>
+  <data name="RawValue" xml:space="preserve">
+    <value>Вихідне значення</value>
+  </data>
+  <data name="Message" xml:space="preserve">
+    <value>Повідомлення</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>(порожньо)</value>
+  </data>
+  <data name="FieldNotMapped" xml:space="preserve">
+    <value>Не зіставлено</value>
+  </data>
+</root>
