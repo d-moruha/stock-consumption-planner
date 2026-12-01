@@ -55,9 +55,10 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore
     - name: Test
-      run: dotnet test --no-build --no-restore --verbosity normal --filter "FullyQualifiedName!~StockConsumptionPlanner.E2E"
+      run: dotnet test tests/StockConsumptionPlanner.Tests --no-build --no-restore --verbosity normal
 
   e2e:
+    needs: test
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v4
@@ -72,5 +73,5 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ./google-chrome-stable_current_amd64.deb
         fi
-    - name: Functional end-to-end tests
-      run: dotnet test tests/StockConsumptionPlanner.E2E --filter "Suite=Functional" --verbosity normal
+    - name: End-to-end tests
+      run: dotnet test tests/StockConsumptionPlanner.E2E --verbosity normal

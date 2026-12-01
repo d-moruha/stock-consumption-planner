@@ -2,10 +2,9 @@ using Xunit.Abstractions;
 using StockConsumptionPlanner.E2E.Infrastructure;
 using StockConsumptionPlanner.E2E.Scenarios;
 
-namespace StockConsumptionPlanner.E2E.Performance;
+namespace StockConsumptionPlanner.Performance;
 
-[Collection(EndToEndCollection.Name)]
-[Trait("Suite", "Performance")]
+[Collection(PerformanceCollection.Name)]
 public sealed class FlowPerformanceTests
 {
     private const int ImportRows = 50;

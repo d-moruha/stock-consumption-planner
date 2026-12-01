@@ -4,7 +4,6 @@ using StockConsumptionPlanner.E2E.Scenarios;
 namespace StockConsumptionPlanner.E2E.Functional;
 
 [Collection(EndToEndCollection.Name)]
-[Trait("Suite", "Functional")]
 public sealed class ConsumptionPlanFunctionalTests
 {
     private const int RowCount = 5;
