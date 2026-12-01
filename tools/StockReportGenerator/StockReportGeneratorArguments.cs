@@ -4,7 +4,12 @@ namespace StockReportGenerator;
 
 public sealed record ParsedStockReportGeneratorArguments(
     string OutputPath,
-    StockReportGeneratorOptions Options);
+    StockReportGeneratorOptions Options)
+{
+    public GeneratorFormat Format { get; init; } = GeneratorFormat.Stock;
+
+    public Mb51GeneratorOptions? Mb51Options { get; init; }
+}
 
 public static class StockReportGeneratorArguments
 {
@@ -16,7 +21,10 @@ public static class StockReportGeneratorArguments
         string? outputPath = null;
         int? seed = null;
         StockReportHeaderLanguage headerLanguage = StockReportHeaderLanguage.Ukrainian;
-        string sheetName = "Stock";
+        string? sheetName = null;
+        GeneratorFormat format = GeneratorFormat.Stock;
+        Mb51DateStyle dateStyle = Mb51DateStyle.Text;
+        bool withErrors = false;
 
         for (int index = 0; index < args.Count; index++)
         {
@@ -37,6 +45,15 @@ public static class StockReportGeneratorArguments
                     break;
                 case "--sheet":
                     sheetName = ReadRequiredValue(args, ref index, "--sheet");
+                    break;
+                case "--format":
+                    format = ParseFormat(ReadRequiredValue(args, ref index, "--format"));
+                    break;
+                case "--dates":
+                    dateStyle = ParseDateStyle(ReadRequiredValue(args, ref index, "--dates"));
+                    break;
+                case "--with-errors":
+                    withErrors = true;
                     break;
                 default:
                     throw new ArgumentException($"Unknown argument '{token}'.");
@@ -61,12 +78,40 @@ public static class StockReportGeneratorArguments
                 "--rows must be an integer greater than or equal to 1.");
         }
 
+        if (format == GeneratorFormat.Mb51)
+        {
+            Mb51GeneratorOptions mb51Options = new()
+            {
+                RowCount = rowCount.Value,
+                Seed = seed,
+                HeaderLanguage = headerLanguage,
+                SheetName = sheetName ?? Mb51GeneratorOptions.DefaultSheetName,
+                DateStyle = dateStyle,
+                IncludeErrorRows = withErrors
+            };
+            mb51Options.EnsureValid();
+
+            return new ParsedStockReportGeneratorArguments(
+                outputPath,
+                new StockReportGeneratorOptions
+                {
+                    RowCount = mb51Options.RowCount,
+                    Seed = seed,
+                    HeaderLanguage = headerLanguage,
+                    SheetName = mb51Options.SheetName
+                })
+            {
+                Format = format,
+                Mb51Options = mb51Options
+            };
+        }
+
         StockReportGeneratorOptions options = new()
         {
             RowCount = rowCount.Value,
             Seed = seed,
             HeaderLanguage = headerLanguage,
-            SheetName = sheetName
+            SheetName = sheetName ?? "Stock"
         };
         options.EnsureValid();
 
@@ -108,5 +153,35 @@ public static class StockReportGeneratorArguments
         }
 
         throw new ArgumentException("--headers must be 'en' or 'uk'.");
+    }
+
+    private static GeneratorFormat ParseFormat(string raw)
+    {
+        if (string.Equals(raw, "stock", StringComparison.OrdinalIgnoreCase))
+        {
+            return GeneratorFormat.Stock;
+        }
+
+        if (string.Equals(raw, "mb51", StringComparison.OrdinalIgnoreCase))
+        {
+            return GeneratorFormat.Mb51;
+        }
+
+        throw new ArgumentException("--format must be 'stock' or 'mb51'.");
+    }
+
+    private static Mb51DateStyle ParseDateStyle(string raw)
+    {
+        if (string.Equals(raw, "text", StringComparison.OrdinalIgnoreCase))
+        {
+            return Mb51DateStyle.Text;
+        }
+
+        if (string.Equals(raw, "serial", StringComparison.OrdinalIgnoreCase))
+        {
+            return Mb51DateStyle.Serial;
+        }
+
+        throw new ArgumentException("--dates must be 'text' or 'serial'.");
     }
 }
