@@ -60,7 +60,6 @@ public static class ExcelCellParsers
             out value);
     }
 
-    /// <summary>Parses SAP list numbers, which put the sign after the value (12,500-).</summary>
     public static bool TryParseSapDecimal(string? rawInput, out decimal value)
     {
         value = 0m;
@@ -125,10 +124,6 @@ public static class ExcelCellParsers
         return false;
     }
 
-    /// <summary>
-    /// Reads a time from an Excel day fraction (or the fractional part of a date-time serial),
-    /// rounded to whole seconds, or from text such as 14:05:09.
-    /// </summary>
     public static bool TryParseTime(OpenXmlCellData cell, string rawValue, out TimeOnly time)
     {
         ArgumentNullException.ThrowIfNull(cell);

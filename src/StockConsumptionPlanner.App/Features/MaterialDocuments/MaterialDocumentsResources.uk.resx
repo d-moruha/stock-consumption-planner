@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="ExcelWorkbook" xml:space="preserve">
+    <value>Книга Excel (.xlsx)</value>
+  </data>
+  <data name="Worksheet" xml:space="preserve">
+    <value>Аркуш</value>
+  </data>
+  <data name="UploadFileFirst" xml:space="preserve">
+    <value>Спочатку завантажте файл...</value>
+  </data>
+  <data name="HeaderRow" xml:space="preserve">
+    <value>Рядок заголовків</value>
+  </data>
+  <data name="DataStartRow" xml:space="preserve">
+    <value>Перший рядок даних</value>
+  </data>
+  <data name="Reinspect" xml:space="preserve">
+    <value>Повторно перевірити аркуш і заголовки</value>
+  </data>
+  <data name="StepComplete" xml:space="preserve">
+    <value>Готово</value>
+  </data>
+  <data name="RequiredMappedCount" xml:space="preserve">
+    <value>Обов’язкові: {0}/{1}</value>
+  </data>
+  <data name="OptionalMappedCount" xml:space="preserve">
+    <value>Додаткові: {0}</value>
+  </data>
+  <data name="IgnoredColumnCount" xml:space="preserve">
+    <value>Ігноруються: {0}</value>
+  </data>
+  <data name="MapFilterPlaceholder" xml:space="preserve">
+    <value>Фільтр за стовпцем або полем...</value>
+  </data>
+  <data name="MapFilterEmpty" xml:space="preserve">
+    <value>Нічого не знайдено</value>
+  </data>
+  <data name="ShowOptionalFields" xml:space="preserve">
+    <value>Показати ще {0} додаткових полів SAP ▾</value>
+  </data>
+  <data name="HideOptionalFields" xml:space="preserve">
+    <value>Сховати {0} додаткових полів SAP ▴</value>
+  </data>
+  <data name="RequiredFieldsGrid" xml:space="preserve">
+    <value>Обов’язкові поля</value>
+  </data>
+  <data name="OptionalFieldsGrid" xml:space="preserve">
+    <value>Додаткові поля</value>
+  </data>
+  <data name="OpenMapButton" xml:space="preserve">
+    <value>Зіставити стовпці</value>
+  </data>
+  <data name="EditMapButton" xml:space="preserve">
+    <value>Змінити зіставлення</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="MappingDialogTitle" xml:space="preserve">
+    <value>Зіставлення стовпців — {0} / {1}</value>
+  </data>
+  <data name="StatusInspected" xml:space="preserve">
+    <value>Файл «{0}» перевірено (знайдено стовпців: {1}).</value>
+  </data>
+  <data name="StatusReadFailed" xml:space="preserve">
+    <value>Не вдалося прочитати файл Excel: {0}</value>
+  </data>
+  <data name="StatusInspectionFailed" xml:space="preserve">
+    <value>Помилка перевірки файлу: {0}</value>
+  </data>
+  <data name="StatusImportFailed" xml:space="preserve">
+    <value>Помилка імпорту: {0}</value>
+  </data>
+  <data name="StatusMappingSaved" xml:space="preserve">
+    <value>Зіставлення стовпців збережено в браузері.</value>
+  </data>
+  <data name="StatusMappingSaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти зіставлення: {0}</value>
+  </data>
+  <data name="StatusNoSavedMapping" xml:space="preserve">
+    <value>Збереженого зіставлення стовпців у браузері не знайдено.</value>
+  </data>
+  <data name="StatusSavedMappingInvalid" xml:space="preserve">
+    <value>Збережене зіставлення має некоректний формат.</value>
+  </data>
+  <data name="StatusMappingLoaded" xml:space="preserve">
+    <value>Збережене зіставлення стовпців завантажено з браузера.</value>
+  </data>
+  <data name="SavedMappingColumnsDropped" xml:space="preserve">
+    <value>Пропущено стовпців, яких немає на аркуші: {0}</value>
+  </data>
+  <data name="StatusMappingLoadFailed" xml:space="preserve">
+    <value>Не вдалося завантажити збережене зіставлення: {0}</value>
+  </data>
+  <data name="UtcTime" xml:space="preserve">
+    <value>{0:T} UTC</value>
+  </data>
+  <data name="ImportedAt" xml:space="preserve">
+    <value>Імпортовано:</value>
+  </data>
+  <data name="PageTitle" xml:space="preserve">
+    <value>Імпорт документів матеріалів (MB51)</value>
+  </data>
+  <data name="Heading" xml:space="preserve">
+    <value>Імпорт документів матеріалів SAP (MB51, .xlsx)</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Завантажте вивантаження «Список документів матеріалу», перевірте зіставлення стовпців та імпортуйте його. Нові документи додаються, змінені оновлюються, однакові пропускаються; попередні імпорти не видаляються.</value>
+  </data>
+  <data name="Step1Title" xml:space="preserve">
+    <value>Крок 1 — вибір файлу та рядка заголовків</value>
+  </data>
+  <data name="Step2Title" xml:space="preserve">
+    <value>Крок 2 — зіставлення стовпців із полями MB51</value>
+  </data>
+  <data name="Step3Title" xml:space="preserve">
+    <value>Крок 3 — підсумок імпорту</value>
+  </data>
+  <data name="ImportButton" xml:space="preserve">
+    <value>Імпортувати документи матеріалів</value>
+  </data>
+  <data name="StatusImported" xml:space="preserve">
+    <value>Файл «{0}» імпортовано: додано {1}, оновлено {2}, пропущено {3}, рядків з помилками {4}.</value>
+  </data>
+  <data name="SummaryEmpty" xml:space="preserve">
+    <value>У цьому сеансі ще нічого не імпортовано.</value>
+  </data>
+  <data name="SummaryInserted" xml:space="preserve">
+    <value>Додано</value>
+  </data>
+  <data name="SummaryUpdated" xml:space="preserve">
+    <value>Оновлено</value>
+  </data>
+  <data name="SummarySkipped" xml:space="preserve">
+    <value>Пропущено (без змін)</value>
+  </data>
+  <data name="SummaryErrors" xml:space="preserve">
+    <value>Помилки</value>
+  </data>
+  <data name="SummaryProcessed" xml:space="preserve">
+    <value>Оброблено рядків: {0}</value>
+  </data>
+  <data name="SummaryHistoryNote" xml:space="preserve">
+    <value>Рядки додаються до збереженої історії MB51 або оновлюють її; нічого не видаляється.</value>
+  </data>
+  <data name="RowErrorsTitle" xml:space="preserve">
+    <value>Рядки, які не імпортовано (помилок: {0}, рядків: {1})</value>
+  </data>
+  <data name="RowError_Required" xml:space="preserve">
+    <value>Поле «{0}» є обов’язковим.</value>
+  </data>
+  <data name="RowError_TooLong" xml:space="preserve">
+    <value>Поле «{0}» має містити не більше {2} символів.</value>
+  </data>
+  <data name="RowError_InvalidValue" xml:space="preserve">
+    <value>Некоректне значення «{1}» у полі «{0}».</value>
+  </data>
+  <data name="RowError_InvalidValue_Date" xml:space="preserve">
+    <value>«{1}» у полі «{0}» не є датою, наприклад 31.12.2026.</value>
+  </data>
+  <data name="RowError_InvalidValue_Time" xml:space="preserve">
+    <value>«{1}» у полі «{0}» не є часом, наприклад 14:05:09.</value>
+  </data>
+  <data name="RowError_InvalidValue_Year" xml:space="preserve">
+    <value>«{1}» у полі «{0}» не є чотиризначним роком.</value>
+  </data>
+  <data name="RowError_InvalidValue_Decimal" xml:space="preserve">
+    <value>«{1}» у полі «{0}» не є числом, наприклад 12,500 або 12,500-.</value>
+  </data>
+  <data name="RowError_InvalidValue_ItemNumber" xml:space="preserve">
+    <value>«{1}» у полі «{0}» не є цілим номером позиції.</value>
+  </data>
+  <data name="RowError_TooManyDecimals" xml:space="preserve">
+    <value>«{1}» у полі «{0}»: допустимо не більше {2} знаків після коми.</value>
+  </data>
+  <data name="RowError_DuplicateKey" xml:space="preserve">
+    <value>Ключ {1} повторюється в рядках {2}; жоден із цих рядків не імпортовано.</value>
+  </data>
+  <data name="DuplicateKeyField" xml:space="preserve">
+    <value>Документ / позиція / рік</value>
+  </data>
+  <data name="PreviewIssue_Date" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» не є датою.</value>
+  </data>
+  <data name="PreviewIssue_Time" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» не є часом.</value>
+  </data>
+  <data name="PreviewIssue_Year" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» не є чотиризначним роком.</value>
+  </data>
+  <data name="PreviewIssue_Decimal" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» не є числом із допустимою кількістю знаків після коми.</value>
+  </data>
+  <data name="PreviewIssue_Text" xml:space="preserve">
+    <value>Стовпець {0} «{1}», рядок {2}: «{3}» задовге.</value>
+  </data>
+  <data name="FieldType_Text" xml:space="preserve">
+    <value>Текст</value>
+  </data>
+  <data name="FieldType_ItemNumber" xml:space="preserve">
+    <value>Номер позиції</value>
+  </data>
+  <data name="FieldType_Year" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="FieldType_Date" xml:space="preserve">
+    <value>Дата</value>
+  </data>
+  <data name="FieldType_Time" xml:space="preserve">
+    <value>Час</value>
+  </data>
+  <data name="FieldType_Decimal" xml:space="preserve">
+    <value>Число</value>
+  </data>
+  <data name="FieldDescription_EntryDate" xml:space="preserve">
+    <value>Дата введення документа матеріалу (CPUDT).</value>
+  </data>
+  <data name="FieldDescription_EntryTime" xml:space="preserve">
+    <value>Час введення документа матеріалу (CPUTM).</value>
+  </data>
+  <data name="FieldDescription_PostingDate" xml:space="preserve">
+    <value>Дата проводки документа матеріалу (BUDAT); використовується для перевірки планових періодів.</value>
+  </data>
+  <data name="FieldDescription_DocumentDate" xml:space="preserve">
+    <value>Дата документа (BLDAT).</value>
+  </data>
+  <data name="FieldDescription_MaterialDocument" xml:space="preserve">
+    <value>Номер документа матеріалу (MBLNR). Частина ключа; початкові нулі зберігаються.</value>
+  </data>
+  <data name="FieldDescription_MaterialDocumentItem" xml:space="preserve">
+    <value>Позиція в документі матеріалу (ZEILE). Частина ключа; доповнюється до 4 цифр, наприклад 0001.</value>
+  </data>
+  <data name="FieldDescription_MaterialDocumentYear" xml:space="preserve">
+    <value>Чотиризначний рік документа матеріалу (MJAHR). Частина ключа.</value>
+  </data>
+  <data name="FieldDescription_WbsElement" xml:space="preserve">
+    <value>Елемент ієрархічної структури робіт (PS_POSID).</value>
+  </data>
+  <data name="FieldDescription_Batch" xml:space="preserve">
+    <value>Номер партії (CHARG).</value>
+  </data>
+  <data name="FieldDescription_Material" xml:space="preserve">
+    <value>Номер матеріалу (MATNR); початкові нулі зберігаються.</value>
+  </data>
+  <data name="FieldDescription_MaterialDescription" xml:space="preserve">
+    <value>Короткий текст матеріалу (MAKTX).</value>
+  </data>
+  <data name="FieldDescription_StorageLocation" xml:space="preserve">
+    <value>Місце збереження (LGORT).</value>
+  </data>
+  <data name="FieldDescription_MovementType" xml:space="preserve">
+    <value>Тип руху, наприклад 101, 201, 261 (BWART).</value>
+  </data>
+  <data name="FieldDescription_MovementTypeText" xml:space="preserve">
+    <value>Текст типу руху (BTEXT).</value>
+  </data>
+  <data name="FieldDescription_Quantity" xml:space="preserve">
+    <value>Кількість у базисній одиниці (MENGE); мінус у кінці, як-от 12,500-, означає від’ємне значення; до 3 знаків після коми.</value>
+  </data>
+  <data name="FieldDescription_BaseUnitOfMeasure" xml:space="preserve">
+    <value>Базисна одиниця виміру (MEINS).</value>
+  </data>
+  <data name="FieldDescription_AmountInLocalCurrency" xml:space="preserve">
+    <value>Сума у внутрішній валюті (DMBTR); до 2 знаків після коми.</value>
+  </data>
+  <data name="FieldDescription_Currency" xml:space="preserve">
+    <value>Код валюти (WAERS).</value>
+  </data>
+  <data name="FieldDescription_Vendor" xml:space="preserve">
+    <value>Номер постачальника (LIFNR).</value>
+  </data>
+  <data name="FieldDescription_VendorName" xml:space="preserve">
+    <value>Назва постачальника (NAME1).</value>
+  </data>
+  <data name="FieldDescription_DebitCreditIndicator" xml:space="preserve">
+    <value>Індикатор дебету/кредиту, S або H (SHKZG).</value>
+  </data>
+  <data name="FieldDescription_ReceiptIndicator" xml:space="preserve">
+    <value>Індикатор надходження (KZZUG).</value>
+  </data>
+  <data name="FieldDescription_MovementIndicator" xml:space="preserve">
+    <value>Індикатор руху (KZBEW).</value>
+  </data>
+  <data name="FieldDescription_SpecialStock" xml:space="preserve">
+    <value>Індикатор особливого запасу (SOBKZ).</value>
+  </data>
+  <data name="FieldDescription_MaterialGroup" xml:space="preserve">
+    <value>Група матеріалів (MATKL).</value>
+  </data>
+  <data name="FieldDescription_ProductHierarchy" xml:space="preserve">
+    <value>Ієрархія продуктів (PRDHA).</value>
+  </data>
+  <data name="FieldDescription_Reservation" xml:space="preserve">
+    <value>Номер резервування (RSNUM).</value>
+  </data>
+  <data name="FieldDescription_ReservationItem" xml:space="preserve">
+    <value>Позиція резервування (RSPOS).</value>
+  </data>
+  <data name="FieldDescription_OrderNumber" xml:space="preserve">
+    <value>Номер замовлення (AUFNR).</value>
+  </data>
+  <data name="FieldDescription_PurchaseOrder" xml:space="preserve">
+    <value>Номер замовлення на купівлю (EBELN).</value>
+  </data>
+  <data name="FieldDescription_PurchaseOrderItem" xml:space="preserve">
+    <value>Позиція замовлення на купівлю (EBELP).</value>
+  </data>
+  <data name="FieldDescription_Contract" xml:space="preserve">
+    <value>Номер контракту (KONNR).</value>
+  </data>
+  <data name="FieldDescription_ContractItem" xml:space="preserve">
+    <value>Позиція контракту (KTPNR).</value>
+  </data>
+  <data name="FieldDescription_PurchaseRequisition" xml:space="preserve">
+    <value>Заявка на купівлю (BANFN).</value>
+  </data>
+  <data name="FieldDescription_PurchaseRequisitionItem" xml:space="preserve">
+    <value>Позиція заявки на купівлю (BNFPO).</value>
+  </data>
+  <data name="FieldDescription_Network" xml:space="preserve">
+    <value>Мережевий графік (NPLNR).</value>
+  </data>
+  <data name="FieldDescription_CostCenter" xml:space="preserve">
+    <value>Місце виникнення витрат (KOSTL).</value>
+  </data>
+</root>

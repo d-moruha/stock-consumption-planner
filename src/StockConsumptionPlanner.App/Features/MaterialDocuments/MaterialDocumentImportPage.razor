@@ -1,0 +1,780 @@
+@page "/material-documents-import"
+@rendermode InteractiveServer
+@using System.Text.Json
+@inject IMb51ExcelInspector ExcelInspector
+@inject IMaterialDocumentImporter Importer
+@inject IJSRuntime JsRuntime
+@inject IStringLocalizer<MaterialDocumentsResources> L
+@inject IStringLocalizer<ExcelImportResources> ImportL
+
+<PageTitle>@L["PageTitle"]</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-1">@L["Heading"]</h1>
+        <p class="text-muted mb-0">@L["Intro"]</p>
+    </div>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(_statusMessage))
+{
+    <div class="alert @(_isErrorStatus ? "alert-danger" : "alert-success") d-flex
+                justify-content-between align-items-center"
+         role="alert">
+        <span>@_statusMessage</span>
+        <button type="button"
+                class="btn-close"
+                @onclick="() => _statusMessage = null"
+                aria-label="@L["Close"]"></button>
+    </div>
+}
+
+<div class="import-step import-step-file card border-0 shadow-sm mb-3
+            @GetStepClass(IsFileStepComplete)">
+    <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
+        <ImportStepToggle StepNumber="1"
+                          BodyId="mb51Step1Body"
+                          IsCollapsed="_isFileStepCollapsed"
+                          OnToggle="() => _isFileStepCollapsed = !_isFileStepCollapsed" />
+        <span class="fw-semibold">@L["Step1Title"]</span>
+        @RenderStepDone(IsFileStepComplete)
+    </div>
+    <div id="mb51Step1Body" class="card-body @(_isFileStepCollapsed ? "d-none" : null)">
+        @if (!string.IsNullOrWhiteSpace(_uploadedFileName))
+        {
+            <div class="mapping-summary d-flex flex-wrap align-items-center gap-2 mb-3">
+                <span class="import-file-pill mapping-pill mapping-pill-optional badge
+                             rounded-pill">
+                    @_uploadedFileName
+                </span>
+            </div>
+        }
+        <div class="row g-3 align-items-end">
+            <div class="col-5">
+                <label class="form-label fw-semibold" for="mb51FileInput">
+                    @L["ExcelWorkbook"]
+                </label>
+                <InputFile @key="_fileInputKey"
+                           id="mb51FileInput"
+                           class="form-control"
+                           accept=".xlsx"
+                           OnChange="OnFileSelectedAsync" />
+            </div>
+            <div class="col-3">
+                <label class="form-label fw-semibold" for="mb51SheetSelector">
+                    @L["Worksheet"]
+                </label>
+                <select id="mb51SheetSelector"
+                        class="form-select"
+                        disabled="@(_inspection is null)"
+                        value="@_selectedSheetName"
+                        @onchange="OnSheetChanged">
+                    @if (_inspection is not null)
+                    {
+                        @foreach (string sheet in _inspection.SheetNames)
+                        {
+                            <option value="@sheet">@sheet</option>
+                        }
+                    }
+                    else
+                    {
+                        <option value="">@L["UploadFileFirst"]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-2">
+                <label class="form-label fw-semibold" for="mb51HeaderRowInput">
+                    @L["HeaderRow"]
+                </label>
+                <input id="mb51HeaderRowInput"
+                       type="number"
+                       min="1"
+                       class="form-control"
+                       value="@_headerRowNumber"
+                       @onchange="OnHeaderRowChanged" />
+            </div>
+            <div class="col-2">
+                <label class="form-label fw-semibold" for="mb51DataStartRowInput">
+                    @L["DataStartRow"]
+                </label>
+                <input id="mb51DataStartRowInput"
+                       type="number"
+                       min="@(_headerRowNumber + 1)"
+                       class="form-control"
+                       @bind="_dataStartRowNumber" />
+            </div>
+        </div>
+    </div>
+    <div class="card-footer bg-white d-flex flex-wrap justify-content-end gap-2 py-2">
+        <button type="button"
+                class="import-reinspect-button btn btn-outline-secondary btn-sm"
+                disabled="@(_fileBytes is null || _isBusy)"
+                @onclick="InspectCurrentBytes">
+            @L["Reinspect"]
+        </button>
+    </div>
+</div>
+
+@if (_inspection is not null)
+{
+    IReadOnlyList<MappingCardView> requiredCards = GetCards(required: true);
+    IReadOnlyList<MappingCardView> optionalCards = GetCards(required: false);
+    IReadOnlyList<MappingCardView> visibleRequired =
+        MappingCardGrid.Filter(requiredCards, _mapFilter);
+    IReadOnlyList<MappingCardView> visibleOptional =
+        MappingCardGrid.Filter(optionalCards, _mapFilter);
+    int requiredMapped = requiredCards.Count(card => card.IsMapped);
+    bool mapComplete = requiredMapped == requiredCards.Count;
+
+    <div class="import-step mb51-mapping-card stock-mapping-card card border-0 shadow-sm mb-3
+                @GetStepClass(mapComplete)">
+        <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
+            <ImportStepToggle StepNumber="2"
+                              BodyId="mb51Step2Body"
+                              IsCollapsed="_isMapStepCollapsed"
+                              OnToggle="() => _isMapStepCollapsed = !_isMapStepCollapsed" />
+            <span class="fw-semibold">@L["Step2Title"]</span>
+            @RenderStepDone(mapComplete)
+        </div>
+        <div id="mb51Step2Body"
+             class="card-body py-2 @(_isMapStepCollapsed ? "d-none" : null)">
+            <div class="mapping-summary d-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="mapping-pill mapping-pill-required badge rounded-pill">
+                    @L["RequiredMappedCount", requiredMapped, requiredCards.Count]
+                </span>
+                <span class="mapping-pill mapping-pill-optional badge rounded-pill">
+                    @L["OptionalMappedCount", optionalCards.Count]
+                </span>
+                <span class="mapping-pill mapping-pill-ignored badge rounded-pill">
+                    @L["IgnoredColumnCount", GetIgnoredColumnCount()]
+                </span>
+                <input id="mb51MapFilterInput"
+                       type="search"
+                       class="form-control form-control-sm mapping-filter"
+                       placeholder="@L["MapFilterPlaceholder"]"
+                       aria-label="@L["MapFilterPlaceholder"]"
+                       @bind="_mapFilter"
+                       @bind:event="oninput" />
+            </div>
+            <MappingCardGrid Cards="visibleRequired"
+                             CssClass="mapping-grid-required"
+                             AriaLabel="@L["RequiredFieldsGrid"]" />
+            @if (_mapFilter.Trim().Length > 0 && visibleRequired.Count == 0)
+            {
+                <p class="mapping-filter-empty text-muted small mb-0 mt-2">
+                    @L["MapFilterEmpty"]
+                </p>
+            }
+            @if (optionalCards.Count > 0)
+            {
+                <button type="button"
+                        class="mapping-optional-toggle btn btn-link btn-sm px-0 mt-2"
+                        aria-expanded="@(_optionalFieldsExpanded ? "true" : "false")"
+                        @onclick="() => _optionalFieldsExpanded = !_optionalFieldsExpanded">
+                    @OptionalToggleLabel(optionalCards.Count)
+                </button>
+                @if (_optionalFieldsExpanded)
+                {
+                    <MappingCardGrid Cards="visibleOptional"
+                                     CssClass="mapping-grid-optional mt-2"
+                                     AriaLabel="@L["OptionalFieldsGrid"]" />
+                }
+            }
+        </div>
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-end gap-2 py-2">
+            <button @ref="_editMapButton"
+                    type="button"
+                    class="import-map-button btn btn-outline-secondary btn-sm"
+                    disabled="@_isBusy"
+                    @onclick="OpenMappingDialog">
+                @L[_isMapApplied ? "EditMapButton" : "OpenMapButton"]
+            </button>
+            <button type="button"
+                    class="import-cancel-button btn btn-sm"
+                    disabled="@_isBusy"
+                    @onclick="CancelPendingImport">
+                @L["Cancel"]
+            </button>
+            <button @ref="_importButton"
+                    type="button"
+                    class="mb51-import-button btn btn-primary btn-sm"
+                    disabled="@(!mapComplete || _isBusy)"
+                    @onclick="ExecuteImportAsync">
+                @if (_isBusy)
+                {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                }
+                @L["ImportButton"]
+            </button>
+        </div>
+    </div>
+}
+
+<div class="import-results">
+    @if (_lastResult is not null && _lastResult.RowErrors.Count > 0)
+    {
+        <ImportRowErrorsTable Title="@RowErrorsTitle(_lastResult)"
+                              Rows="GetRowErrors(_lastResult)" />
+    }
+
+    <div class="import-step mb51-summary-card card border-0 shadow-sm
+                @GetStepClass(_lastResult is not null)">
+        <div class="card-header bg-white py-2 d-flex align-items-center gap-2">
+            <ImportStepToggle StepNumber="3"
+                              BodyId="mb51Step3Body"
+                              IsCollapsed="_isSummaryStepCollapsed"
+                              OnToggle="() => _isSummaryStepCollapsed = !_isSummaryStepCollapsed" />
+            <span class="fw-semibold">@L["Step3Title"]</span>
+            @RenderStepDone(_lastResult is not null)
+        </div>
+        <div id="mb51Step3Body" class="@(_isSummaryStepCollapsed ? "d-none" : null)">
+            @if (_lastResult is null)
+            {
+                <div class="mb51-summary-empty card-body text-center text-muted py-5">
+                    @L["SummaryEmpty"]
+                </div>
+            }
+            else
+            {
+                <div class="mapping-summary d-flex flex-wrap align-items-center gap-2 px-3 pt-2">
+                    <span class="mapping-pill mapping-pill-optional badge rounded-pill">
+                        @_lastResult.SourceFileName
+                    </span>
+                    <span class="mapping-pill mapping-pill-ignored badge rounded-pill">
+                        @_lastResult.SheetName
+                    </span>
+                    <span class="mapping-pill mapping-pill-required badge rounded-pill">
+                        @L["SummaryProcessed", _lastResult.TotalRowsProcessed]
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 text-center">
+                        @RenderCounter("mb51-summary-inserted", "SummaryInserted",
+                            _lastResult.Inserted, "text-success")
+                        @RenderCounter("mb51-summary-updated", "SummaryUpdated",
+                            _lastResult.Updated, "text-primary")
+                        @RenderCounter("mb51-summary-skipped", "SummarySkipped",
+                            _lastResult.Skipped, "text-secondary")
+                        @RenderCounter("mb51-summary-errors", "SummaryErrors",
+                            _lastResult.Errors, ErrorTone(_lastResult.Errors))
+                    </div>
+                    <p class="small text-muted mb-0 mt-3">
+                        @L["ImportedAt"] @L["UtcTime", _lastResult.ImportedAtUtc].
+                        @L["SummaryHistoryNote"]
+                    </p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@if (_draftMapping is not null && _inspection is not null)
+{
+    <ColumnMappingDialog TField="Mb51Field"
+                         Title="@DialogTitle"
+                         Columns="_inspection.Columns"
+                         PreviewRows="_inspection.PreviewRows"
+                         DataRowCount="_inspection.DataRowCount"
+                         Fields="GetFieldDescriptors()"
+                         Mapping="_draftMapping"
+                         SuggestedMapping="_inspection.SuggestedMapping"
+                         ValidatePreview="ValidatePreview"
+                         Notice="@_dialogNotice"
+                         IsNoticeError="_isDialogNoticeError"
+                         OnMap="ApplyMapping"
+                         OnCancel="CloseMappingDialog"
+                         OnLoadSaved="LoadSavedMappingAsync"
+                         OnSave="SaveMappingAsync" />
+}
+
+@code {
+    private const long MaxUploadFileSizeBytes = 25 * 1024 * 1024;
+    private const string LocalStorageKey = "scp.mb51.lastColumnMapping.v1";
+
+    private byte[]? _fileBytes;
+    private string? _uploadedFileName;
+    private string? _selectedSheetName;
+    private int _headerRowNumber = 1;
+    private int _dataStartRowNumber = 2;
+    private bool _isBusy;
+    private string? _statusMessage;
+    private bool _isErrorStatus;
+    private Mb51InspectionDto? _inspection;
+    private Dictionary<Mb51Field, int> _fieldColumnMap = new();
+    private Dictionary<Mb51Field, int>? _draftMapping;
+    private Mb51ImportResultDto? _lastResult;
+    private string? _dialogNotice;
+    private bool _isDialogNoticeError;
+    private int _fileInputKey;
+    private ElementReference _editMapButton;
+    private ElementReference _importButton;
+    private bool _focusAfterDialog;
+    private bool _isMapApplied;
+    private bool _isFileStepCollapsed;
+    private bool _isMapStepCollapsed;
+    private bool _isSummaryStepCollapsed;
+    private bool _optionalFieldsExpanded;
+    private string _mapFilter = string.Empty;
+
+    private bool IsFileStepComplete => !string.IsNullOrWhiteSpace(_uploadedFileName);
+
+    private string DialogTitle => _inspection is null
+        ? string.Empty
+        : L["MappingDialogTitle", _inspection.FileName, _inspection.ActiveSheetName];
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focusAfterDialog || _draftMapping is not null || _inspection is null)
+        {
+            return;
+        }
+
+        _focusAfterDialog = false;
+        if (IsMappingComplete(_fieldColumnMap) && !_isBusy)
+        {
+            await _importButton.FocusAsync();
+        }
+        else
+        {
+            await _editMapButton.FocusAsync();
+        }
+    }
+
+    private async Task OnFileSelectedAsync(InputFileChangeEventArgs args)
+    {
+        _isBusy = true;
+        _statusMessage = null;
+        _isErrorStatus = false;
+
+        try
+        {
+            IBrowserFile file = args.File;
+            await using Stream stream = file.OpenReadStream(MaxUploadFileSizeBytes);
+            using MemoryStream ms = new();
+            await stream.CopyToAsync(ms);
+
+            _fileBytes = ms.ToArray();
+            _uploadedFileName = file.Name;
+            _selectedSheetName = null;
+            _lastResult = null;
+
+            InspectCurrentBytes();
+            if (!_isErrorStatus)
+            {
+                _statusMessage = L[
+                    "StatusInspected",
+                    _uploadedFileName,
+                    _inspection?.Columns.Count ?? 0];
+            }
+        }
+        catch (Exception ex)
+        {
+            _isErrorStatus = true;
+            _statusMessage = L["StatusReadFailed", ex.Message];
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private void OnSheetChanged(ChangeEventArgs args)
+    {
+        _selectedSheetName = args.Value?.ToString();
+        InspectCurrentBytes();
+    }
+
+    private void OnHeaderRowChanged(ChangeEventArgs args)
+    {
+        if (int.TryParse(args.Value?.ToString(), out int parsed) && parsed >= 1)
+        {
+            _headerRowNumber = parsed;
+            if (_dataStartRowNumber <= _headerRowNumber)
+            {
+                _dataStartRowNumber = _headerRowNumber + 1;
+            }
+        }
+    }
+
+    private void InspectCurrentBytes()
+    {
+        if (_fileBytes is null || string.IsNullOrWhiteSpace(_uploadedFileName))
+        {
+            return;
+        }
+
+        try
+        {
+            using MemoryStream ms = new(_fileBytes);
+            _inspection = ExcelInspector.Inspect(
+                ms,
+                _uploadedFileName,
+                _selectedSheetName,
+                _headerRowNumber,
+                _dataStartRowNumber);
+
+            _selectedSheetName = _inspection.ActiveSheetName;
+            _headerRowNumber = _inspection.HeaderRowNumber;
+            _dataStartRowNumber = _inspection.DataStartRowNumber;
+            _fieldColumnMap = new Dictionary<Mb51Field, int>(_inspection.SuggestedMapping);
+            _isMapApplied = false;
+            _mapFilter = string.Empty;
+            _optionalFieldsExpanded = false;
+        }
+        catch (Exception ex)
+        {
+            _isErrorStatus = true;
+            _statusMessage = L["StatusInspectionFailed", ex.Message];
+        }
+    }
+
+    private void OpenMappingDialog()
+    {
+        _draftMapping = new Dictionary<Mb51Field, int>(_fieldColumnMap);
+        _dialogNotice = null;
+        _isDialogNoticeError = false;
+    }
+
+    private void ApplyMapping(IReadOnlyDictionary<Mb51Field, int> mapping)
+    {
+        _fieldColumnMap = KeepUniqueSheetColumns(mapping);
+        _isMapApplied = true;
+        CloseMappingDialog();
+    }
+
+    private void CloseMappingDialog()
+    {
+        _draftMapping = null;
+        _dialogNotice = null;
+        _focusAfterDialog = true;
+    }
+
+    private void CancelPendingImport()
+    {
+        _fileBytes = null;
+        _uploadedFileName = null;
+        _inspection = null;
+        _fieldColumnMap = new Dictionary<Mb51Field, int>();
+        _draftMapping = null;
+        _isMapApplied = false;
+        _mapFilter = string.Empty;
+        _optionalFieldsExpanded = false;
+        _selectedSheetName = null;
+        _headerRowNumber = 1;
+        _dataStartRowNumber = 2;
+        _fileInputKey++;
+    }
+
+    private Dictionary<Mb51Field, int> KeepUniqueSheetColumns(
+        IReadOnlyDictionary<Mb51Field, int> mapping)
+    {
+        HashSet<int> sheetColumns =
+            _inspection?.Columns.Select(column => column.ColumnIndex).ToHashSet() ?? [];
+        Dictionary<Mb51Field, int> result = new();
+        foreach (Mb51FieldMetadata metadata in Mb51FieldCatalog.All)
+        {
+            if (mapping.TryGetValue(metadata.Field, out int column)
+                && sheetColumns.Contains(column)
+                && !result.ContainsValue(column))
+            {
+                result[metadata.Field] = column;
+            }
+        }
+
+        return result;
+    }
+
+    private static bool IsMappingComplete(IReadOnlyDictionary<Mb51Field, int> mapping)
+    {
+        return Mb51FieldCatalog.Required.All(metadata => mapping.ContainsKey(metadata.Field));
+    }
+
+    private int GetIgnoredColumnCount()
+    {
+        HashSet<int> mapped = _fieldColumnMap.Values.ToHashSet();
+        return _inspection?.Columns.Count(column => !mapped.Contains(column.ColumnIndex)) ?? 0;
+    }
+
+    private IReadOnlyList<MappingCardView> GetCards(bool required)
+    {
+        return Mb51FieldCatalog.All
+            .Where(metadata => metadata.IsRequired == required
+                && (required || _fieldColumnMap.ContainsKey(metadata.Field)))
+            .Select(CreateCard)
+            .ToList();
+    }
+
+    private MappingCardView CreateCard(Mb51FieldMetadata metadata)
+    {
+        string targetName = metadata.GetLocalizedName();
+        DetectedExcelColumnDto? column = _fieldColumnMap.TryGetValue(metadata.Field, out int index)
+            ? _inspection?.Columns.FirstOrDefault(item => item.ColumnIndex == index)
+            : null;
+        return column is null
+            ? new MappingCardView(targetName, null, null)
+            : new MappingCardView(
+                targetName,
+                column.ColumnLetter,
+                ExcelColumnText.GetHeaderText(column, ImportL));
+    }
+
+    private IReadOnlyList<ImportFieldDescriptor<Mb51Field>> GetFieldDescriptors()
+    {
+        return Mb51FieldCatalog.All
+            .Select(metadata => new ImportFieldDescriptor<Mb51Field>(
+                metadata.Field,
+                metadata.GetLocalizedName(),
+                metadata.GetLocalizedDescription(L),
+                metadata.GetLocalizedTypeName(L),
+                metadata.IsRequired))
+            .ToList();
+    }
+
+    private IReadOnlyList<ImportPreviewIssue> ValidatePreview(
+        IReadOnlyDictionary<Mb51Field, int> mapping)
+    {
+        if (_inspection is null)
+        {
+            return [];
+        }
+
+        return Mb51PreviewValidator.Validate(_inspection, mapping)
+            .Select(issue => new ImportPreviewIssue(
+                issue.RowNumber,
+                issue.Column.ColumnIndex,
+                L[
+                    $"PreviewIssue_{PreviewIssueKind(issue.Field)}",
+                    issue.Column.ColumnLetter,
+                    ExcelColumnText.GetHeaderText(issue.Column, ImportL),
+                    issue.RowNumber,
+                    issue.Value]))
+            .ToList();
+    }
+
+    private static string PreviewIssueKind(Mb51Field field)
+    {
+        return Mb51FieldCatalog.GetMetadata(field).DataType switch
+        {
+            Mb51FieldType.Date => "Date",
+            Mb51FieldType.Time => "Time",
+            Mb51FieldType.Year => "Year",
+            Mb51FieldType.Decimal => "Decimal",
+            _ => "Text"
+        };
+    }
+
+    private async Task ExecuteImportAsync()
+    {
+        if (_fileBytes is null
+            || string.IsNullOrWhiteSpace(_uploadedFileName)
+            || !IsMappingComplete(_fieldColumnMap))
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _isErrorStatus = false;
+        _statusMessage = null;
+
+        try
+        {
+            Mb51ColumnMappingDto mapping = new()
+            {
+                SheetName = _selectedSheetName,
+                HeaderRowNumber = _headerRowNumber,
+                DataStartRowNumber = Math.Max(_headerRowNumber + 1, _dataStartRowNumber),
+                FieldColumnMap = new Dictionary<Mb51Field, int>(_fieldColumnMap)
+            };
+
+            using MemoryStream ms = new(_fileBytes);
+            _lastResult = await Importer.ImportAsync(ms, _uploadedFileName, mapping);
+            _statusMessage = L[
+                "StatusImported",
+                _lastResult.SourceFileName,
+                _lastResult.Inserted,
+                _lastResult.Updated,
+                _lastResult.Skipped,
+                _lastResult.Errors];
+        }
+        catch (Exception ex)
+        {
+            _isErrorStatus = true;
+            _statusMessage = L["StatusImportFailed", ex.Message];
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string RowErrorsTitle(Mb51ImportResultDto result)
+    {
+        return L["RowErrorsTitle", result.RowErrors.Count, result.Errors];
+    }
+
+    private string OptionalToggleLabel(int count)
+    {
+        return L[_optionalFieldsExpanded ? "HideOptionalFields" : "ShowOptionalFields", count];
+    }
+
+    private IReadOnlyList<ImportRowErrorView> GetRowErrors(Mb51ImportResultDto result)
+    {
+        return result.RowErrors
+            .Select(error => new ImportRowErrorView(
+                error.RowNumber,
+                error.Code == Mb51RowErrorCode.DuplicateKey
+                    ? L["DuplicateKeyField"]
+                    : Mb51FieldLocalization.GetLocalizedFieldName(error.Field),
+                error.RawValue,
+                LocalizeRowError(error)))
+            .ToList();
+    }
+
+    private string LocalizeRowError(Mb51RowErrorDto error)
+    {
+        string fieldName = Mb51FieldLocalization.GetLocalizedFieldName(error.Field);
+        Mb51FieldMetadata? metadata =
+            Mb51FieldCatalog.TryParseFieldKey(error.Field, out Mb51Field field)
+            ? Mb51FieldCatalog.GetMetadata(field)
+            : null;
+        return error.Code switch
+        {
+            Mb51RowErrorCode.TooLong => L["RowError_TooLong", fieldName, error.RawValue ?? "",
+                metadata?.MaxLength ?? 0],
+            Mb51RowErrorCode.TooManyDecimals => L["RowError_TooManyDecimals", fieldName,
+                error.RawValue ?? "", metadata?.Scale ?? 0],
+            Mb51RowErrorCode.DuplicateKey => L["RowError_DuplicateKey", fieldName,
+                error.RawValue ?? "", string.Join(", ", error.RelatedRowNumbers)],
+            Mb51RowErrorCode.InvalidValue => LocalizeInvalidValue(error, fieldName, metadata),
+            _ => L["RowError_Required", fieldName]
+        };
+    }
+
+    private string LocalizeInvalidValue(
+        Mb51RowErrorDto error,
+        string fieldName,
+        Mb51FieldMetadata? metadata)
+    {
+        LocalizedString message = L[
+            $"RowError_InvalidValue_{metadata?.DataType}",
+            fieldName,
+            error.RawValue ?? ""];
+        return message.ResourceNotFound
+            ? L["RowError_InvalidValue", fieldName, error.RawValue ?? ""]
+            : message;
+    }
+
+    private async Task SaveMappingAsync()
+    {
+        try
+        {
+            Mb51ColumnMappingDto dto = new()
+            {
+                SheetName = _selectedSheetName,
+                HeaderRowNumber = _headerRowNumber,
+                DataStartRowNumber = _dataStartRowNumber,
+                FieldColumnMap = new Dictionary<Mb51Field, int>(_draftMapping ?? _fieldColumnMap)
+            };
+
+            string json = JsonSerializer.Serialize(dto);
+            await JsRuntime.InvokeVoidAsync("localStorage.setItem", LocalStorageKey, json);
+            SetDialogNotice(L["StatusMappingSaved"], isError: false);
+        }
+        catch (Exception ex)
+        {
+            SetDialogNotice(L["StatusMappingSaveFailed", ex.Message], isError: true);
+        }
+    }
+
+    private async Task LoadSavedMappingAsync()
+    {
+        try
+        {
+            string? json = await JsRuntime.InvokeAsync<string?>(
+                "localStorage.getItem",
+                LocalStorageKey);
+            if (string.IsNullOrWhiteSpace(json))
+            {
+                SetDialogNotice(L["StatusNoSavedMapping"], isError: true);
+                return;
+            }
+
+            Mb51ColumnMappingDto? dto = JsonSerializer.Deserialize<Mb51ColumnMappingDto>(json);
+            if (dto is null)
+            {
+                SetDialogNotice(L["StatusSavedMappingInvalid"], isError: true);
+                return;
+            }
+
+            int headerRow = Math.Max(1, dto.HeaderRowNumber);
+            int dataStartRow = Math.Max(headerRow + 1, dto.DataStartRowNumber);
+            if (headerRow != _headerRowNumber || dataStartRow != _dataStartRowNumber)
+            {
+                _headerRowNumber = headerRow;
+                _dataStartRowNumber = dataStartRow;
+                InspectCurrentBytes();
+            }
+
+            Dictionary<Mb51Field, int> loaded = KeepUniqueSheetColumns(dto.FieldColumnMap);
+            List<string> droppedColumns = dto.FieldColumnMap
+                .Where(pair => !loaded.ContainsKey(pair.Key))
+                .Select(pair => ExcelWorksheetHelper.GetColumnLetterFromNumber(pair.Value))
+                .Distinct()
+                .ToList();
+            _draftMapping = loaded;
+
+            string notice = L["StatusMappingLoaded"];
+            if (droppedColumns.Count > 0)
+            {
+                notice += " " + L["SavedMappingColumnsDropped", string.Join(", ", droppedColumns)];
+            }
+
+            SetDialogNotice(notice, isError: false);
+        }
+        catch (Exception ex)
+        {
+            SetDialogNotice(L["StatusMappingLoadFailed", ex.Message], isError: true);
+        }
+    }
+
+    private void SetDialogNotice(string message, bool isError)
+    {
+        _dialogNotice = message;
+        _isDialogNoticeError = isError;
+    }
+
+    private static string? GetStepClass(bool isComplete)
+    {
+        return isComplete ? "import-step-complete" : null;
+    }
+
+    private RenderFragment RenderStepDone(bool isComplete) => __builder =>
+    {
+        if (isComplete)
+        {
+            <span class="import-step-done badge bg-success">
+                <span aria-hidden="true">✓</span> @L["StepComplete"]
+            </span>
+        }
+    };
+
+    private static string ErrorTone(int errors)
+    {
+        return errors > 0 ? "text-danger" : "text-secondary";
+    }
+
+    private RenderFragment RenderCounter(
+        string cssClass,
+        string labelKey,
+        int value,
+        string tone) =>
+        __builder =>
+        {
+            <div class="col-6 col-lg-3">
+                <div class="@cssClass mb51-summary-counter border rounded py-3">
+                    <div class="mb51-summary-value fs-3 fw-semibold @tone">@value</div>
+                    <div class="text-muted small">@L[labelKey]</div>
+                </div>
+            </div>
+        };
+}

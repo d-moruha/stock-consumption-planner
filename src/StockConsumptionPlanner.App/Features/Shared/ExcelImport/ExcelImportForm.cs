@@ -17,7 +17,9 @@ public static class ExcelImportForm
 
         if (!request.HasFormContentType)
         {
-            return (null, Results.BadRequest(new { error = "Expected multipart/form-data request." }));
+            return (
+                null,
+                Results.BadRequest(new { error = "Expected multipart/form-data request." }));
         }
 
         IFormCollection form = await request.ReadFormAsync(cancellationToken);

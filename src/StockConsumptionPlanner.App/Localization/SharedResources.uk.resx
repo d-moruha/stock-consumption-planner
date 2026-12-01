@@ -119,4 +119,7 @@
   <data name="HomeFieldDescription" xml:space="preserve">
     <value>Опис</value>
   </data>
+  <data name="NavMaterialDocuments" xml:space="preserve">
+    <value>Документи матеріалів (MB51)</value>
+  </data>
 </root>
