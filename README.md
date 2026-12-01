@@ -68,6 +68,8 @@ Stock and plans meet on one field: the material movement document id.
   - `Features/ConsumptionPlans/` — `CreatePlan/`, `UpdatePlan/`, `DeletePlan/`, `GetPlans/`, `GetPlanningSheet/` (endpoint, handler, contracts per slice); `ReconcileOrphans/` (orphan marking and re-linking on import); `PurgeOrphans/` (background cleanup); `Shared/` (`ConsumptionPlan` entity, `PlanEditPolicy`, options, errors, read model); Blazor pages `ConsumptionPlansPage.razor` (`/consumption-plans`) and `OrphanedPlansPage.razor` (`/consumption-plans/orphaned`); `AddConsumptionPlansFeature()` and `MapConsumptionPlanEndpoints()`.
 - `src/StockConsumptionPlanner.App/Persistence/` — shared `PlannerDbContext` (each feature contributes `IEntityTypeConfiguration` classes) and the startup schema initializer (`EnsureCreated`).
 - `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/` and `Features/ConsumptionPlans/`.
+- `tests/StockConsumptionPlanner.E2E` — Playwright end-to-end tests for Chrome and Edge. See [End-to-end tests](#end-to-end-tests).
+- `tests/StockConsumptionPlanner.Performance` — Playwright timing checks for those same flows, in a separate project so they are not part of the end-to-end run.
 - `tools/StockReportGenerator` — Console tool that writes synthetic stock report `.xlsx` files for testing (see [Stock Report Test Data Generator](#stock-report-test-data-generator)).
 
 ## Persistence Configuration (`Sqlite` | `Postgres`)
@@ -220,6 +222,23 @@ WBS elements have 1 to 10 detail blocks: mostly 1 or 2, sometimes 3 to 10. The f
 The other-factory type codes (`OFA`, `OFB`) and the no-year value `00` are placeholders, and the factory, department, and object codes are invented.
 
 Codes and numbers that may start with zeros are written as text cells, so the zeros are kept. The remaining columns are picked from small fixed lists of sample values.
+
+## End-to-end tests
+
+`tests/StockConsumptionPlanner.E2E` drives the Blazor UI in Google Chrome and Microsoft Edge with Playwright. The stock workbook is written by `StockReportGenerator` with its default Ukrainian column headers. The functional import test uploads that file, opens the column-mapping dialog, clears the suggestion, maps each required field, and imports. The plan test then creates, updates, and deletes a consumption plan for one imported stock row.
+
+Edge is included when `microsoft-edge` is installed (`/usr/bin/microsoft-edge`, `/usr/bin/microsoft-edge-stable`, or `/opt/microsoft/msedge/msedge`). Otherwise the end-to-end project still runs in Chrome.
+
+`tests/StockConsumptionPlanner.Performance` times the same import and plan flows in one Chrome session. It prints `PERFORMANCE` lines with the measured time and the budget. It is a separate test project, so a slow run cannot fail the end-to-end project.
+
+The app under test is the local site, started by the suite on `127.0.0.1` with a temporary SQLite database and English UI text. Install Chrome (and Edge, when you want that channel) before running.
+
+```bash
+dotnet test tests/StockConsumptionPlanner.E2E
+dotnet test tests/StockConsumptionPlanner.Performance
+```
+
+GitHub Actions runs the unit and integration tests, then the end-to-end project on Chrome. The performance project is not part of that workflow.
 
 ## Running with Docker
 
