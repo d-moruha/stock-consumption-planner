@@ -60,6 +60,8 @@ public sealed class WbsTree
         return Ancestry(id).Select(node => node.Name).ToList();
     }
 
+    public IReadOnlyList<WbsNodeSnapshot> AncestryOf(int id) => Ancestry(id);
+
     public IReadOnlySet<int> SubtreeOf(int id)
     {
         HashSet<int> subtree = [];

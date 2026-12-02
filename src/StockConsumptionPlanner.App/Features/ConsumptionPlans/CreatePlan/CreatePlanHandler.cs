@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 using StockConsumptionPlanner.App.Persistence;
 
@@ -59,13 +60,16 @@ public sealed class CreatePlanHandler(
             return ConsumptionPlanError.DuplicatePlan(key, target);
         }
 
+        PlanFulfillmentRule fulfillmentRule =
+            await dbContext.CreateFulfillmentRuleAsync(stock.Value!, cancellationToken);
         ConsumptionPlan plan = ConsumptionPlan.Create(
             key,
             target,
             request.PlannedQuantity,
             stock.Value!.MaterialNumber,
             stock.Value.MaterialDescription,
-            editPolicy.UtcNow);
+            editPolicy.UtcNow,
+            fulfillmentRule);
 
         dbContext.ConsumptionPlans.Add(plan);
         try
@@ -83,6 +87,9 @@ public sealed class CreatePlanHandler(
             throw;
         }
 
-        return ConsumptionPlanResult<ConsumptionPlanDto>.Success(readModel.ToDto(plan, stock.Value.TotalStockQuantity));
+        IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
+            await dbContext.EvaluateFulfillmentAsync([plan], cancellationToken);
+        return ConsumptionPlanResult<ConsumptionPlanDto>.Success(
+            readModel.ToDto(plan, stock.Value.TotalStockQuantity, fulfillment));
     }
 }

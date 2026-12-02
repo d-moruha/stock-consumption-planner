@@ -8,7 +8,9 @@ namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 public sealed record ActiveStockRow(
     decimal? TotalStockQuantity,
     string MaterialNumber,
-    string MaterialDescription);
+    string MaterialDescription,
+    string? BatchNumber = null,
+    string? WbsElement = null);
 
 public static class ActiveStockQueries
 {
@@ -31,7 +33,12 @@ public static class ActiveStockQueries
                         i.MaterialDocumentNumber == key.MaterialDocumentNumber &&
                         i.MaterialDocumentItem == key.MaterialDocumentItem)
             .OrderBy(i => i.Id)
-            .Select(i => new ActiveStockRow(i.TotalStockQuantity, i.MaterialNumber, i.MaterialDescription))
+            .Select(i => new ActiveStockRow(
+                i.TotalStockQuantity,
+                i.MaterialNumber,
+                i.MaterialDescription,
+                i.BatchNumber,
+                i.WbsElement))
             .Take(2)
             .ToListAsync(cancellationToken);
 

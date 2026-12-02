@@ -1,7 +1,7 @@
 @page "/feature-configuration"
 @rendermode InteractiveServer
-@inject GetFulfillmentMovementTypesHandler GetHandler
-@inject SetFulfillmentMovementTypesHandler SetHandler
+@inject GetFulfillmentConfigurationHandler GetHandler
+@inject SetFulfillmentConfigurationHandler SetHandler
 @inject IStringLocalizer<FeatureConfigurationResources> L
 
 <PageTitle>@L["Title"]</PageTitle>
@@ -39,9 +39,58 @@ else
              aria-labelledby="fulfillmentMovementTypesTitle">
         <div class="card-header bg-white py-3">
             <h2 class="h6 mb-1" id="fulfillmentMovementTypesTitle">@L["FulfillmentTitle"]</h2>
-            <p class="text-muted small mb-0">@L["FulfillmentIntro"]</p>
+            <p class="text-muted small mb-1">@L["FulfillmentIntro"]</p>
+            <p class="text-muted small mb-0" id="fulfillmentRuleSnapshotNote">
+                @L["RuleSnapshotNote"]
+            </p>
         </div>
         <div class="card-body">
+            <fieldset class="fulfillment-wbs-matching mb-4" id="fulfillmentWbsMatching">
+                <legend class="fs-6 fw-semibold mb-2">@L["WbsMatchingTitle"]</legend>
+                <div class="form-check">
+                    <input class="form-check-input"
+                           type="radio"
+                           name="fulfillmentWbsMatching"
+                           id="fulfillmentWbsStrict"
+                           checked="@(_wbsMatching == FulfillmentWbsMatching.Strict)"
+                           disabled="@_isBusy"
+                           @onchange="() => _wbsMatching = FulfillmentWbsMatching.Strict" />
+                    <label class="form-check-label" for="fulfillmentWbsStrict">
+                        @L["WbsMatchingStrict"]
+                    </label>
+                </div>
+                <div class="form-check d-flex flex-wrap align-items-center gap-2">
+                    <input class="form-check-input"
+                           type="radio"
+                           name="fulfillmentWbsMatching"
+                           id="fulfillmentWbsHierarchy"
+                           checked="@(_wbsMatching == FulfillmentWbsMatching.HierarchyLevel)"
+                           disabled="@_isBusy"
+                           @onchange="() => _wbsMatching = FulfillmentWbsMatching.HierarchyLevel" />
+                    <label class="form-check-label" for="fulfillmentWbsHierarchy">
+                        @L["WbsMatchingHierarchy"]
+                    </label>
+                    <label class="visually-hidden" for="fulfillmentWbsLevel">
+                        @L["WbsMatchingLevel"]
+                    </label>
+                    <select id="fulfillmentWbsLevel"
+                            class="form-select form-select-sm w-auto"
+                            disabled="@(_isBusy || !IsHierarchyMatching)"
+                            @bind="_wbsLevel">
+                        @for (int level = 1; level <= WbsHierarchyRules.MaxDepth; level++)
+                        {
+                            <option value="@level">@L["WbsLevelOption", level]</option>
+                        }
+                    </select>
+                </div>
+                <p class="form-text mb-0" id="fulfillmentWbsMatchingHint">
+                    @(_wbsMatching == FulfillmentWbsMatching.Strict
+                        ? L["WbsMatchingStrictHint"]
+                        : L["WbsMatchingHierarchyHint", _wbsLevel])
+                </p>
+            </fieldset>
+
+            <h3 class="fs-6 fw-semibold mb-2">@L["MovementTypesTitle"]</h3>
             <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
                 <span class="mapping-pill mapping-pill-required badge rounded-pill"
                       id="fulfillmentSelectedCount">
@@ -159,7 +208,9 @@ else
 }
 
 @code {
-    private FulfillmentMovementTypesDto? _loaded;
+    private FulfillmentConfigurationDto? _loaded;
+    private FulfillmentWbsMatching _wbsMatching = FulfillmentWbsMatching.Strict;
+    private int _wbsLevel = 1;
     private HashSet<string> _selected = new(StringComparer.Ordinal);
     private string _newMovementType = string.Empty;
     private string? _addError;
@@ -167,7 +218,13 @@ else
     private bool _isErrorStatus;
     private bool _isBusy;
 
-    private bool IsDirty => _loaded is not null && !_selected.SetEquals(_loaded.Selected);
+    private bool IsHierarchyMatching => _wbsMatching == FulfillmentWbsMatching.HierarchyLevel;
+
+    private bool IsDirty => _loaded is not null
+        && (!_selected.SetEquals(_loaded.Selected)
+            || _wbsMatching != _loaded.WbsMatching
+            || (_wbsMatching == FulfillmentWbsMatching.HierarchyLevel
+                && _wbsLevel != (_loaded.WbsHierarchyLevel ?? 1)));
 
     protected override async Task OnInitializedAsync()
     {
@@ -185,6 +242,8 @@ else
         _selected = _loaded is null
             ? new HashSet<string>(StringComparer.Ordinal)
             : _loaded.Selected.ToHashSet(StringComparer.Ordinal);
+        _wbsMatching = _loaded?.WbsMatching ?? FulfillmentWbsMatching.Strict;
+        _wbsLevel = _loaded?.WbsHierarchyLevel ?? 1;
     }
 
     private IReadOnlyList<MovementTypeRow> GetRows()
@@ -267,10 +326,12 @@ else
         _statusMessage = null;
         try
         {
-            FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
-                await SetHandler.HandleAsync(new SetFulfillmentMovementTypesRequest(
+            FeatureConfigurationResult<FulfillmentConfigurationDto> result =
+                await SetHandler.HandleAsync(new SetFulfillmentConfigurationRequest(
                     _selected.Order(StringComparer.Ordinal).ToList(),
-                    _loaded.Revision));
+                    _loaded.Revision,
+                    _wbsMatching,
+                    _wbsMatching == FulfillmentWbsMatching.HierarchyLevel ? _wbsLevel : null));
             if (result.IsSuccess)
             {
                 _loaded = result.Value!;

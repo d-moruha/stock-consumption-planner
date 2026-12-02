@@ -1,0 +1,48 @@
+@inject IStringLocalizer<ConsumptionPlansResources> L
+
+@if (Plan.FulfillmentRule is not PlanFulfillmentRule rule)
+{
+    <span class="plan-fulfillment plan-fulfillment-none text-muted"
+          title="@L["FulfillmentNoRule"]">—</span>
+}
+else
+{
+    <span class="plan-fulfillment">
+        <span class="plan-fulfillment-status badge @BadgeClass" title="@MatchedTitle">
+            @StatusLabel
+        </span>
+        <span class="plan-fulfillment-rule d-block small text-muted">@RuleSummary(rule)</span>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ConsumptionPlanDto Plan { get; set; } = null!;
+
+    private bool IsFulfilled => Plan.Fulfillment?.Status == PlanFulfillmentStatus.Fulfilled;
+
+    private string BadgeClass => IsFulfilled
+        ? "bg-success-subtle text-success-emphasis border border-success-subtle"
+        : "bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle";
+
+    private string StatusLabel =>
+        L[IsFulfilled ? "FulfillmentFulfilled" : "FulfillmentNotFulfilled"];
+
+    private string MatchedTitle =>
+        L["FulfillmentMatchedItems", Plan.Fulfillment?.MatchedDocumentItemCount ?? 0];
+
+    private string RuleSummary(PlanFulfillmentRule rule)
+    {
+        string movementTypes = rule.MovementTypes.Count == 0
+            ? L["FulfillmentRuleNoMovementTypes"]
+            : L["FulfillmentRuleMovementTypes", string.Join(", ", rule.MovementTypes)];
+        string batch = L["FulfillmentRuleBatch", rule.Batch ?? "—"];
+        string wbs = rule.MatchesByHierarchy
+            ? L[
+                "FulfillmentRuleWbsHierarchy",
+                rule.WbsHierarchyLevel!.Value,
+                string.Join(" / ", rule.WbsPath!.Select(node => node.Name))]
+            : L["FulfillmentRuleWbsStrict", rule.WbsElement ?? "—"];
+        return string.Join(" · ", movementTypes, batch, wbs);
+    }
+}

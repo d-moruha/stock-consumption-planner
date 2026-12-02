@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 using StockConsumptionPlanner.App.Persistence;
@@ -58,8 +59,10 @@ public sealed class GetPlansHandler(
                 .Take(pageSize))
             .ToListAsync(cancellationToken);
 
+        IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment = await dbContext
+            .EvaluateFulfillmentAsync(rows.Select(r => r.Plan), cancellationToken);
         return new PagedResult<ConsumptionPlanDto>(
-            rows.Select(r => readModel.ToDto(r.Plan, r.CurrentStockQuantity)).ToList(),
+            rows.Select(r => readModel.ToDto(r.Plan, r.CurrentStockQuantity, fulfillment)).ToList(),
             totalCount,
             page,
             pageSize);
@@ -72,7 +75,14 @@ public sealed class GetPlansHandler(
         PlanWithStock? row = await WithCurrentStock(dbContext, dbContext.ConsumptionPlans.AsNoTracking().Where(p => p.Id == id))
             .SingleOrDefaultAsync(cancellationToken);
 
-        return row is null ? null : readModel.ToDto(row.Plan, row.CurrentStockQuantity);
+        if (row is null)
+        {
+            return null;
+        }
+
+        IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
+            await dbContext.EvaluateFulfillmentAsync([row.Plan], cancellationToken);
+        return readModel.ToDto(row.Plan, row.CurrentStockQuantity, fulfillment);
     }
 
     private static IQueryable<PlanWithStock> WithCurrentStock(PlannerDbContext dbContext, IQueryable<ConsumptionPlan> plans)

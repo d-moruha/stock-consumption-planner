@@ -57,7 +57,7 @@
     <value>Виконання планів споживання</value>
   </data>
   <data name="FulfillmentIntro" xml:space="preserve">
-    <value>Виберіть типи руху позицій документів матеріалів (MB51), які зараховуються у виконання планів споживання.</value>
+    <value>План виконано, коли знайдено позицію документа матеріалу (MB51) з вибраним типом руху, матеріалом і партією плану, відповідним СПП-елементом і датою документа в місяці плану.</value>
   </data>
   <data name="SelectedCount" xml:space="preserve">
     <value>Вибрано: {0}</value>
@@ -121,5 +121,32 @@
   </data>
   <data name="SaveFailed" xml:space="preserve">
     <value>Не вдалося зберегти налаштування: {0}</value>
+  </data>
+  <data name="RuleSnapshotNote" xml:space="preserve">
+    <value>Кожен план зберігає правило, що діяло під час його створення. Зміни тут застосовуються до планів, створених після цього.</value>
+  </data>
+  <data name="WbsMatchingTitle" xml:space="preserve">
+    <value>Зіставлення СПП-елементів</value>
+  </data>
+  <data name="WbsMatchingStrict" xml:space="preserve">
+    <value>Той самий СПП-елемент (точно)</value>
+  </data>
+  <data name="WbsMatchingHierarchy" xml:space="preserve">
+    <value>Ті самі вузли ієрархії СПП до</value>
+  </data>
+  <data name="WbsMatchingLevel" xml:space="preserve">
+    <value>Рівень ієрархії СПП</value>
+  </data>
+  <data name="WbsLevelOption" xml:space="preserve">
+    <value>рівня {0}</value>
+  </data>
+  <data name="WbsMatchingStrictHint" xml:space="preserve">
+    <value>СПП-елемент документа має збігатися з СПП-елементом плану.</value>
+  </data>
+  <data name="WbsMatchingHierarchyHint" xml:space="preserve">
+    <value>СПП-елемент документа має належати до тих самих вузлів ієрархії СПП, що й СПП-елемент плану, на кожному рівні від 1 до {0}. План, СПП-елемента якого немає в ієрархії, зіставляється точно.</value>
+  </data>
+  <data name="MovementTypesTitle" xml:space="preserve">
+    <value>Типи руху</value>
   </data>
 </root>

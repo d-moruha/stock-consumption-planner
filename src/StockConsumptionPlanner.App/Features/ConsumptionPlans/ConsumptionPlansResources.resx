@@ -317,4 +317,34 @@
   <data name="PlanError_PlanOrphaned" xml:space="preserve">
     <value>Stock record {0} is no longer in the current stock report, so the plan is read-only.</value>
   </data>
+  <data name="ColumnFulfillment" xml:space="preserve">
+    <value>Fulfillment</value>
+  </data>
+  <data name="FulfillmentFulfilled" xml:space="preserve">
+    <value>Fulfilled</value>
+  </data>
+  <data name="FulfillmentNotFulfilled" xml:space="preserve">
+    <value>Not fulfilled</value>
+  </data>
+  <data name="FulfillmentNoRule" xml:space="preserve">
+    <value>No fulfillment rule</value>
+  </data>
+  <data name="FulfillmentMatchedItems" xml:space="preserve">
+    <value>Matching material document items: {0}</value>
+  </data>
+  <data name="FulfillmentRuleMovementTypes" xml:space="preserve">
+    <value>Movement types: {0}</value>
+  </data>
+  <data name="FulfillmentRuleNoMovementTypes" xml:space="preserve">
+    <value>No movement types</value>
+  </data>
+  <data name="FulfillmentRuleBatch" xml:space="preserve">
+    <value>Batch: {0}</value>
+  </data>
+  <data name="FulfillmentRuleWbsStrict" xml:space="preserve">
+    <value>WBS: {0}</value>
+  </data>
+  <data name="FulfillmentRuleWbsHierarchy" xml:space="preserve">
+    <value>WBS hierarchy to level {0}: {1}</value>
+  </data>
 </root>

@@ -1,3 +1,5 @@
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
+
 namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 
 public sealed class ConsumptionPlan
@@ -37,6 +39,11 @@ public sealed class ConsumptionPlan
 
     public int Version { get; private set; }
 
+    public string? FulfillmentRuleJson { get; private set; }
+
+    public PlanFulfillmentRule? FulfillmentRule =>
+        PlanFulfillmentRule.Deserialize(FulfillmentRuleJson);
+
     public StockDocumentKey Key => new(MaterialDocumentYear, MaterialDocumentNumber, MaterialDocumentItem);
 
     public PlanTargetMonth Target => new(TargetYear, TargetMonth);
@@ -49,7 +56,8 @@ public sealed class ConsumptionPlan
         decimal plannedQuantity,
         string materialNumber,
         string materialDescription,
-        DateTimeOffset nowUtc)
+        DateTimeOffset nowUtc,
+        PlanFulfillmentRule? fulfillmentRule = null)
     {
         return new ConsumptionPlan
         {
@@ -63,7 +71,8 @@ public sealed class ConsumptionPlan
             MaterialDescription = materialDescription,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc,
-            Version = 1
+            Version = 1,
+            FulfillmentRuleJson = fulfillmentRule?.Serialize()
         };
     }
 

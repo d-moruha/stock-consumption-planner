@@ -1,17 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
+using StockConsumptionPlanner.App.Features.WbsHierarchy.Shared;
 using StockConsumptionPlanner.App.Persistence;
 
-namespace StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentMovementTypes;
+namespace StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentConfiguration;
 
-public sealed class SetFulfillmentMovementTypesHandler(
+public sealed class SetFulfillmentConfigurationHandler(
     IDbContextFactory<PlannerDbContext> dbContextFactory,
     TimeProvider timeProvider)
 {
     public const int MaxMovementTypes = 200;
 
-    public async Task<FeatureConfigurationResult<FulfillmentMovementTypesDto>> HandleAsync(
-        SetFulfillmentMovementTypesRequest request,
+    public async Task<FeatureConfigurationResult<FulfillmentConfigurationDto>> HandleAsync(
+        SetFulfillmentConfigurationRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -22,18 +23,27 @@ public sealed class SetFulfillmentMovementTypesHandler(
             return validationError!;
         }
 
+        if (ValidateWbsMatching(request) is FeatureConfigurationError wbsError)
+        {
+            return wbsError;
+        }
+
         await using PlannerDbContext dbContext =
             await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        FeatureConfigurationRevision revision = await dbContext.FeatureConfigurationRevisions
+        FeatureConfigurationSettings settings = await dbContext.FeatureConfigurationSettings
             .SingleAsync(
-                row => row.Id == FeatureConfigurationRevision.SingletonId,
+                row => row.Id == FeatureConfigurationSettings.SingletonId,
                 cancellationToken);
-        if (revision.Revision != request.Revision)
+        if (settings.Revision != request.Revision)
         {
             return FeatureConfigurationError.StaleVersion();
         }
 
-        revision.Revision++;
+        settings.Revision++;
+        settings.WbsMatching = request.WbsMatching;
+        settings.WbsHierarchyLevel = request.WbsMatching == FulfillmentWbsMatching.HierarchyLevel
+            ? request.WbsHierarchyLevel
+            : null;
         List<FulfillmentMovementType> existing = await dbContext.FulfillmentMovementTypes
             .ToListAsync(cancellationToken);
         dbContext.FulfillmentMovementTypes.RemoveRange(
@@ -57,8 +67,27 @@ public sealed class SetFulfillmentMovementTypesHandler(
             return FeatureConfigurationError.StaleVersion();
         }
 
-        return FeatureConfigurationResult<FulfillmentMovementTypesDto>.Success(
-            await FulfillmentMovementTypeQueries.LoadAsync(dbContext, cancellationToken));
+        return FeatureConfigurationResult<FulfillmentConfigurationDto>.Success(
+            await dbContext.LoadFulfillmentConfigurationAsync(cancellationToken));
+    }
+
+    private static FeatureConfigurationError? ValidateWbsMatching(
+        SetFulfillmentConfigurationRequest request)
+    {
+        if (!Enum.IsDefined(request.WbsMatching))
+        {
+            return FeatureConfigurationError.Validation(
+                $"Unknown WBS matching '{request.WbsMatching}'.");
+        }
+
+        if (request.WbsMatching == FulfillmentWbsMatching.HierarchyLevel
+            && request.WbsHierarchyLevel is not (>= 1 and <= WbsHierarchyRules.MaxDepth))
+        {
+            return FeatureConfigurationError.Validation(
+                $"WBS hierarchy matching needs a level from 1 to {WbsHierarchyRules.MaxDepth}.");
+        }
+
+        return null;
     }
 
     private static HashSet<string>? Normalize(

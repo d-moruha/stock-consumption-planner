@@ -29,6 +29,7 @@ public sealed class ConsumptionPlanConfiguration : IEntityTypeConfiguration<Cons
         entity.Ignore(p => p.Key);
         entity.Ignore(p => p.Target);
         entity.Ignore(p => p.IsOrphaned);
+        entity.Ignore(p => p.FulfillmentRule);
 
         entity.HasIndex(p => new
             {

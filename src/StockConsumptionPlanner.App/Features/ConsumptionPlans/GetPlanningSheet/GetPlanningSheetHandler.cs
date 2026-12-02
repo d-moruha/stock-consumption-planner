@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 using StockConsumptionPlanner.App.Persistence;
@@ -64,9 +65,13 @@ public sealed class GetPlanningSheetHandler(
             .DistinctBy(i => i.Id)
             .AsQueryable();
         DateOnly today = editPolicy.Today;
+        IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment = await dbContext
+            .EvaluateFulfillmentAsync(
+                rows.Select(r => r.Plan).OfType<ConsumptionPlan>(),
+                cancellationToken);
         List<PlanningSheetRowDto> items = Order(pageItems, query.Sort)
             .AsEnumerable()
-            .Select(item => ToRow(item, plansByItem[item.Id], target, today))
+            .Select(item => ToRow(item, plansByItem[item.Id], target, today, fulfillment))
             .ToList();
 
         return ConsumptionPlanResult<PlanningSheetDto>.Success(new PlanningSheetDto(
@@ -115,13 +120,14 @@ public sealed class GetPlanningSheetHandler(
         StockReportItemEntity item,
         IEnumerable<ConsumptionPlan?> plans,
         PlanTargetMonth target,
-        DateOnly today)
+        DateOnly today,
+        IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment)
     {
         List<ConsumptionPlanDto> chronological = plans
             .OfType<ConsumptionPlan>()
             .OrderBy(p => p.TargetYear)
             .ThenBy(p => p.TargetMonth)
-            .Select(p => readModel.ToDto(p, item.TotalStockQuantity))
+            .Select(p => readModel.ToDto(p, item.TotalStockQuantity, fulfillment))
             .ToList();
 
         decimal plannedQuantity = chronological.Sum(p => p.PlannedQuantity);

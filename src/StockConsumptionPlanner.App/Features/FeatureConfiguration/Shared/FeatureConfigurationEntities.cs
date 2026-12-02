@@ -10,13 +10,17 @@ public sealed class FulfillmentMovementType
     public DateTimeOffset AddedAtUtc { get; set; }
 }
 
-public sealed class FeatureConfigurationRevision
+public sealed class FeatureConfigurationSettings
 {
     public const int SingletonId = 1;
 
     public int Id { get; set; }
 
     public int Revision { get; set; }
+
+    public FulfillmentWbsMatching WbsMatching { get; set; } = FulfillmentWbsMatching.Strict;
+
+    public int? WbsHierarchyLevel { get; set; }
 }
 
 public sealed class FulfillmentMovementTypeConfiguration
@@ -31,19 +35,24 @@ public sealed class FulfillmentMovementTypeConfiguration
     }
 }
 
-public sealed class FeatureConfigurationRevisionConfiguration
-    : IEntityTypeConfiguration<FeatureConfigurationRevision>
+public sealed class FeatureConfigurationSettingsConfiguration
+    : IEntityTypeConfiguration<FeatureConfigurationSettings>
 {
-    public void Configure(EntityTypeBuilder<FeatureConfigurationRevision> entity)
+    public void Configure(EntityTypeBuilder<FeatureConfigurationSettings> entity)
     {
-        entity.ToTable("FeatureConfigurationRevisions");
-        entity.HasKey(revision => revision.Id);
-        entity.Property(revision => revision.Id).ValueGeneratedNever();
-        entity.Property(revision => revision.Revision).IsConcurrencyToken();
-        entity.HasData(new FeatureConfigurationRevision
+        entity.ToTable("FeatureConfigurationSettings");
+        entity.HasKey(settings => settings.Id);
+        entity.Property(settings => settings.Id).ValueGeneratedNever();
+        entity.Property(settings => settings.Revision).IsConcurrencyToken();
+        entity.Property(settings => settings.WbsMatching)
+            .HasConversion<string>()
+            .HasMaxLength(32)
+            .IsRequired();
+        entity.HasData(new FeatureConfigurationSettings
         {
-            Id = FeatureConfigurationRevision.SingletonId,
-            Revision = 0
+            Id = FeatureConfigurationSettings.SingletonId,
+            Revision = 0,
+            WbsMatching = FulfillmentWbsMatching.Strict
         });
     }
 }

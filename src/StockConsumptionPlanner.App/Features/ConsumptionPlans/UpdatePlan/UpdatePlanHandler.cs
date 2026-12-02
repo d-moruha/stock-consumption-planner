@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 using StockConsumptionPlanner.App.Persistence;
 
@@ -114,6 +115,9 @@ public sealed class UpdatePlanHandler(
             throw;
         }
 
-        return ConsumptionPlanResult<ConsumptionPlanDto>.Success(readModel.ToDto(plan, stock.Value.TotalStockQuantity));
+        IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
+            await dbContext.EvaluateFulfillmentAsync([plan], cancellationToken);
+        return ConsumptionPlanResult<ConsumptionPlanDto>.Success(
+            readModel.ToDto(plan, stock.Value.TotalStockQuantity, fulfillment));
     }
 }

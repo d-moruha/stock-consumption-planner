@@ -57,7 +57,7 @@
     <value>Consumption plan fulfillment</value>
   </data>
   <data name="FulfillmentIntro" xml:space="preserve">
-    <value>Choose the movement types of material document items (MB51) that count toward consumption plan fulfillment.</value>
+    <value>A plan is fulfilled when a material document item (MB51) with a selected movement type, the plan's material and batch, a matching WBS element, and a document date in the plan's month is found.</value>
   </data>
   <data name="SelectedCount" xml:space="preserve">
     <value>Selected: {0}</value>
@@ -121,5 +121,32 @@
   </data>
   <data name="SaveFailed" xml:space="preserve">
     <value>The settings could not be saved: {0}</value>
+  </data>
+  <data name="RuleSnapshotNote" xml:space="preserve">
+    <value>Each plan keeps the rule that applied when it was created. Changes here apply to plans created afterwards.</value>
+  </data>
+  <data name="WbsMatchingTitle" xml:space="preserve">
+    <value>WBS matching</value>
+  </data>
+  <data name="WbsMatchingStrict" xml:space="preserve">
+    <value>Same WBS element (strict)</value>
+  </data>
+  <data name="WbsMatchingHierarchy" xml:space="preserve">
+    <value>Same WBS hierarchy nodes down to</value>
+  </data>
+  <data name="WbsMatchingLevel" xml:space="preserve">
+    <value>WBS hierarchy level</value>
+  </data>
+  <data name="WbsLevelOption" xml:space="preserve">
+    <value>level {0}</value>
+  </data>
+  <data name="WbsMatchingStrictHint" xml:space="preserve">
+    <value>The document's WBS element must equal the plan's WBS element.</value>
+  </data>
+  <data name="WbsMatchingHierarchyHint" xml:space="preserve">
+    <value>The document's WBS element must resolve to the same WBS hierarchy nodes as the plan's on every level from 1 to {0}. A plan whose WBS element is not on the hierarchy is matched strictly.</value>
+  </data>
+  <data name="MovementTypesTitle" xml:space="preserve">
+    <value>Movement types</value>
   </data>
 </root>

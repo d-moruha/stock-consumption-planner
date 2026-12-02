@@ -320,6 +320,7 @@ else
                     <th scope="col" class="bg-transparent" style="width: 11rem;">
                         @L["ColumnPlanned"]
                     </th>
+                    <th scope="col" class="bg-transparent">@L["ColumnFulfillment"]</th>
                     <th scope="col" class="bg-transparent">@L["ColumnEditableUntil"]</th>
                     <th scope="col" class="bg-transparent text-end">@L["ColumnActions"]</th>
                 </tr>
@@ -335,6 +336,9 @@ else
                             {
                                 <span class="@ExceedsStockBadge ms-1">@L["ExceedsStock"]</span>
                             }
+                        </td>
+                        <td class="bg-transparent">
+                            <PlanFulfillmentBadge Plan="plan" />
                         </td>
                         <td class="bg-transparent small text-muted">
                             @FormatLocal(plan.EditableUntilUtc)

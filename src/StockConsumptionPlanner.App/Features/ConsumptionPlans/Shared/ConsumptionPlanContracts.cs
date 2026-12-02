@@ -1,3 +1,5 @@
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
+
 namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 
 public sealed record ConsumptionPlanDto(
@@ -20,7 +22,9 @@ public sealed record ConsumptionPlanDto(
     DateTimeOffset EditableUntilUtc,
     bool IsEditable,
     bool CanDelete,
-    int Version);
+    int Version,
+    PlanFulfillmentRule? FulfillmentRule = null,
+    PlanFulfillmentDto? Fulfillment = null);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize)
 {

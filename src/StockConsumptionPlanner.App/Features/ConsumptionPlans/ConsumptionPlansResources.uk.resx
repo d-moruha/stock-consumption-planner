@@ -317,4 +317,34 @@
   <data name="PlanError_PlanOrphaned" xml:space="preserve">
     <value>Запису запасів {0} більше немає в поточному звіті, тому план доступний лише для читання.</value>
   </data>
+  <data name="ColumnFulfillment" xml:space="preserve">
+    <value>Виконання</value>
+  </data>
+  <data name="FulfillmentFulfilled" xml:space="preserve">
+    <value>Виконано</value>
+  </data>
+  <data name="FulfillmentNotFulfilled" xml:space="preserve">
+    <value>Не виконано</value>
+  </data>
+  <data name="FulfillmentNoRule" xml:space="preserve">
+    <value>Немає правила виконання</value>
+  </data>
+  <data name="FulfillmentMatchedItems" xml:space="preserve">
+    <value>Відповідних позицій документів матеріалів: {0}</value>
+  </data>
+  <data name="FulfillmentRuleMovementTypes" xml:space="preserve">
+    <value>Типи руху: {0}</value>
+  </data>
+  <data name="FulfillmentRuleNoMovementTypes" xml:space="preserve">
+    <value>Без типів руху</value>
+  </data>
+  <data name="FulfillmentRuleBatch" xml:space="preserve">
+    <value>Партія: {0}</value>
+  </data>
+  <data name="FulfillmentRuleWbsStrict" xml:space="preserve">
+    <value>СПП-елемент: {0}</value>
+  </data>
+  <data name="FulfillmentRuleWbsHierarchy" xml:space="preserve">
+    <value>Ієрархія СПП до рівня {0}: {1}</value>
+  </data>
 </root>
