@@ -44,6 +44,7 @@ public sealed record WbsRuleDto(
     string? WorkObject,
     string? Clarification,
     string? SubClarification,
+    string? FurtherDetails,
     string Pattern,
     int Specificity,
     int MatchCount);

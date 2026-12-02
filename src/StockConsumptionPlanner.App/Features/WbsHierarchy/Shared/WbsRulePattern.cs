@@ -8,7 +8,8 @@ public enum WbsRuleProblem
     Year,
     WorkObject,
     Clarification,
-    SubClarification
+    SubClarification,
+    FurtherDetail
 }
 
 /// <summary>Template segments a rule must equal; <c>null</c> means any value.</summary>
@@ -18,7 +19,8 @@ public sealed record WbsRulePattern(
     string? Year = null,
     string? WorkObject = null,
     string? Clarification = null,
-    string? SubClarification = null)
+    string? SubClarification = null,
+    string? FurtherDetails = null)
 {
     public const string AnySegment = "*";
 
@@ -32,21 +34,86 @@ public sealed record WbsRulePattern(
 
     public const int DetailLength = 2;
 
+    public const int MaxFurtherDetailsLength = 160;
+
     public int Specificity =>
-        new[] { TypeCode, Factory, Year, WorkObject, Clarification, SubClarification }
-            .Count(segment => segment is not null);
+        new[] { TypeCode, Factory, Year, WorkObject }.Count(segment => segment is not null)
+        + Enumerable.Range(0, WbsElementCode.MaxDetailBlocks).Count(DetailAtIsSet);
+
+    public string? DetailAt(int index)
+    {
+        if (index == 0)
+        {
+            return Clarification;
+        }
+
+        if (index == 1)
+        {
+            return SubClarification;
+        }
+
+        if (index is < 2 or >= WbsElementCode.MaxDetailBlocks
+            || string.IsNullOrEmpty(FurtherDetails))
+        {
+            return null;
+        }
+
+        string[] blocks = FurtherDetails.Split('.');
+        int offset = index - 2;
+        return offset < blocks.Length && blocks[offset].Length > 0 ? blocks[offset] : null;
+    }
+
+    public static string? FormatFurther(IReadOnlyList<string?>? blocks)
+    {
+        if (blocks is null || blocks.Count == 0)
+        {
+            return null;
+        }
+
+        int last = -1;
+        int limit = Math.Min(blocks.Count, WbsElementCode.MaxDetailBlocks - 2);
+        for (int index = 0; index < limit; index++)
+        {
+            if (!string.IsNullOrWhiteSpace(blocks[index]))
+            {
+                last = index;
+            }
+        }
+
+        if (last < 0)
+        {
+            return null;
+        }
+
+        return string.Join(
+            '.',
+            blocks.Take(last + 1).Select(block =>
+                string.IsNullOrWhiteSpace(block) ? string.Empty : block.Trim().ToUpperInvariant()));
+    }
 
     public bool Matches(WbsElementCode code)
     {
         ArgumentNullException.ThrowIfNull(code);
 
-        return SegmentMatches(TypeCode, code.TypeCode)
-            && SegmentMatches(Factory, code.Factory)
-            && SegmentMatches(Year, code.Year)
-            && SegmentMatches(WorkObject, code.WorkObject)
-            && SegmentMatches(Clarification, code.Clarification)
-            && (SubClarification is null
-                || GlobMatches(SubClarification, code.SubClarification ?? string.Empty));
+        if (!SegmentMatches(TypeCode, code.TypeCode)
+            || !SegmentMatches(Factory, code.Factory)
+            || !SegmentMatches(Year, code.Year)
+            || !SegmentMatches(WorkObject, code.WorkObject))
+        {
+            return false;
+        }
+
+        for (int index = 0; index < WbsElementCode.MaxDetailBlocks; index++)
+        {
+            string? pattern = DetailAt(index);
+            string value = code.DetailBlock(index) ?? string.Empty;
+            if (pattern is not null && !GlobMatches(pattern, value))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public bool IsStricterThan(WbsRulePattern other)
@@ -64,8 +131,7 @@ public sealed record WbsRulePattern(
             || Differs(Factory, other.Factory)
             || Differs(Year, other.Year)
             || Differs(WorkObject, other.WorkObject)
-            || Differs(Clarification, other.Clarification)
-            || Differs(SubClarification, other.SubClarification);
+            || DetailsDiffer(other);
     }
 
     public bool Refines(WbsRulePattern ancestor)
@@ -77,8 +143,7 @@ public sealed record WbsRulePattern(
             && Covers(Factory, ancestor.Factory)
             && Covers(Year, ancestor.Year)
             && Covers(WorkObject, ancestor.WorkObject)
-            && Covers(Clarification, ancestor.Clarification)
-            && Covers(SubClarification, ancestor.SubClarification);
+            && DetailsCover(ancestor);
     }
 
     public WbsRulePattern MergeUnder(WbsRulePattern ancestor)
@@ -91,7 +156,8 @@ public sealed record WbsRulePattern(
             Narrower(Year, ancestor.Year),
             Narrower(WorkObject, ancestor.WorkObject),
             Narrower(Clarification, ancestor.Clarification),
-            Narrower(SubClarification, ancestor.SubClarification));
+            Narrower(SubClarification, ancestor.SubClarification),
+            CombineFurther(ancestor, Narrower));
     }
 
     public WbsRulePattern Without(WbsRulePattern inherited)
@@ -104,7 +170,8 @@ public sealed record WbsRulePattern(
             Own(Year, inherited.Year),
             Own(WorkObject, inherited.WorkObject),
             Own(Clarification, inherited.Clarification),
-            Own(SubClarification, inherited.SubClarification));
+            Own(SubClarification, inherited.SubClarification),
+            CombineFurther(inherited, Own));
     }
 
     public WbsRulePattern Normalize()
@@ -115,7 +182,11 @@ public sealed record WbsRulePattern(
             Clean(Year),
             Clean(WorkObject),
             Clean(Clarification),
-            Clean(SubClarification));
+            Clean(SubClarification),
+            FormatFurther(
+                Enumerable.Range(2, WbsElementCode.MaxDetailBlocks - 2)
+                    .Select(index => Clean(DetailAt(index)))
+                    .ToArray()));
     }
 
     public WbsRuleProblem? FindProblem()
@@ -147,18 +218,23 @@ public sealed record WbsRulePattern(
             WorkObjectLength,
             IsLetterOrDigit,
             WbsRuleProblem.WorkObject);
-        AddIfInvalid(
-            problems,
-            Clarification,
-            DetailLength,
-            IsDigit,
-            WbsRuleProblem.Clarification);
-        AddIfInvalid(
-            problems,
-            SubClarification,
-            DetailLength,
-            IsDigit,
-            WbsRuleProblem.SubClarification);
+        for (int index = 0; index < WbsElementCode.MaxDetailBlocks; index++)
+        {
+            AddIfInvalid(
+                problems,
+                DetailAt(index),
+                DetailLength,
+                IsDigit,
+                DetailProblem(index));
+        }
+
+        if (FurtherDetails is { Length: > MaxFurtherDetailsLength }
+            || (FurtherDetails is not null
+                && FurtherDetails.Split('.').Length > WbsElementCode.MaxDetailBlocks - 2))
+        {
+            problems.Add(WbsRuleProblem.FurtherDetail);
+        }
+
         return problems;
     }
 
@@ -174,20 +250,91 @@ public sealed record WbsRulePattern(
             WbsRuleProblem.Year => "Year is 2 characters: digits, ? or *.",
             WbsRuleProblem.WorkObject =>
                 "Work object is 5 characters: letters A–Z, digits, ? or *.",
-            WbsRuleProblem.Clarification => "Detail is 2 characters: digits, ? or *.",
-            _ => "Sub-detail is 2 characters: digits, ? or *."
+            WbsRuleProblem.Clarification or WbsRuleProblem.SubClarification
+                or WbsRuleProblem.FurtherDetail =>
+                "Detail is 2 characters: digits, ? or *.",
+            _ => "A rule needs at least one segment."
         };
     }
 
     public override string ToString()
     {
+        int last = 0;
+        for (int index = WbsElementCode.MaxDetailBlocks - 1; index >= 1; index--)
+        {
+            if (DetailAt(index) is not null)
+            {
+                last = index;
+                break;
+            }
+        }
+
         string text = string.Join(
             '-',
             Show(TypeCode),
             Show(Factory),
             Show(Year),
-            Show(WorkObject)) + "." + Show(Clarification);
-        return SubClarification is null ? text : text + "." + SubClarification;
+            Show(WorkObject));
+        for (int index = 0; index <= last; index++)
+        {
+            text += "." + Show(DetailAt(index));
+        }
+
+        return text;
+    }
+
+    private bool DetailAtIsSet(int index)
+    {
+        return DetailAt(index) is not null;
+    }
+
+    private bool DetailsDiffer(WbsRulePattern other)
+    {
+        for (int index = 0; index < WbsElementCode.MaxDetailBlocks; index++)
+        {
+            if (Differs(DetailAt(index), other.DetailAt(index)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool DetailsCover(WbsRulePattern ancestor)
+    {
+        for (int index = 0; index < WbsElementCode.MaxDetailBlocks; index++)
+        {
+            if (!Covers(DetailAt(index), ancestor.DetailAt(index)))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private string? CombineFurther(
+        WbsRulePattern other,
+        Func<string?, string?, string?> combine)
+    {
+        string?[] blocks = new string?[WbsElementCode.MaxDetailBlocks - 2];
+        for (int index = 0; index < blocks.Length; index++)
+        {
+            blocks[index] = combine(DetailAt(index + 2), other.DetailAt(index + 2));
+        }
+
+        return FormatFurther(blocks);
+    }
+
+    private static WbsRuleProblem DetailProblem(int index)
+    {
+        return index switch
+        {
+            0 => WbsRuleProblem.Clarification,
+            1 => WbsRuleProblem.SubClarification,
+            _ => WbsRuleProblem.FurtherDetail
+        };
     }
 
     private static bool Differs(string? child, string? parent)
@@ -395,6 +542,11 @@ public sealed record WbsRulePattern(
     /// A segment fits when it uses allowed characters and can match a value of exactly
     /// <paramref name="length"/> characters: <c>?</c> counts as one, <c>*</c> as zero or more.
     /// </summary>
+    public static bool FitsDetail(string? segment)
+    {
+        return IsSegment(segment, DetailLength, IsDigit);
+    }
+
     private static bool IsSegment(string? segment, int length, Func<char, bool> isAllowed)
     {
         if (segment is null)

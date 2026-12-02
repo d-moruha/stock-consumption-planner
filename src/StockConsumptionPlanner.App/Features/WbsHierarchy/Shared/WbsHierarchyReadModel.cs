@@ -131,6 +131,7 @@ public sealed class WbsHierarchyReadModel(WbsHierarchyOptions options)
             pattern.WorkObject,
             pattern.Clarification,
             pattern.SubClarification,
+            pattern.FurtherDetails,
             pattern.ToString(),
             pattern.Specificity,
             matchCount);

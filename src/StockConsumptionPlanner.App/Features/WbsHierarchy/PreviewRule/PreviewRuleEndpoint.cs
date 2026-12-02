@@ -19,6 +19,7 @@ public static class PreviewRuleEndpoint
         string? workObject,
         string? clarification,
         string? subClarification,
+        string? furtherDetails,
         CancellationToken cancellationToken)
     {
         WbsRulePattern pattern = new(
@@ -27,7 +28,8 @@ public static class PreviewRuleEndpoint
             year,
             workObject,
             clarification,
-            subClarification);
+            subClarification,
+            furtherDetails);
         WbsHierarchyResult<WbsRulePreviewDto> result =
             await handler.PreviewAsync(pattern, nodeId, cancellationToken);
         return result.IsSuccess ? Results.Ok(result.Value) : result.Error!.ToHttpResult();

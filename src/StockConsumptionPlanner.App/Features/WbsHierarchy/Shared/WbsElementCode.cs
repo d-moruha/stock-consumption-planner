@@ -21,6 +21,17 @@ public sealed partial record WbsElementCode(
 
     public string? SubClarification => Detail.Length >= 5 ? Detail.Substring(3, 2) : null;
 
+    public string? DetailBlock(int index)
+    {
+        if (index < 0)
+        {
+            return null;
+        }
+
+        string[] blocks = Detail.Split('.');
+        return index < blocks.Length ? blocks[index] : null;
+    }
+
     public static bool TryParse(string? value, [NotNullWhen(true)] out WbsElementCode? code)
     {
         code = null;

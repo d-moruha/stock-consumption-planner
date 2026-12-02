@@ -68,7 +68,8 @@ internal static class WbsHierarchyTestHost
                 pattern.WorkObject,
                 pattern.Clarification,
                 pattern.SubClarification,
-                await host.RevisionAsync()));
+                await host.RevisionAsync(),
+                pattern.FurtherDetails));
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }

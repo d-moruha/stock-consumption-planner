@@ -53,10 +53,19 @@ public sealed class WbsMappingRule
 
     public string? SubClarification { get; set; }
 
+    public string? FurtherDetails { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; }
 
     public WbsRulePattern Pattern =>
-        new(TypeCode, Factory, Year, WorkObject, Clarification, SubClarification);
+        new(
+            TypeCode,
+            Factory,
+            Year,
+            WorkObject,
+            Clarification,
+            SubClarification,
+            FurtherDetails);
 
     public void Apply(WbsRulePattern pattern)
     {
@@ -68,6 +77,7 @@ public sealed class WbsMappingRule
         WorkObject = pattern.WorkObject;
         Clarification = pattern.Clarification;
         SubClarification = pattern.SubClarification;
+        FurtherDetails = pattern.FurtherDetails;
     }
 
     public WbsRuleSnapshot ToSnapshot() => new(Id, NodeId, Position, Pattern);
@@ -134,6 +144,7 @@ public sealed class WbsMappingRuleConfiguration : IEntityTypeConfiguration<WbsMa
         entity.Property(r => r.WorkObject).HasMaxLength(5);
         entity.Property(r => r.Clarification).HasMaxLength(2);
         entity.Property(r => r.SubClarification).HasMaxLength(2);
+        entity.Property(r => r.FurtherDetails).HasMaxLength(WbsRulePattern.MaxFurtherDetailsLength);
         entity.Property(r => r.CreatedAtUtc).IsRequired();
         entity.Ignore(r => r.Pattern);
 

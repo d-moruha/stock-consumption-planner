@@ -186,7 +186,7 @@
     <value>Edit rule</value>
   </data>
   <data name="RuleEditorHint" xml:space="preserve">
-    <value>In a segment, ? stands for one character and * for any number of characters: type P* matches PMO, and object D01?? matches D0100. A segment must fit its length — type 3, factory 4, year 2, object 5, each detail 2 — where ? counts as one character and * as any number. A child rule keeps the segments its parent set and can fill or narrow the ones the parent left open. A new rule goes above every rule with fewer filled segments.</value>
+    <value>In a segment, ? stands for one character and * for any number of characters: type P* matches PMO, and object D01?? matches D0100. A segment must fit its length — type 3, factory 4, year 2, object 5, each detail 2 — where ? counts as one character and * as any number. A value has up to 10 detail blocks; Add detail opens the next one. A child rule keeps the segments its parent set and can fill or narrow the ones the parent left open. A new rule goes above every rule with fewer filled segments.</value>
   </data>
   <data name="SegmentType" xml:space="preserve">
     <value>Type</value>
@@ -205,6 +205,12 @@
   </data>
   <data name="SegmentSubClarification" xml:space="preserve">
     <value>Sub-detail</value>
+  </data>
+  <data name="SegmentFurtherDetail" xml:space="preserve">
+    <value>Detail {0}</value>
+  </data>
+  <data name="AddDetail" xml:space="preserve">
+    <value>Add detail</value>
   </data>
   <data name="RulePatternLabel" xml:space="preserve">
     <value>Pattern:</value>
@@ -403,5 +409,8 @@
   </data>
   <data name="RuleProblem_SubClarification" xml:space="preserve">
     <value>Sub-detail is 2 characters: digits, ? or *.</value>
+  </data>
+  <data name="RuleProblem_FurtherDetail" xml:space="preserve">
+    <value>Detail is 2 characters: digits, ? or *.</value>
   </data>
 </root>

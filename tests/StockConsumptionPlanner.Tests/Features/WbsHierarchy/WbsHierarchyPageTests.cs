@@ -363,6 +363,38 @@ public sealed class WbsHierarchyPageTests : BunitContext
             page.Find("#wbsRulesTable tbody code").TextContent));
     }
 
+    [Fact]
+    public async Task RuleEditor_CanAddAThirdDetailBlock()
+    {
+        using CultureScope _ = new(PlannerCultures.Ukrainian);
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto root = await host.CreateNodeAsync("Головний завод");
+        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
+        SelectNode(page, root.Id);
+
+        page.Find("#wbsAddRule").Click();
+        Assert.Empty(page.FindAll("#wbsRuleDetail2"));
+
+        page.Find("#wbsAddDetail").Click();
+        page.Find("#wbsRuleType").Input("PMO");
+        page.Find("#wbsRuleDetail2").Input("0A");
+
+        Assert.Contains("is-invalid", page.Find("#wbsRuleDetail2").ClassList);
+        Assert.DoesNotContain("is-invalid", page.Find("#wbsRuleDetail0").ClassList);
+        page.Find(".wbs-rule-editor .btn-primary").Click();
+        Assert.Equal(
+            "Уточнення — 2 символи: цифри, ? або *.",
+            page.Find("#wbsRuleProblem").TextContent);
+        Assert.Empty(page.FindAll("#wbsRulesTable tbody tr"));
+
+        page.Find("#wbsRuleDetail2").Input("03");
+        page.Find(".wbs-rule-editor .btn-primary").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(
+            "PMO-*-*-*.*.*.03",
+            page.Find("#wbsRulesTable tbody code").TextContent));
+    }
+
     private IRenderedComponent<WbsHierarchyPage> RenderPage(ConsumptionPlanTestHost host)
     {
         Services.AddFallbackServiceProvider(host.Services);

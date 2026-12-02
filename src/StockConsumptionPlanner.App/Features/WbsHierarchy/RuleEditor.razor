@@ -12,7 +12,7 @@
             <select id="wbsParentRule"
                     class="form-select form-select-sm mb-2"
                     @bind="_baseIndex"
-                    @bind:after="PreviewAsync">
+                    @bind:after="BaseChangedAsync">
                 @for (int index = 0; index < AncestorRules.Count; index++)
                 {
                     <option value="@index">@AncestorRules[index]</option>
@@ -32,14 +32,21 @@
             @Segment("wbsRuleObject", "SegmentObject", "D*", WbsRuleProblem.WorkObject,
                 WbsRulePattern.WorkObjectLength, Base?.WorkObject,
                 () => _workObject, value => _workObject = value)
-            @Segment("wbsRuleClarification", "SegmentClarification", "0?",
-                WbsRuleProblem.Clarification, WbsRulePattern.DetailLength, Base?.Clarification,
-                () => _clarification, value => _clarification = value)
-            @Segment("wbsRuleSubClarification", "SegmentSubClarification", "0?",
-                WbsRuleProblem.SubClarification, WbsRulePattern.DetailLength,
-                Base?.SubClarification,
-                () => _subClarification, value => _subClarification = value)
+            @for (int index = 0; index < _detailCount; index++)
+            {
+                int slot = index;
+                @DetailField(slot)
+            }
         </div>
+        @if (_detailCount < WbsElementCode.MaxDetailBlocks)
+        {
+            <button type="button"
+                    class="btn btn-sm btn-link px-0"
+                    id="wbsAddDetail"
+                    @onclick="AddDetail">
+                @L["AddDetail"]
+            </button>
+        }
         <div class="small mt-2">
             @L["RulePatternLabel"] <code id="wbsRulePattern">@Pattern</code>
         </div>
@@ -90,8 +97,8 @@
     private string? _factory;
     private string? _year;
     private string? _workObject;
-    private string? _clarification;
-    private string? _subClarification;
+    private readonly string?[] _details = new string?[WbsElementCode.MaxDetailBlocks];
+    private int _detailCount = 2;
     private string? _problem;
     private WbsRulePreviewDto? _preview;
     private bool _isBusy;
@@ -130,8 +137,9 @@
         Chosen(Base?.Factory, _factory),
         Chosen(Base?.Year, _year),
         Chosen(Base?.WorkObject, _workObject),
-        Chosen(Base?.Clarification, _clarification),
-        Chosen(Base?.SubClarification, _subClarification)).Normalize();
+        Chosen(Base?.DetailAt(0), _details[0]),
+        Chosen(Base?.DetailAt(1), _details[1]),
+        WbsRulePattern.FormatFurther(FurtherChosen())).Normalize();
 
     protected override async Task OnInitializedAsync()
     {
@@ -144,11 +152,81 @@
             _factory = own.Factory;
             _year = own.Year;
             _workObject = own.WorkObject;
-            _clarification = own.Clarification;
-            _subClarification = own.SubClarification;
+            for (int index = 0; index < _details.Length; index++)
+            {
+                _details[index] = own.DetailAt(index);
+            }
         }
 
+        RevealDetails(initial);
         await PreviewAsync();
+    }
+
+    private string?[] FurtherChosen()
+    {
+        string?[] blocks = new string?[WbsElementCode.MaxDetailBlocks - 2];
+        for (int index = 0; index < blocks.Length; index++)
+        {
+            blocks[index] = Chosen(Base?.DetailAt(index + 2), _details[index + 2]);
+        }
+
+        return blocks;
+    }
+
+    private void AddDetail()
+    {
+        if (_detailCount < WbsElementCode.MaxDetailBlocks)
+        {
+            _detailCount++;
+        }
+    }
+
+    private void RevealDetails(WbsRulePattern? pattern)
+    {
+        int last = 1;
+        for (int index = WbsElementCode.MaxDetailBlocks - 1; index >= 2; index--)
+        {
+            if (pattern?.DetailAt(index) is not null || Base?.DetailAt(index) is not null)
+            {
+                last = index;
+                break;
+            }
+        }
+
+        _detailCount = Math.Max(_detailCount, last + 1);
+    }
+
+    private Task BaseChangedAsync()
+    {
+        RevealDetails(null);
+        return PreviewAsync();
+    }
+
+    private RenderFragment DetailField(int slot) => Segment(
+        $"wbsRuleDetail{slot}",
+        slot switch
+        {
+            0 => "SegmentClarification",
+            1 => "SegmentSubClarification",
+            _ => "SegmentFurtherDetail"
+        },
+        "0?",
+        DetailProblem(slot),
+        WbsRulePattern.DetailLength,
+        Base?.DetailAt(slot),
+        () => _details[slot],
+        value => _details[slot] = value,
+        slot < 2 ? null : L["SegmentFurtherDetail", slot + 1].Value,
+        () => !WbsRulePattern.FitsDetail(Pattern.DetailAt(slot)));
+
+    private static WbsRuleProblem DetailProblem(int index)
+    {
+        return index switch
+        {
+            0 => WbsRuleProblem.Clarification,
+            1 => WbsRuleProblem.SubClarification,
+            _ => WbsRuleProblem.FurtherDetail
+        };
     }
 
     private async Task PreviewAsync()
@@ -215,7 +293,8 @@
                 pattern.WorkObject,
                 pattern.Clarification,
                 pattern.SubClarification,
-                Revision);
+                Revision,
+                pattern.FurtherDetails);
             WbsHierarchyResult<WbsRuleDto> result = Rule is null
                 ? await RulesHandler.CreateAsync(request)
                 : await RulesHandler.UpdateAsync(Rule.Id, request);
@@ -266,7 +345,8 @@
             rule.Year,
             rule.WorkObject,
             rule.Clarification,
-            rule.SubClarification);
+            rule.SubClarification,
+            rule.FurtherDetails);
     }
 
     private RenderFragment Segment(
@@ -277,11 +357,13 @@
         int length,
         string? inherited,
         Func<string?> read,
-        Action<string?> write) => __builder =>
+        Action<string?> write,
+        string? labelText = null,
+        Func<bool>? isInvalid = null) => __builder =>
     {
-        bool isInvalid = _segmentProblems.Contains(problem);
+        bool invalid = isInvalid?.Invoke() ?? _segmentProblems.Contains(problem);
         <div>
-            <label class="form-label small mb-0" for="@id">@L[label]</label>
+            <label class="form-label small mb-0" for="@id">@(labelText ?? L[label])</label>
             @if (IsExact(inherited))
             {
                 <input id="@id"
@@ -293,15 +375,15 @@
             else
             {
                 <input id="@id"
-                       class="@SegmentClass(isInvalid)"
+                       class="@SegmentClass(invalid)"
                        maxlength="@(length * 2 + 1)"
                        placeholder="@placeholder"
                        title="@L[$"RuleProblem_{problem}"]"
-                       aria-invalid="@(isInvalid ? "true" : "false")"
+                       aria-invalid="@(invalid ? "true" : "false")"
                        value="@(read() ?? inherited)"
                        @oninput="args => InputSegment(write, args)"
                        @onchange="args => ChangeSegmentAsync(write, args)" />
-                @if (isInvalid)
+                @if (invalid)
                 {
                     <div class="invalid-feedback">
                         @WbsHierarchyDisplay.LocalizeRuleProblem(L, problem)

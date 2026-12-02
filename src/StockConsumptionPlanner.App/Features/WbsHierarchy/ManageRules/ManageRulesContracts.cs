@@ -10,7 +10,8 @@ public sealed record WbsRuleRequest(
     string? WorkObject,
     string? Clarification,
     string? SubClarification,
-    int Revision)
+    int Revision,
+    string? FurtherDetails = null)
 {
     public WbsRulePattern ToPattern()
     {
@@ -20,7 +21,8 @@ public sealed record WbsRuleRequest(
                 Year,
                 WorkObject,
                 Clarification,
-                SubClarification)
+                SubClarification,
+                FurtherDetails)
             .Normalize();
     }
 }
