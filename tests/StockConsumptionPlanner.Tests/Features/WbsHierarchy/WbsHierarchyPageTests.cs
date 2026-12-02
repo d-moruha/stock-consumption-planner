@@ -58,6 +58,8 @@ public sealed class WbsHierarchyPageTests : BunitContext
         Assert.Equal(
             "Новий кореневий вузол",
             page.Find("#wbsNodeNameDialogTitle").TextContent.Trim());
+        Assert.Empty(page.FindAll(".invalid-feedback"));
+        Assert.DoesNotContain("is-invalid", page.Find("#wbsNodeNameInput").ClassList);
         page.Find("#wbsNodeNameInput").Input("Головний завод");
         page.Find("#wbsNodeNameForm").Submit();
 
@@ -68,6 +70,25 @@ public sealed class WbsHierarchyPageTests : BunitContext
         Assert.Equal(
             "Головний завод",
             page.Find(".wbs-tree-row-selected .wbs-tree-label").TextContent.Trim());
+    }
+
+    [Fact]
+    public async Task AddRoot_DuplicateName_ShowsTheRealError()
+    {
+        using CultureScope _ = new(PlannerCultures.Ukrainian);
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        await host.CreateNodeAsync("Головний завод");
+        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
+        page.WaitForElement(".wbs-tree");
+
+        page.Find("#wbsAddRoot").Click();
+        page.Find("#wbsNodeNameInput").Input("головний завод");
+        page.Find("#wbsNodeNameForm").Submit();
+
+        page.WaitForAssertion(() => Assert.Equal(
+            "Вузол із такою назвою вже є на цьому місці.",
+            page.Find(".invalid-feedback").TextContent.Trim()));
+        Assert.Contains("is-invalid", page.Find("#wbsNodeNameInput").ClassList);
     }
 
     [Fact]

@@ -134,19 +134,19 @@
     @switch (_dialog)
     {
         case DialogKind.AddRoot:
-            <NodeNameDialog Title="@L["AddRootTitle"]" Error="_dialogError" IsBusy="_isBusy"
+            <NodeNameDialog Title="@L["AddRootTitle"]" Error="@_dialogError" IsBusy="_isBusy"
                             OnSave="CreateAsync" OnClose="CloseDialog" />
             break;
         case DialogKind.AddChild when Selected is not null:
             <NodeNameDialog Title="@L["AddChildTitle", Selected.Name]"
-                            Error="_dialogError"
+                            Error="@_dialogError"
                             IsBusy="_isBusy"
                             OnSave="CreateAsync" OnClose="CloseDialog" />
             break;
         case DialogKind.Rename when Selected is not null:
             <NodeNameDialog Title="@L["RenameTitle"]"
                             InitialName="@Selected.Name"
-                            Error="_dialogError"
+                            Error="@_dialogError"
                             IsBusy="_isBusy" OnSave="RenameAsync" OnClose="CloseDialog" />
             break;
         case DialogKind.Move when Selected is not null:
