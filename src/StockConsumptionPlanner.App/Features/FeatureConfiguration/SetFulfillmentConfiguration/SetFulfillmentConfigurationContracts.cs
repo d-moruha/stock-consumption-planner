@@ -6,4 +6,5 @@ public sealed record SetFulfillmentConfigurationRequest(
     IReadOnlyList<string>? MovementTypes,
     int Revision,
     FulfillmentWbsMatching WbsMatching = FulfillmentWbsMatching.Strict,
-    int? WbsHierarchyLevel = null);
+    int? WbsHierarchyLevel = null,
+    int FulfillmentClosingDay = FulfillmentClosing.DefaultDay);

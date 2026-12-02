@@ -149,4 +149,19 @@
   <data name="MovementTypesTitle" xml:space="preserve">
     <value>Типи руху</value>
   </data>
+  <data name="ClosingTitle" xml:space="preserve">
+    <value>Закриття місяця</value>
+  </data>
+  <data name="ClosingDayLabel" xml:space="preserve">
+    <value>Місяць закривається на</value>
+  </data>
+  <data name="ClosingDaySuffix" xml:space="preserve">
+    <value>день місяця, наступного за місяцем плану</value>
+  </data>
+  <data name="ClosingDayHint" xml:space="preserve">
+    <value>План має статус «Виконується» до цього дня. Після нього план виконано, якщо кількість у документах його місяця досягає запланованої, інакше — не виконано. Дні 1–28.</value>
+  </data>
+  <data name="InvalidClosingDay" xml:space="preserve">
+    <value>Введіть день від 1 до 28.</value>
+  </data>
 </root>

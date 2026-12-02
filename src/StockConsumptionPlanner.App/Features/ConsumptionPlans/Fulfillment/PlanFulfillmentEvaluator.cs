@@ -12,6 +12,7 @@ public static class PlanFulfillmentEvaluator
     public static async Task<IReadOnlyDictionary<int, PlanFulfillmentDto>> EvaluateFulfillmentAsync(
         this PlannerDbContext dbContext,
         IEnumerable<ConsumptionPlan> plans,
+        DateOnly today,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
@@ -41,6 +42,7 @@ public static class PlanFulfillmentEvaluator
                 pair.Rule,
                 pair.Plan.Target,
                 pair.Plan.PlannedQuantity,
+                today,
                 candidates,
                 CurrentPath));
 
@@ -65,6 +67,7 @@ public static class PlanFulfillmentEvaluator
         PlanFulfillmentRule rule,
         PlanTargetMonth target,
         decimal plannedQuantity,
+        DateOnly today,
         IEnumerable<FulfillmentCandidate> candidates,
         Func<string, int, IReadOnlyList<int>?> currentPath)
     {
@@ -77,12 +80,18 @@ public static class PlanFulfillmentEvaluator
                 && WbsMatches(rule, candidate, currentPath))
             .ToList();
         decimal matchedQuantity = matched.Sum(candidate => Math.Abs(candidate.Quantity));
-        return new PlanFulfillmentDto(
-            matched.Count > 0 && matchedQuantity >= plannedQuantity
+        DateOnly closesOn = rule.ClosesOn(target);
+        PlanFulfillmentStatus status = today <= closesOn
+            ? PlanFulfillmentStatus.InProgress
+            : matchedQuantity >= plannedQuantity
                 ? PlanFulfillmentStatus.Fulfilled
-                : PlanFulfillmentStatus.NotFulfilled,
+                : PlanFulfillmentStatus.NotFulfilled;
+        return new PlanFulfillmentDto(
+            status,
             matched.Count,
-            matchedQuantity);
+            matchedQuantity,
+            Percent(matchedQuantity, plannedQuantity),
+            closesOn);
     }
 
     private static bool Matches(
@@ -158,6 +167,16 @@ public static class PlanFulfillmentEvaluator
         }
 
         return candidates;
+    }
+
+    private static decimal Percent(decimal matchedQuantity, decimal plannedQuantity)
+    {
+        return plannedQuantity <= 0m
+            ? 0m
+            : decimal.Round(
+                matchedQuantity / plannedQuantity * 100m,
+                1,
+                MidpointRounding.AwayFromZero);
     }
 
     private static DateOnly MonthStart(PlanTargetMonth target) => new(target.Year, target.Month, 1);

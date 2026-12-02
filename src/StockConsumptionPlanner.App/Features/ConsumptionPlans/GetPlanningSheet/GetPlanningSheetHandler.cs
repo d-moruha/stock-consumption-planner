@@ -68,6 +68,7 @@ public sealed class GetPlanningSheetHandler(
         IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment = await dbContext
             .EvaluateFulfillmentAsync(
                 rows.Select(r => r.Plan).OfType<ConsumptionPlan>(),
+                today,
                 cancellationToken);
         List<PlanningSheetRowDto> items = Order(pageItems, query.Sort)
             .AsEnumerable()

@@ -36,7 +36,8 @@ public static class PlanFulfillmentRuleFactory
             settings.WbsMatching,
             wbsElement,
             settings.WbsHierarchyLevel,
-            path);
+            path,
+            settings.FulfillmentClosingDay);
     }
 
     public static IReadOnlyList<WbsNodeSnapshot>? PathOf(

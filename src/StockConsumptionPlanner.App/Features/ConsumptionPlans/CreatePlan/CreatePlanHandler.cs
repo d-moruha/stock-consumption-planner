@@ -88,7 +88,7 @@ public sealed class CreatePlanHandler(
         }
 
         IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
-            await dbContext.EvaluateFulfillmentAsync([plan], cancellationToken);
+            await dbContext.EvaluateFulfillmentAsync([plan], editPolicy.Today, cancellationToken);
         return ConsumptionPlanResult<ConsumptionPlanDto>.Success(
             readModel.ToDto(plan, stock.Value.TotalStockQuantity, fulfillment));
     }

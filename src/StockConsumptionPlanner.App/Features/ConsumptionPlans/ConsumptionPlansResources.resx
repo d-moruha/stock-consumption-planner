@@ -320,12 +320,6 @@
   <data name="ColumnFulfillment" xml:space="preserve">
     <value>Fulfillment</value>
   </data>
-  <data name="FulfillmentFulfilled" xml:space="preserve">
-    <value>Fulfilled</value>
-  </data>
-  <data name="FulfillmentNotFulfilled" xml:space="preserve">
-    <value>Not fulfilled</value>
-  </data>
   <data name="FulfillmentNoRule" xml:space="preserve">
     <value>No fulfillment rule</value>
   </data>
@@ -349,5 +343,26 @@
   </data>
   <data name="FulfillmentQuantity" xml:space="preserve">
     <value>{0} of {1}</value>
+  </data>
+  <data name="FulfillmentStatus_InProgress" xml:space="preserve">
+    <value>In progress</value>
+  </data>
+  <data name="FulfillmentStatus_Fulfilled" xml:space="preserve">
+    <value>Fulfilled</value>
+  </data>
+  <data name="FulfillmentStatus_NotFulfilled" xml:space="preserve">
+    <value>Not fulfilled</value>
+  </data>
+  <data name="FulfillmentPercent" xml:space="preserve">
+    <value>{0}%</value>
+  </data>
+  <data name="FulfillmentClosesOn" xml:space="preserve">
+    <value>Month closes on {0}</value>
+  </data>
+  <data name="FulfillmentClosedOn" xml:space="preserve">
+    <value>Month closed on {0}</value>
+  </data>
+  <data name="FulfillmentRuleClosingDay" xml:space="preserve">
+    <value>Closes on day {0} of the next month</value>
   </data>
 </root>

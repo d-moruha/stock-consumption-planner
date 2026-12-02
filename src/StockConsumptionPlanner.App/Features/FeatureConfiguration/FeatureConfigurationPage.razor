@@ -90,6 +90,32 @@ else
                 </p>
             </fieldset>
 
+            <fieldset class="fulfillment-closing mb-4" id="fulfillmentClosing">
+                <legend class="fs-6 fw-semibold mb-2">@L["ClosingTitle"]</legend>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <label class="form-label mb-0" for="fulfillmentClosingDay">
+                        @L["ClosingDayLabel"]
+                    </label>
+                    <input id="fulfillmentClosingDay"
+                           type="number"
+                           class="form-control form-control-sm w-auto
+                                  @(IsClosingDayValid ? null : "is-invalid")"
+                           min="@FulfillmentClosing.MinDay"
+                           max="@FulfillmentClosing.MaxDay"
+                           disabled="@_isBusy"
+                           @bind="_closingDay"
+                           @bind:event="oninput" />
+                    <span>@L["ClosingDaySuffix"]</span>
+                </div>
+                @if (!IsClosingDayValid)
+                {
+                    <div class="invalid-feedback d-block" id="fulfillmentClosingDayError">
+                        @L["InvalidClosingDay"]
+                    </div>
+                }
+                <p class="form-text mb-0" id="fulfillmentClosingHint">@L["ClosingDayHint"]</p>
+            </fieldset>
+
             <h3 class="fs-6 fw-semibold mb-2">@L["MovementTypesTitle"]</h3>
             <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
                 <span class="mapping-pill mapping-pill-required badge rounded-pill"
@@ -195,7 +221,7 @@ else
             <button type="button"
                     id="fulfillmentSave"
                     class="btn btn-sm btn-primary"
-                    disabled="@(!IsDirty || _isBusy)"
+                    disabled="@(!IsDirty || !IsClosingDayValid || _isBusy)"
                     @onclick="SaveAsync">
                 @if (_isBusy)
                 {
@@ -211,6 +237,7 @@ else
     private FulfillmentConfigurationDto? _loaded;
     private FulfillmentWbsMatching _wbsMatching = FulfillmentWbsMatching.Strict;
     private int _wbsLevel = 1;
+    private int _closingDay = FulfillmentClosing.DefaultDay;
     private HashSet<string> _selected = new(StringComparer.Ordinal);
     private string _newMovementType = string.Empty;
     private string? _addError;
@@ -220,8 +247,12 @@ else
 
     private bool IsHierarchyMatching => _wbsMatching == FulfillmentWbsMatching.HierarchyLevel;
 
+    private bool IsClosingDayValid =>
+        _closingDay is >= FulfillmentClosing.MinDay and <= FulfillmentClosing.MaxDay;
+
     private bool IsDirty => _loaded is not null
         && (!_selected.SetEquals(_loaded.Selected)
+            || _closingDay != _loaded.FulfillmentClosingDay
             || _wbsMatching != _loaded.WbsMatching
             || (_wbsMatching == FulfillmentWbsMatching.HierarchyLevel
                 && _wbsLevel != (_loaded.WbsHierarchyLevel ?? 1)));
@@ -244,6 +275,7 @@ else
             : _loaded.Selected.ToHashSet(StringComparer.Ordinal);
         _wbsMatching = _loaded?.WbsMatching ?? FulfillmentWbsMatching.Strict;
         _wbsLevel = _loaded?.WbsHierarchyLevel ?? 1;
+        _closingDay = _loaded?.FulfillmentClosingDay ?? FulfillmentClosing.DefaultDay;
     }
 
     private IReadOnlyList<MovementTypeRow> GetRows()
@@ -331,7 +363,8 @@ else
                     _selected.Order(StringComparer.Ordinal).ToList(),
                     _loaded.Revision,
                     _wbsMatching,
-                    _wbsMatching == FulfillmentWbsMatching.HierarchyLevel ? _wbsLevel : null));
+                    _wbsMatching == FulfillmentWbsMatching.HierarchyLevel ? _wbsLevel : null,
+                    _closingDay));
             if (result.IsSuccess)
             {
                 _loaded = result.Value!;

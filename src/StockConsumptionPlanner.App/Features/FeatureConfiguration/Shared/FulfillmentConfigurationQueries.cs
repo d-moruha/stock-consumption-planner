@@ -31,7 +31,8 @@ public static class FulfillmentConfigurationQueries
         return new FulfillmentRuleSettings(
             movementTypes.Order(StringComparer.Ordinal).ToList(),
             settings.WbsMatching,
-            settings.WbsHierarchyLevel);
+            settings.WbsHierarchyLevel,
+            settings.FulfillmentClosingDay);
     }
 
     public static async Task<FulfillmentConfigurationDto> LoadFulfillmentConfigurationAsync(
@@ -86,7 +87,8 @@ public static class FulfillmentConfigurationQueries
             settings.Revision,
             settings.WbsMatching,
             settings.WbsHierarchyLevel,
-            types);
+            types,
+            settings.FulfillmentClosingDay);
     }
 
     private sealed class ImportedMovementType

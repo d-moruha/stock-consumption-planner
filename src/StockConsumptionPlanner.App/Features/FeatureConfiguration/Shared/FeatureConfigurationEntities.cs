@@ -21,6 +21,8 @@ public sealed class FeatureConfigurationSettings
     public FulfillmentWbsMatching WbsMatching { get; set; } = FulfillmentWbsMatching.Strict;
 
     public int? WbsHierarchyLevel { get; set; }
+
+    public int FulfillmentClosingDay { get; set; } = FulfillmentClosing.DefaultDay;
 }
 
 public sealed class FulfillmentMovementTypeConfiguration
@@ -52,7 +54,8 @@ public sealed class FeatureConfigurationSettingsConfiguration
         {
             Id = FeatureConfigurationSettings.SingletonId,
             Revision = 0,
-            WbsMatching = FulfillmentWbsMatching.Strict
+            WbsMatching = FulfillmentWbsMatching.Strict,
+            FulfillmentClosingDay = FulfillmentClosing.DefaultDay
         });
     }
 }

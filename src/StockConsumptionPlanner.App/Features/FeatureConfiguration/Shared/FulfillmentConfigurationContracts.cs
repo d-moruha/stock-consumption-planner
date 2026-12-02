@@ -9,6 +9,15 @@ public enum FulfillmentWbsMatching
     HierarchyLevel
 }
 
+public static class FulfillmentClosing
+{
+    public const int DefaultDay = 15;
+
+    public const int MinDay = 1;
+
+    public const int MaxDay = 28;
+}
+
 public sealed record FulfillmentMovementTypeDto(
     string MovementType,
     string? MovementTypeText,
@@ -19,7 +28,8 @@ public sealed record FulfillmentConfigurationDto(
     int Revision,
     FulfillmentWbsMatching WbsMatching,
     int? WbsHierarchyLevel,
-    IReadOnlyList<FulfillmentMovementTypeDto> MovementTypes)
+    IReadOnlyList<FulfillmentMovementTypeDto> MovementTypes,
+    int FulfillmentClosingDay = FulfillmentClosing.DefaultDay)
 {
     [JsonIgnore]
     public IEnumerable<string> Selected =>
@@ -29,4 +39,5 @@ public sealed record FulfillmentConfigurationDto(
 public sealed record FulfillmentRuleSettings(
     IReadOnlyList<string> MovementTypes,
     FulfillmentWbsMatching WbsMatching,
-    int? WbsHierarchyLevel);
+    int? WbsHierarchyLevel,
+    int FulfillmentClosingDay = FulfillmentClosing.DefaultDay);

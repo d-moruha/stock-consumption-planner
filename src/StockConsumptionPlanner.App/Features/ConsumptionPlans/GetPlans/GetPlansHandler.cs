@@ -8,6 +8,7 @@ namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.GetPlans;
 
 public sealed class GetPlansHandler(
     IDbContextFactory<PlannerDbContext> dbContextFactory,
+    PlanEditPolicy editPolicy,
     ConsumptionPlanReadModel readModel)
 {
     public async Task<PagedResult<ConsumptionPlanDto>> ListAsync(
@@ -60,7 +61,10 @@ public sealed class GetPlansHandler(
             .ToListAsync(cancellationToken);
 
         IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment = await dbContext
-            .EvaluateFulfillmentAsync(rows.Select(r => r.Plan), cancellationToken);
+            .EvaluateFulfillmentAsync(
+                rows.Select(r => r.Plan),
+                editPolicy.Today,
+                cancellationToken);
         return new PagedResult<ConsumptionPlanDto>(
             rows.Select(r => readModel.ToDto(r.Plan, r.CurrentStockQuantity, fulfillment)).ToList(),
             totalCount,
@@ -81,7 +85,10 @@ public sealed class GetPlansHandler(
         }
 
         IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
-            await dbContext.EvaluateFulfillmentAsync([row.Plan], cancellationToken);
+            await dbContext.EvaluateFulfillmentAsync(
+                [row.Plan],
+                editPolicy.Today,
+                cancellationToken);
         return readModel.ToDto(row.Plan, row.CurrentStockQuantity, fulfillment);
     }
 

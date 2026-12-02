@@ -149,4 +149,19 @@
   <data name="MovementTypesTitle" xml:space="preserve">
     <value>Movement types</value>
   </data>
+  <data name="ClosingTitle" xml:space="preserve">
+    <value>Month closing</value>
+  </data>
+  <data name="ClosingDayLabel" xml:space="preserve">
+    <value>Month closes on day</value>
+  </data>
+  <data name="ClosingDaySuffix" xml:space="preserve">
+    <value>of the month after the plan month</value>
+  </data>
+  <data name="ClosingDayHint" xml:space="preserve">
+    <value>A plan stays In progress until this day. After it, the plan is Fulfilled when the matched quantity of its month's documents reaches the planned quantity, and Not fulfilled otherwise. Days 1–28.</value>
+  </data>
+  <data name="InvalidClosingDay" xml:space="preserve">
+    <value>Enter a day from 1 to 28.</value>
+  </data>
 </root>

@@ -44,6 +44,7 @@ public sealed class SetFulfillmentConfigurationHandler(
         settings.WbsHierarchyLevel = request.WbsMatching == FulfillmentWbsMatching.HierarchyLevel
             ? request.WbsHierarchyLevel
             : null;
+        settings.FulfillmentClosingDay = request.FulfillmentClosingDay;
         List<FulfillmentMovementType> existing = await dbContext.FulfillmentMovementTypes
             .ToListAsync(cancellationToken);
         dbContext.FulfillmentMovementTypes.RemoveRange(
@@ -85,6 +86,14 @@ public sealed class SetFulfillmentConfigurationHandler(
         {
             return FeatureConfigurationError.Validation(
                 $"WBS hierarchy matching needs a level from 1 to {WbsHierarchyRules.MaxDepth}.");
+        }
+
+        if (request.FulfillmentClosingDay is < FulfillmentClosing.MinDay
+            or > FulfillmentClosing.MaxDay)
+        {
+            return FeatureConfigurationError.Validation(
+                $"The fulfillment closing day must be from {FulfillmentClosing.MinDay} "
+                + $"to {FulfillmentClosing.MaxDay}.");
         }
 
         return null;
