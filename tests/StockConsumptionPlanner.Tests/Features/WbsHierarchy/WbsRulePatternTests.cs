@@ -1,0 +1,89 @@
+using StockConsumptionPlanner.App.Features.WbsHierarchy.Shared;
+
+namespace StockConsumptionPlanner.Tests.Features.WbsHierarchy;
+
+public sealed class WbsRulePatternTests
+{
+    [Fact]
+    public void Normalize_TrimsUppercasesAndTreatsBlankAsAny()
+    {
+        WbsRulePattern pattern = new(" pmo ", "", "  ", "d0100", null, null);
+
+        Assert.Equal(new WbsRulePattern("PMO", null, null, "D0100"), pattern.Normalize());
+        Assert.Equal(2, pattern.Normalize().Specificity);
+    }
+
+    [Fact]
+    public void Matches_ComparesOnlySetSegments()
+    {
+        WbsElementCode code = Parse("PMO-UA20-25-D0100.01.02");
+
+        Assert.True(new WbsRulePattern(TypeCode: "PMO", WorkObject: "D0100").Matches(code));
+        Assert.True(new WbsRulePattern(Factory: "UA20", Year: "25").Matches(code));
+        Assert.False(new WbsRulePattern(Factory: "UA10").Matches(code));
+        Assert.False(new WbsRulePattern(TypeCode: "PMO", Clarification: "02").Matches(code));
+    }
+
+    [Fact]
+    public void Matches_SubClarificationSkipsShortFormAndBlankMatchesBoth()
+    {
+        WbsElementCode shortForm = Parse("PRI-UA10-25-EN001.01");
+        WbsElementCode longForm = Parse("PRI-UA10-25-EN001.01.02");
+        WbsRulePattern withSub = new(WorkObject: "EN001", SubClarification: "02");
+        WbsRulePattern withoutSub = new(WorkObject: "EN001", Clarification: "01");
+
+        Assert.False(withSub.Matches(shortForm));
+        Assert.True(withSub.Matches(longForm));
+        Assert.True(withoutSub.Matches(shortForm));
+        Assert.True(withoutSub.Matches(longForm));
+        Assert.True(withSub.Matches(Parse("PRI-UA10-25-EN001.01.02.05.07")));
+    }
+
+    [Theory]
+    [InlineData(null, null, null, null, null, null, WbsRuleProblem.NoSegment)]
+    [InlineData("PM", null, null, null, null, null, WbsRuleProblem.TypeCode)]
+    [InlineData("PM1", null, null, null, null, null, WbsRuleProblem.TypeCode)]
+    [InlineData(null, "UA-1", null, null, null, null, WbsRuleProblem.Factory)]
+    [InlineData(null, null, "2A", null, null, null, WbsRuleProblem.Year)]
+    [InlineData(null, null, null, "D010", null, null, WbsRuleProblem.WorkObject)]
+    [InlineData(null, null, null, null, "1", null, WbsRuleProblem.Clarification)]
+    [InlineData(null, null, null, null, null, "AB", WbsRuleProblem.SubClarification)]
+    public void FindProblem_NamesTheInvalidSegment(
+        string? type,
+        string? factory,
+        string? year,
+        string? workObject,
+        string? clarification,
+        string? subClarification,
+        WbsRuleProblem expected)
+    {
+        WbsRulePattern pattern =
+            new(type, factory, year, workObject, clarification, subClarification);
+
+        Assert.Equal(expected, pattern.FindProblem());
+        Assert.NotNull(pattern.Validate());
+    }
+
+    [Fact]
+    public void FindProblem_ValidPattern_ReturnsNull()
+    {
+        WbsRulePattern pattern = new("PMO", "UA20", "25", "D0100", "01", "02");
+
+        Assert.Null(pattern.FindProblem());
+        Assert.Null(pattern.Validate());
+    }
+
+    [Fact]
+    public void ToString_ShowsAnySegmentAsStar()
+    {
+        Assert.Equal("PMO-*-*-D0100.*", new WbsRulePattern("PMO", WorkObject: "D0100").ToString());
+        Assert.Equal("*-UA10-*-*.01.02", new WbsRulePattern(Factory: "UA10", Clarification: "01",
+            SubClarification: "02").ToString());
+    }
+
+    private static WbsElementCode Parse(string value)
+    {
+        Assert.True(WbsElementCode.TryParse(value, out WbsElementCode? code));
+        return code;
+    }
+}
