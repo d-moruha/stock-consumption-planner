@@ -157,6 +157,7 @@ public sealed class StockReportItemEntityConfiguration : IEntityTypeConfiguratio
             i.MaterialDocumentYear
         });
         entity.HasIndex(i => new { i.LifecycleStatus, i.MaterialNumber });
+        entity.HasIndex(i => new { i.LifecycleStatus, i.WbsElement });
         entity.HasIndex(i => new { i.LifecycleStatus, i.StockCreationDate });
     }
 

@@ -1,0 +1,430 @@
+@inject PreviewRuleHandler PreviewHandler
+@inject ManageRulesHandler RulesHandler
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<div class="card wbs-rule-editor">
+    <div class="card-body">
+        <h3 class="h6 mb-1">@(Rule is null ? L["AddRuleTitle"] : L["EditRuleTitle"])</h3>
+        <p class="small text-muted mb-2">@L["RuleEditorHint"]</p>
+        @if (AncestorRules.Count > 1)
+        {
+            <label class="form-label small" for="wbsParentRule">@L["ExtendParentRule"]</label>
+            <select id="wbsParentRule"
+                    class="form-select form-select-sm mb-2"
+                    @bind="_baseIndex"
+                    @bind:after="BaseChangedAsync">
+                @for (int index = 0; index < AncestorRules.Count; index++)
+                {
+                    <option value="@index">@AncestorRules[index]</option>
+                }
+            </select>
+        }
+        <div class="wbs-segment-grid">
+            @Segment("wbsRuleType", "SegmentType", "P*", WbsRuleProblem.TypeCode,
+                WbsRulePattern.TypeCodeLength, Base?.TypeCode,
+                () => _typeCode, value => _typeCode = value)
+            @Segment("wbsRuleFactory", "SegmentFactory", "UA*", WbsRuleProblem.Factory,
+                WbsRulePattern.FactoryLength, Base?.Factory,
+                () => _factory, value => _factory = value)
+            @Segment("wbsRuleYear", "SegmentYear", "2?", WbsRuleProblem.Year,
+                WbsRulePattern.YearLength, Base?.Year,
+                () => _year, value => _year = value)
+            @Segment("wbsRuleObject", "SegmentObject", "D*", WbsRuleProblem.WorkObject,
+                WbsRulePattern.WorkObjectLength, Base?.WorkObject,
+                () => _workObject, value => _workObject = value)
+            @for (int index = 0; index < _detailCount; index++)
+            {
+                int slot = index;
+                @DetailField(slot)
+            }
+        </div>
+        @if (_detailCount < WbsElementCode.MaxDetailBlocks)
+        {
+            <button type="button"
+                    class="btn btn-sm btn-link px-0"
+                    id="wbsAddDetail"
+                    @onclick="AddDetail">
+                @L["AddDetail"]
+            </button>
+        }
+        <div class="small mt-2">
+            @L["RulePatternLabel"] <code id="wbsRulePattern">@Pattern</code>
+        </div>
+        @if (_problem is not null)
+        {
+            <div class="text-danger small mt-1" id="wbsRuleProblem">@_problem</div>
+        }
+        @if (_preview is not null)
+        {
+            <div class="wbs-rule-preview mt-2" id="wbsRulePreview">
+                <div class="fw-semibold">@L["PreviewMatches", _preview.MatchCount]</div>
+                @if (_preview.ResolvedElsewhereCount > 0)
+                {
+                    <div class="text-warning-emphasis">
+                        @L["PreviewElsewhere", _preview.ResolvedElsewhereCount]
+                    </div>
+                }
+                @if (_preview.Sample.Count > 0)
+                {
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        @foreach (string value in _preview.Sample)
+                        {
+                            <code class="wbs-chip">@value</code>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        <div class="d-flex gap-2 mt-3">
+            <button type="button"
+                    class="btn btn-sm btn-primary"
+                    disabled="@_isBusy"
+                    @onclick="SaveAsync">
+                @L["SaveRule"]
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    disabled="@_isBusy"
+                    @onclick="OnCancel">
+                @L["Cancel"]
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? _typeCode;
+    private string? _factory;
+    private string? _year;
+    private string? _workObject;
+    private readonly string?[] _details = new string?[WbsElementCode.MaxDetailBlocks];
+    private int _detailCount = 2;
+    private string? _problem;
+    private WbsRulePreviewDto? _preview;
+    private bool _isBusy;
+    private int _baseIndex;
+    private IReadOnlyList<WbsRuleProblem> _segmentProblems = [];
+
+    [Parameter, EditorRequired]
+    public int NodeId { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Revision { get; set; }
+
+    [Parameter]
+    public WbsRuleDto? Rule { get; set; }
+
+    [Parameter]
+    public WbsRulePattern? Initial { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<WbsRulePattern> AncestorRules { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<WbsRuleDto> OnSaved { get; set; }
+
+    [Parameter]
+    public EventCallback OnStale { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private WbsRulePattern? Base =>
+        AncestorRules.Count == 0 ? null : AncestorRules[_baseIndex];
+
+    private WbsRulePattern Pattern => new WbsRulePattern(
+        Chosen(Base?.TypeCode, _typeCode),
+        Chosen(Base?.Factory, _factory),
+        Chosen(Base?.Year, _year),
+        Chosen(Base?.WorkObject, _workObject),
+        Chosen(Base?.DetailAt(0), _details[0]),
+        Chosen(Base?.DetailAt(1), _details[1]),
+        WbsRulePattern.FormatFurther(FurtherChosen())).Normalize();
+
+    protected override async Task OnInitializedAsync()
+    {
+        WbsRulePattern? initial = Rule is null ? Initial : StoredPattern(Rule);
+        _baseIndex = ChooseBase(initial);
+        if (initial is not null)
+        {
+            WbsRulePattern own = Base is null ? initial : initial.Without(Base);
+            _typeCode = own.TypeCode;
+            _factory = own.Factory;
+            _year = own.Year;
+            _workObject = own.WorkObject;
+            for (int index = 0; index < _details.Length; index++)
+            {
+                _details[index] = own.DetailAt(index);
+            }
+        }
+
+        RevealDetails(initial);
+        await PreviewAsync();
+    }
+
+    private string?[] FurtherChosen()
+    {
+        string?[] blocks = new string?[WbsElementCode.MaxDetailBlocks - 2];
+        for (int index = 0; index < blocks.Length; index++)
+        {
+            blocks[index] = Chosen(Base?.DetailAt(index + 2), _details[index + 2]);
+        }
+
+        return blocks;
+    }
+
+    private void AddDetail()
+    {
+        if (_detailCount < WbsElementCode.MaxDetailBlocks)
+        {
+            _detailCount++;
+        }
+    }
+
+    private void RevealDetails(WbsRulePattern? pattern)
+    {
+        int last = 1;
+        for (int index = WbsElementCode.MaxDetailBlocks - 1; index >= 2; index--)
+        {
+            if (pattern?.DetailAt(index) is not null || Base?.DetailAt(index) is not null)
+            {
+                last = index;
+                break;
+            }
+        }
+
+        _detailCount = Math.Max(_detailCount, last + 1);
+    }
+
+    private Task BaseChangedAsync()
+    {
+        RevealDetails(null);
+        return PreviewAsync();
+    }
+
+    private RenderFragment DetailField(int slot) => Segment(
+        $"wbsRuleDetail{slot}",
+        slot switch
+        {
+            0 => "SegmentClarification",
+            1 => "SegmentSubClarification",
+            _ => "SegmentFurtherDetail"
+        },
+        "0?",
+        DetailProblem(slot),
+        WbsRulePattern.DetailLength,
+        Base?.DetailAt(slot),
+        () => _details[slot],
+        value => _details[slot] = value,
+        slot < 2 ? null : L["SegmentFurtherDetail", slot + 1].Value,
+        () => !WbsRulePattern.FitsDetail(Pattern.DetailAt(slot)));
+
+    private static WbsRuleProblem DetailProblem(int index)
+    {
+        return index switch
+        {
+            0 => WbsRuleProblem.Clarification,
+            1 => WbsRuleProblem.SubClarification,
+            _ => WbsRuleProblem.FurtherDetail
+        };
+    }
+
+    private async Task PreviewAsync()
+    {
+        WbsRulePattern pattern = Pattern;
+        _segmentProblems = pattern.SegmentProblems();
+        if (pattern.FindProblem() is WbsRuleProblem problem)
+        {
+            _problem = WbsHierarchyDisplay.LocalizeRuleProblem(L, problem);
+            _preview = null;
+            return;
+        }
+
+        if (Base is not null && !pattern.IsStricterThan(Base))
+        {
+            _problem = null;
+            _preview = null;
+            return;
+        }
+
+        _problem = null;
+        WbsHierarchyResult<WbsRulePreviewDto> result =
+            await PreviewHandler.PreviewAsync(pattern, NodeId);
+        if (!result.IsSuccess)
+        {
+            _preview = null;
+            if (result.Error!.Code != WbsHierarchyErrorCode.RuleNotExtended)
+            {
+                _problem = WbsHierarchyDisplay.LocalizeError(L, result.Error);
+            }
+
+            return;
+        }
+
+        _preview = result.Value;
+    }
+
+    private async Task SaveAsync()
+    {
+        WbsRulePattern pattern = Pattern;
+        _segmentProblems = pattern.SegmentProblems();
+        if (pattern.FindProblem() is WbsRuleProblem problem)
+        {
+            _problem = WbsHierarchyDisplay.LocalizeRuleProblem(L, problem);
+            return;
+        }
+
+        if (Base is not null && !pattern.IsStricterThan(Base))
+        {
+            _problem = pattern.ConflictsWith(Base)
+                ? L["Error_OverridesInheritedRule"]
+                : L["Error_RuleNotExtended"];
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            WbsRuleRequest request = new(
+                NodeId,
+                pattern.TypeCode,
+                pattern.Factory,
+                pattern.Year,
+                pattern.WorkObject,
+                pattern.Clarification,
+                pattern.SubClarification,
+                Revision,
+                pattern.FurtherDetails);
+            WbsHierarchyResult<WbsRuleDto> result = Rule is null
+                ? await RulesHandler.CreateAsync(request)
+                : await RulesHandler.UpdateAsync(Rule.Id, request);
+            if (result.IsSuccess)
+            {
+                await OnSaved.InvokeAsync(result.Value!);
+            }
+            else if (result.Error!.Code == WbsHierarchyErrorCode.StaleVersion)
+            {
+                await OnStale.InvokeAsync();
+            }
+            else
+            {
+                _problem = WbsHierarchyDisplay.LocalizeError(L, result.Error);
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private int ChooseBase(WbsRulePattern? initial)
+    {
+        if (AncestorRules.Count <= 1 || initial is null)
+        {
+            return 0;
+        }
+
+        int found = -1;
+        for (int index = 0; index < AncestorRules.Count; index++)
+        {
+            if (initial.Refines(AncestorRules[index]))
+            {
+                found = index;
+                break;
+            }
+        }
+
+        return found < 0 ? 0 : found;
+    }
+
+    private static WbsRulePattern StoredPattern(WbsRuleDto rule)
+    {
+        return new WbsRulePattern(
+            rule.TypeCode,
+            rule.Factory,
+            rule.Year,
+            rule.WorkObject,
+            rule.Clarification,
+            rule.SubClarification,
+            rule.FurtherDetails);
+    }
+
+    private RenderFragment Segment(
+        string id,
+        string label,
+        string placeholder,
+        WbsRuleProblem problem,
+        int length,
+        string? inherited,
+        Func<string?> read,
+        Action<string?> write,
+        string? labelText = null,
+        Func<bool>? isInvalid = null) => __builder =>
+    {
+        bool invalid = isInvalid?.Invoke() ?? _segmentProblems.Contains(problem);
+        <div>
+            <label class="form-label small mb-0" for="@id">@(labelText ?? L[label])</label>
+            @if (IsExact(inherited))
+            {
+                <input id="@id"
+                       class="form-control form-control-sm wbs-segment-input wbs-segment-inherited"
+                       readonly
+                       title="@L["InheritedSegment"]"
+                       value="@inherited" />
+            }
+            else
+            {
+                <input id="@id"
+                       class="@SegmentClass(invalid)"
+                       maxlength="@(length * 2 + 1)"
+                       placeholder="@placeholder"
+                       title="@L[$"RuleProblem_{problem}"]"
+                       aria-invalid="@(invalid ? "true" : "false")"
+                       value="@(read() ?? inherited)"
+                       @oninput="args => InputSegment(write, args)"
+                       @onchange="args => ChangeSegmentAsync(write, args)" />
+                @if (invalid)
+                {
+                    <div class="invalid-feedback">
+                        @WbsHierarchyDisplay.LocalizeRuleProblem(L, problem)
+                    </div>
+                }
+            }
+        </div>
+    };
+
+    private static string SegmentClass(bool isInvalid)
+    {
+        return isInvalid
+            ? "form-control form-control-sm wbs-segment-input is-invalid"
+            : "form-control form-control-sm wbs-segment-input";
+    }
+
+    private void InputSegment(Action<string?> write, ChangeEventArgs args)
+    {
+        write(args.Value?.ToString());
+        _segmentProblems = Pattern.SegmentProblems();
+    }
+
+    private Task ChangeSegmentAsync(Action<string?> write, ChangeEventArgs args)
+    {
+        write(args.Value?.ToString());
+        return PreviewAsync();
+    }
+
+    private static string? Chosen(string? inherited, string? own)
+    {
+        if (IsExact(inherited))
+        {
+            return inherited;
+        }
+
+        return string.IsNullOrWhiteSpace(own) ? inherited : own;
+    }
+
+    private static bool IsExact(string? inherited)
+    {
+        return inherited is not null && inherited.IndexOfAny(['?', '*']) < 0;
+    }
+
+}

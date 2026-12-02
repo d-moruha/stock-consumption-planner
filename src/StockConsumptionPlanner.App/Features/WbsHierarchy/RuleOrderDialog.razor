@@ -1,0 +1,74 @@
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<WbsModal TitleId="wbsRuleOrderDialogTitle"
+          Title="@L["RuleOrderTitle"]"
+          SizeClass="modal-lg"
+          IsBusy="IsBusy"
+          OnClose="OnClose">
+    <ChildContent>
+        <p class="small text-muted">@L["RuleOrderHint"]</p>
+        <ol class="list-group list-group-numbered wbs-rule-order">
+            @for (int index = 0; index < _rules.Count; index++)
+            {
+                int position = index;
+                WbsRuleDto rule = _rules[position];
+                <li class="list-group-item d-flex align-items-center gap-2" @key="rule.Id">
+                    <code class="flex-shrink-0">@rule.Pattern</code>
+                    <span class="text-truncate flex-grow-1"
+                          title="@WbsHierarchyDisplay.FormatPath(rule.NodePath)">
+                        @WbsHierarchyDisplay.FormatPath(rule.NodePath)
+                    </span>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            aria-label="@L["MoveUp"]"
+                            disabled="@(position == 0)"
+                            @onclick="() => Swap(position, position - 1)">↑</button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            aria-label="@L["MoveDown"]"
+                            disabled="@(position == _rules.Count - 1)"
+                            @onclick="() => Swap(position, position + 1)">↓</button>
+                </li>
+            }
+        </ol>
+    </ChildContent>
+    <Footer>
+        <button type="button"
+                class="btn btn-outline-secondary"
+                @onclick="OnClose">@L["Cancel"]</button>
+        <button type="button" class="btn btn-primary" disabled="@IsBusy" @onclick="SaveAsync">
+            @L["Save"]
+        </button>
+    </Footer>
+</WbsModal>
+
+@code {
+    private List<WbsRuleDto> _rules = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<WbsRuleDto> Rules { get; set; } = [];
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<int>> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _rules = Rules.ToList();
+    }
+
+    private void Swap(int from, int to)
+    {
+        (_rules[from], _rules[to]) = (_rules[to], _rules[from]);
+    }
+
+    private Task SaveAsync()
+    {
+        return OnSave.InvokeAsync(_rules.Select(rule => rule.Id).ToList());
+    }
+}

@@ -1,0 +1,97 @@
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<WbsModal TitleId="wbsMoveDialogTitle"
+          Title="@L["MoveDialogTitle", Node.Name]"
+          IsBusy="IsBusy"
+          OnClose="OnClose">
+    <ChildContent>
+        <p class="small text-muted">@L["MoveDialogHint", WbsHierarchyRules.MaxDepth]</p>
+        <div class="wbs-move-targets list-group">
+            @if (Node.ParentId is not null && _tree.CanMoveTo(Node.Id, null))
+            {
+                <label class="list-group-item d-flex gap-2 align-items-center">
+                    <input class="form-check-input mt-0"
+                           type="radio"
+                           name="wbsMoveTarget"
+                           checked="@(_selected == RootTarget)"
+                           @onchange="() => _selected = RootTarget" />
+                    <span class="fw-semibold">@L["MakeRoot"]</span>
+                </label>
+            }
+            @foreach (WbsNodeDto target in Targets)
+            {
+                <label class="@TargetClass(target)">
+                    <input class="form-check-input mt-0"
+                           type="radio"
+                           name="wbsMoveTarget"
+                           value="@target.Id"
+                           checked="@(_selected == target.Id)"
+                           @onchange="() => _selected = target.Id" />
+                    <span>@target.Name</span>
+                    <span class="badge wbs-level-badge">L@(target.Level)</span>
+                </label>
+            }
+        </div>
+        @if (!_hasTargets)
+        {
+            <p class="text-muted mb-0">@L["MoveNoTargets"]</p>
+        }
+    </ChildContent>
+    <Footer>
+        <button type="button"
+                class="btn btn-outline-secondary"
+                @onclick="OnClose">@L["Cancel"]</button>
+        <button type="button"
+                class="btn btn-primary"
+                disabled="@(IsBusy || _selected is null)"
+                @onclick="MoveAsync">
+            @L["Move"]
+        </button>
+    </Footer>
+</WbsModal>
+
+@code {
+    private const int RootTarget = 0;
+
+    private WbsTree _tree = new([]);
+    private int? _selected;
+    private bool _hasTargets;
+
+    [Parameter, EditorRequired]
+    public WbsNodeDto Node { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public WbsHierarchyDto Hierarchy { get; set; } = null!;
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<int?> OnMove { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private IEnumerable<WbsNodeDto> Targets => Hierarchy.Nodes.Where(target =>
+        target.Id != Node.ParentId && _tree.CanMoveTo(Node.Id, target.Id));
+
+    protected override void OnParametersSet()
+    {
+        _tree = WbsHierarchyDisplay.ToTree(Hierarchy);
+        _hasTargets = Targets.Any()
+            || (Node.ParentId is not null && _tree.CanMoveTo(Node.Id, null));
+    }
+
+    private static string TargetClass(WbsNodeDto target)
+    {
+        return $"list-group-item d-flex gap-2 align-items-center wbs-indent-{target.Level}";
+    }
+
+    private async Task MoveAsync()
+    {
+        if (_selected is int selected)
+        {
+            await OnMove.InvokeAsync(selected == RootTarget ? null : selected);
+        }
+    }
+}

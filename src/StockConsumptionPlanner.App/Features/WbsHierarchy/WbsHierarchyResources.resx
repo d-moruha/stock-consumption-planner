@@ -1,0 +1,416 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>WBS hierarchy</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Build a tree of up to {0} levels and map WBS elements from the current stock report onto it, by exact value or by segment rules.</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading…</value>
+  </data>
+  <data name="TreeTitle" xml:space="preserve">
+    <value>Tree</value>
+  </data>
+  <data name="ExpandAll" xml:space="preserve">
+    <value>Expand all</value>
+  </data>
+  <data name="CollapseAll" xml:space="preserve">
+    <value>Collapse all</value>
+  </data>
+  <data name="Expand" xml:space="preserve">
+    <value>Expand</value>
+  </data>
+  <data name="Collapse" xml:space="preserve">
+    <value>Collapse</value>
+  </data>
+  <data name="AddRoot" xml:space="preserve">
+    <value>Add root</value>
+  </data>
+  <data name="AddChild" xml:space="preserve">
+    <value>Add child</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="MoveEllipsis" xml:space="preserve">
+    <value>Move…</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Move up</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Move down</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="EmptyTree" xml:space="preserve">
+    <value>The hierarchy is empty. Start with a root node.</value>
+  </data>
+  <data name="SelectNodeHint" xml:space="preserve">
+    <value>Select a node in the tree to see its rules and WBS elements.</value>
+  </data>
+  <data name="AddRootTitle" xml:space="preserve">
+    <value>New root node</value>
+  </data>
+  <data name="AddChildTitle" xml:space="preserve">
+    <value>New child node under “{0}”</value>
+  </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Rename node</value>
+  </data>
+  <data name="NodeName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="MaxDepthTooltip" xml:space="preserve">
+    <value>The hierarchy can have at most {0} levels.</value>
+  </data>
+  <data name="DeleteBlockedTooltip" xml:space="preserve">
+    <value>Only a node without child nodes, WBS mappings, and rules can be deleted.</value>
+  </data>
+  <data name="StaleReloaded" xml:space="preserve">
+    <value>The hierarchy was changed by someone else. It has been reloaded.</value>
+  </data>
+  <data name="NodeCreated" xml:space="preserve">
+    <value>Node “{0}” created.</value>
+  </data>
+  <data name="NodeRenamed" xml:space="preserve">
+    <value>Node renamed to “{0}”.</value>
+  </data>
+  <data name="NodeMoved" xml:space="preserve">
+    <value>Node “{0}” moved.</value>
+  </data>
+  <data name="NodeDeleted" xml:space="preserve">
+    <value>Node “{0}” deleted.</value>
+  </data>
+  <data name="LevelTooltip" xml:space="preserve">
+    <value>Level {0}</value>
+  </data>
+  <data name="MappedCountTooltip" xml:space="preserve">
+    <value>Exact WBS mappings</value>
+  </data>
+  <data name="RuleCountTooltip" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="RuleBadge" xml:space="preserve">
+    <value>{0} rules</value>
+  </data>
+  <data name="MoveDialogTitle" xml:space="preserve">
+    <value>Move “{0}”</value>
+  </data>
+  <data name="MoveDialogHint" xml:space="preserve">
+    <value>Only places that keep the hierarchy within {0} levels are listed.</value>
+  </data>
+  <data name="MakeRoot" xml:space="preserve">
+    <value>Make it a root node</value>
+  </data>
+  <data name="MoveNoTargets" xml:space="preserve">
+    <value>There is no other place for this node.</value>
+  </data>
+  <data name="DeleteDialogTitle" xml:space="preserve">
+    <value>Delete the node?</value>
+  </data>
+  <data name="DeleteDialogMessage" xml:space="preserve">
+    <value>Node “{0}” will be permanently deleted.</value>
+  </data>
+  <data name="DeleteNodeConfirm" xml:space="preserve">
+    <value>Delete node</value>
+  </data>
+  <data name="RuleOrderTitle" xml:space="preserve">
+    <value>Rule order</value>
+  </data>
+  <data name="RuleOrderHint" xml:space="preserve">
+    <value>Exact mappings come first. Then the first matching rule from the top wins.</value>
+  </data>
+  <data name="AddRuleTitle" xml:space="preserve">
+    <value>New rule</value>
+  </data>
+  <data name="EditRuleTitle" xml:space="preserve">
+    <value>Edit rule</value>
+  </data>
+  <data name="RuleEditorHint" xml:space="preserve">
+    <value>In a segment, ? stands for one character and * for any number of characters: type P* matches PMO, and object D01?? matches D0100. A segment must fit its length — type 3, factory 4, year 2, object 5, each detail 2 — where ? counts as one character and * as any number. The id is at most 24 characters, so this mask has one required detail block and one optional block. A child rule keeps the segments its parent set and can fill or narrow the ones the parent left open. A new rule goes above every rule with fewer filled segments.</value>
+  </data>
+  <data name="SegmentType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="SegmentFactory" xml:space="preserve">
+    <value>Factory</value>
+  </data>
+  <data name="SegmentYear" xml:space="preserve">
+    <value>Year</value>
+  </data>
+  <data name="SegmentObject" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="SegmentClarification" xml:space="preserve">
+    <value>Detail</value>
+  </data>
+  <data name="SegmentSubClarification" xml:space="preserve">
+    <value>Sub-detail</value>
+  </data>
+  <data name="SegmentFurtherDetail" xml:space="preserve">
+    <value>Detail {0}</value>
+  </data>
+  <data name="AddDetail" xml:space="preserve">
+    <value>Add detail</value>
+  </data>
+  <data name="RulePatternLabel" xml:space="preserve">
+    <value>Pattern:</value>
+  </data>
+  <data name="PreviewMatches" xml:space="preserve">
+    <value>Matches {0} WBS elements in the current stock.</value>
+  </data>
+  <data name="PreviewElsewhere" xml:space="preserve">
+    <value>{0} of them are assigned to another node now.</value>
+  </data>
+  <data name="SaveRule" xml:space="preserve">
+    <value>Save rule</value>
+  </data>
+  <data name="LevelOf" xml:space="preserve">
+    <value>Level {0} of {1}</value>
+  </data>
+  <data name="TabRules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="TabAssigned" xml:space="preserve">
+    <value>Assigned WBS</value>
+  </data>
+  <data name="TabUnassigned" xml:space="preserve">
+    <value>Unassigned WBS</value>
+  </data>
+  <data name="RulesHint" xml:space="preserve">
+    <value>Rules assign every matching WBS element, including ones in future imports.</value>
+  </data>
+  <data name="AddRule" xml:space="preserve">
+    <value>Add rule</value>
+  </data>
+  <data name="RuleOrder" xml:space="preserve">
+    <value>Rule order</value>
+  </data>
+  <data name="NoRules" xml:space="preserve">
+    <value>This node has no rules yet.</value>
+  </data>
+  <data name="ColumnPosition" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="ColumnPattern" xml:space="preserve">
+    <value>Pattern</value>
+  </data>
+  <data name="ColumnMatches" xml:space="preserve">
+    <value>Assigns</value>
+  </data>
+  <data name="ColumnActions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="IncludeDescendants" xml:space="preserve">
+    <value>Include child nodes</value>
+  </data>
+  <data name="UnassignSelected" xml:space="preserve">
+    <value>Remove exact mapping ({0})</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>WBS element or node name</value>
+  </data>
+  <data name="ApplyFilters" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="AssignSelected" xml:space="preserve">
+    <value>Assign selected to this node ({0})</value>
+  </data>
+  <data name="CreateRuleFromFilters" xml:space="preserve">
+    <value>Create rule from filters</value>
+  </data>
+  <data name="RuleSaved" xml:space="preserve">
+    <value>Rule {0} saved.</value>
+  </data>
+  <data name="RuleDeleted" xml:space="preserve">
+    <value>Rule {0} deleted.</value>
+  </data>
+  <data name="RuleOrderSaved" xml:space="preserve">
+    <value>Rule order saved.</value>
+  </data>
+  <data name="AssignedToNode" xml:space="preserve">
+    <value>{0} WBS elements assigned to “{1}”.</value>
+  </data>
+  <data name="Unassigned" xml:space="preserve">
+    <value>Exact mapping removed from {0} WBS elements.</value>
+  </data>
+  <data name="NoYear" xml:space="preserve">
+    <value>no year</value>
+  </data>
+  <data name="NoAssigned" xml:space="preserve">
+    <value>No WBS elements are assigned to this node.</value>
+  </data>
+  <data name="NoUnassigned" xml:space="preserve">
+    <value>Every WBS element matching the filters is assigned.</value>
+  </data>
+  <data name="SelectAllOnPage" xml:space="preserve">
+    <value>Select all on this page</value>
+  </data>
+  <data name="ColumnWbs" xml:space="preserve">
+    <value>WBS element</value>
+  </data>
+  <data name="ColumnDetail" xml:space="preserve">
+    <value>Detail</value>
+  </data>
+  <data name="ColumnSource" xml:space="preserve">
+    <value>Assigned by</value>
+  </data>
+  <data name="ColumnPath" xml:space="preserve">
+    <value>Node</value>
+  </data>
+  <data name="ColumnRows" xml:space="preserve">
+    <value>Rows</value>
+  </data>
+  <data name="ColumnValue" xml:space="preserve">
+    <value>Stock value</value>
+  </data>
+  <data name="NotInTemplate" xml:space="preserve">
+    <value>not in template</value>
+  </data>
+  <data name="NotInStock" xml:space="preserve">
+    <value>not in stock</value>
+  </data>
+  <data name="ElementsFooter" xml:space="preserve">
+    <value>{0} WBS elements</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="SourceExact" xml:space="preserve">
+    <value>Exact</value>
+  </data>
+  <data name="SourceRule" xml:space="preserve">
+    <value>Rule #{0}</value>
+  </data>
+  <data name="SourceRuleShort" xml:space="preserve">
+    <value>Rule</value>
+  </data>
+  <data name="SourceNone" xml:space="preserve">
+    <value>Not assigned</value>
+  </data>
+  <data name="Error_Validation" xml:space="preserve">
+    <value>Check the entered values.</value>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>The node or rule no longer exists. Reload the page.</value>
+  </data>
+  <data name="Error_DuplicateName" xml:space="preserve">
+    <value>A node with this name already exists at this place.</value>
+  </data>
+  <data name="Error_DuplicateRule" xml:space="preserve">
+    <value>The same rule already exists.</value>
+  </data>
+  <data name="Error_StaleVersion" xml:space="preserve">
+    <value>The hierarchy was changed by someone else. It has been reloaded.</value>
+  </data>
+  <data name="Error_MaxDepthExceeded" xml:space="preserve">
+    <value>The hierarchy can have at most 5 levels.</value>
+  </data>
+  <data name="Error_MoveIntoOwnSubtree" xml:space="preserve">
+    <value>A node cannot be moved under itself or its descendants.</value>
+  </data>
+  <data name="Error_NodeNotEmpty" xml:space="preserve">
+    <value>Only a node without child nodes, WBS mappings, and rules can be deleted.</value>
+  </data>
+  <data name="Error_OverridesInheritedRule" xml:space="preserve">
+    <value>A child rule cannot change a segment the parent rule already sets.</value>
+  </data>
+  <data name="Error_RuleNotExtended" xml:space="preserve">
+    <value>Add a segment the parent rule left empty.</value>
+  </data>
+  <data name="Error_AmbiguousInheritedRule" xml:space="preserve">
+    <value>The parent node has more than one rule. Set a segment that chooses which one to extend.</value>
+  </data>
+  <data name="ExtendParentRule" xml:space="preserve">
+    <value>Parent rule to extend</value>
+  </data>
+  <data name="InheritedSegment" xml:space="preserve">
+    <value>Set by the parent rule</value>
+  </data>
+  <data name="RuleProblem_NoSegment" xml:space="preserve">
+    <value>Fill in at least one segment.</value>
+  </data>
+  <data name="RuleProblem_TypeCode" xml:space="preserve">
+    <value>Type is 3 characters: letters A–Z, ? or *.</value>
+  </data>
+  <data name="RuleProblem_Factory" xml:space="preserve">
+    <value>Factory is 4 characters: letters A–Z, digits, ? or *.</value>
+  </data>
+  <data name="RuleProblem_Year" xml:space="preserve">
+    <value>Year is 2 characters: digits, ? or *.</value>
+  </data>
+  <data name="RuleProblem_WorkObject" xml:space="preserve">
+    <value>Object is 5 characters: letters A–Z, digits, ? or *.</value>
+  </data>
+  <data name="RuleProblem_Clarification" xml:space="preserve">
+    <value>Detail is 2 characters: digits, ? or *.</value>
+  </data>
+  <data name="RuleProblem_SubClarification" xml:space="preserve">
+    <value>Sub-detail is 2 characters: digits, ? or *.</value>
+  </data>
+  <data name="RuleProblem_FurtherDetail" xml:space="preserve">
+    <value>Detail is 2 characters: digits, ? or *.</value>
+  </data>
+</root>

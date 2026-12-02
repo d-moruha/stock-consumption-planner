@@ -7,7 +7,7 @@ public sealed class WbsElementGeneratorTests
 {
     public const string TemplatePattern =
         "^(?<type>[A-Z]{3})-(?<factory>[A-Z0-9]{4})-(?<year>[0-9]{2})-"
-        + @"(?<object>[A-Z0-9]{5})(?<block>\.[0-9]{2}){1,10}$";
+        + @"(?<object>[A-Z0-9]{5})(?<block>\.[0-9]{2}){1,2}$";
 
     [Fact]
     public void Next_FixedSeed_FollowsTemplate()
@@ -15,6 +15,7 @@ public sealed class WbsElementGeneratorTests
         foreach (Match match in Generate(seed: 42, count: 1000))
         {
             Assert.True(match.Success);
+            Assert.True(match.Value.Length <= WbsElementGenerator.MaxLength);
 
             string type = match.Groups["type"].Value;
             string factory = match.Groups["factory"].Value;

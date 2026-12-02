@@ -1,0 +1,69 @@
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<div class="modal d-block"
+     tabindex="-1"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="@TitleId"
+     @onclick="CloseAsync"
+     @onkeydown="OnKeyDownAsync">
+    <div class="modal-dialog modal-dialog-centered @SizeClass">
+        <div class="modal-content" @onclick:stopPropagation="true">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="@TitleId">@Title</h2>
+                <button type="button"
+                        class="btn-close"
+                        aria-label="@L["Close"]"
+                        @onclick="CloseAsync"></button>
+            </div>
+            <div class="modal-body">
+                @ChildContent
+            </div>
+            <div class="modal-footer">
+                @Footer
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal-backdrop show"></div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string TitleId { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? SizeClass { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment? Footer { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private async Task OnKeyDownAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            await CloseAsync();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        await OnClose.InvokeAsync();
+    }
+}

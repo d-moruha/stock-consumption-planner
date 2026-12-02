@@ -1,0 +1,438 @@
+@page "/wbs-hierarchy"
+@rendermode InteractiveServer
+@inject GetHierarchyHandler HierarchyHandler
+@inject ManageNodesHandler NodesHandler
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<PageTitle>@L["Title"]</PageTitle>
+
+<div class="wbs-page">
+    <div class="page-toolbar">
+        <div class="page-toolbar-heading">
+            <h1 class="h3 mb-1">@L["Title"]</h1>
+            <p class="text-muted mb-0">@L["Intro", WbsHierarchyRules.MaxDepth]</p>
+        </div>
+    </div>
+
+    @if (_status is not null)
+    {
+        <div class="@StatusClass" role="alert">
+            <span>@_status.Message</span>
+            <button type="button"
+                    class="btn-close"
+                    aria-label="@L["Close"]"
+                    @onclick="() => _status = null"></button>
+        </div>
+    }
+
+    @if (_hierarchy is null)
+    {
+        <p class="text-muted">@L["Loading"]</p>
+    }
+    else
+    {
+        <div class="wbs-layout">
+            <section class="card border-0 shadow-sm wbs-tree-pane" aria-labelledby="wbsTreeTitle">
+                <div class="card-header bg-white">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h6 mb-0" id="wbsTreeTitle">@L["TreeTitle"]</h2>
+                        <div class="btn-group btn-group-sm">
+                            <button type="button"
+                                    class="btn btn-link btn-sm"
+                                    @onclick="ExpandAll">@L["ExpandAll"]</button>
+                            <button type="button"
+                                    class="btn btn-link btn-sm"
+                                    @onclick="CollapseAll">@L["CollapseAll"]</button>
+                        </div>
+                    </div>
+                    <div class="wbs-tree-toolbar">
+                        <button type="button" id="wbsAddRoot" class="btn btn-sm btn-primary"
+                                disabled="@_isBusy" @onclick="OpenAddRoot">
+                            @L["AddRoot"]
+                        </button>
+                        <button type="button"
+                                id="wbsAddChild"
+                                class="btn btn-sm btn-outline-primary"
+                                disabled="@(_isBusy || !CanAddChild)"
+                                title="@AddChildTooltip"
+                                @onclick="OpenAddChild">
+                            @L["AddChild"]
+                        </button>
+                        <button type="button"
+                                id="wbsRename"
+                                class="btn btn-sm btn-outline-secondary"
+                                disabled="@(_isBusy || Selected is null)"
+                                @onclick="OpenRename">
+                            @L["Rename"]
+                        </button>
+                        <button type="button"
+                                id="wbsMove"
+                                class="btn btn-sm btn-outline-secondary"
+                                disabled="@(_isBusy || Selected is null)"
+                                @onclick="() => _dialog = DialogKind.Move">
+                            @L["MoveEllipsis"]
+                        </button>
+                        <button type="button"
+                                id="wbsMoveUp"
+                                class="btn btn-sm btn-outline-secondary"
+                                aria-label="@L["MoveUp"]"
+                                title="@L["MoveUp"]"
+                                disabled="@(_isBusy || !CanShift(-1))"
+                                @onclick="() => ShiftAsync(-1)">↑</button>
+                        <button type="button"
+                                id="wbsMoveDown"
+                                class="btn btn-sm btn-outline-secondary"
+                                aria-label="@L["MoveDown"]"
+                                title="@L["MoveDown"]"
+                                disabled="@(_isBusy || !CanShift(1))"
+                                @onclick="() => ShiftAsync(1)">↓</button>
+                        <button type="button" id="wbsDelete" class="btn btn-sm btn-outline-danger"
+                                disabled="@(_isBusy || Selected is null || !CanDelete(Selected))"
+                                title="@DeleteTooltip"
+                                @onclick="() => _dialog = DialogKind.Delete">
+                            @L["Delete"]
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body wbs-tree-body">
+                    @if (_hierarchy.Nodes.Count == 0)
+                    {
+                        <p class="text-muted mb-0" id="wbsEmptyTree">@L["EmptyTree"]</p>
+                    }
+                    else
+                    {
+                        <WbsNodeTree Nodes="_hierarchy.Nodes"
+                                     SelectedId="_selectedId"
+                                     Expanded="_expanded"
+                                     OnSelect="Select"
+                                     OnToggle="Toggle" />
+                    }
+                </div>
+            </section>
+            <section class="card border-0 shadow-sm wbs-detail-pane">
+                @if (Selected is null)
+                {
+                    <div class="card-body text-muted" id="wbsSelectHint">@L["SelectNodeHint"]</div>
+                }
+                else
+                {
+                    <div class="card-body wbs-detail-card-body">
+                        <WbsNodeDetails Node="Selected"
+                                        Revision="_hierarchy.Revision"
+                                        OnChanged="ReloadAsync"
+                                        OnStatus="status => _status = status"
+                                        OnStale="OnStaleAsync" />
+                    </div>
+                }
+            </section>
+        </div>
+    }
+</div>
+
+@if (_hierarchy is not null)
+{
+    @switch (_dialog)
+    {
+        case DialogKind.AddRoot:
+            <NodeNameDialog Title="@L["AddRootTitle"]" Error="@_dialogError" IsBusy="_isBusy"
+                            OnSave="CreateAsync" OnClose="CloseDialog" />
+            break;
+        case DialogKind.AddChild when Selected is not null:
+            <NodeNameDialog Title="@L["AddChildTitle", Selected.Name]"
+                            Error="@_dialogError"
+                            IsBusy="_isBusy"
+                            OnSave="CreateAsync" OnClose="CloseDialog" />
+            break;
+        case DialogKind.Rename when Selected is not null:
+            <NodeNameDialog Title="@L["RenameTitle"]"
+                            InitialName="@Selected.Name"
+                            Error="@_dialogError"
+                            IsBusy="_isBusy" OnSave="RenameAsync" OnClose="CloseDialog" />
+            break;
+        case DialogKind.Move when Selected is not null:
+            <MoveNodeDialog Node="Selected" Hierarchy="_hierarchy" IsBusy="_isBusy"
+                            OnMove="MoveAsync" OnClose="CloseDialog" />
+            break;
+        case DialogKind.Delete when Selected is not null:
+            <DeleteNodeDialog Node="Selected"
+                              IsBusy="_isBusy"
+                              OnConfirm="DeleteAsync"
+                              OnClose="CloseDialog"
+                              />
+            break;
+    }
+}
+
+@code {
+    private WbsHierarchyDto? _hierarchy;
+    private int? _selectedId;
+    private readonly HashSet<int> _expanded = [];
+    private bool _initialExpandDone;
+    private DialogKind _dialog = DialogKind.None;
+    private string? _dialogError;
+    private WbsStatus? _status;
+    private bool _isBusy;
+
+    private enum DialogKind
+    {
+        None,
+        AddRoot,
+        AddChild,
+        Rename,
+        Move,
+        Delete
+    }
+
+    private WbsNodeDto? Selected =>
+        _hierarchy?.Nodes.SingleOrDefault(node => node.Id == _selectedId);
+
+    private bool CanAddChild => Selected is not null && Selected.Level < WbsHierarchyRules.MaxDepth;
+
+    private string StatusClass =>
+        "alert d-flex justify-content-between align-items-center py-2 "
+        + (_status?.IsError == true ? "alert-danger" : "alert-success");
+
+    private string? AddChildTooltip => Selected?.Level >= WbsHierarchyRules.MaxDepth
+        ? L["MaxDepthTooltip", WbsHierarchyRules.MaxDepth].Value
+        : null;
+
+    private string? DeleteTooltip => Selected is not null && !CanDelete(Selected)
+        ? L["DeleteBlockedTooltip"].Value
+        : null;
+
+    protected override Task OnInitializedAsync() => ReloadAsync();
+
+    private async Task ReloadAsync()
+    {
+        _hierarchy = await HierarchyHandler.GetAsync();
+        if (!_initialExpandDone)
+        {
+            _initialExpandDone = true;
+            ExpandAll();
+        }
+
+        if (_selectedId is int id && _hierarchy.Nodes.All(node => node.Id != id))
+        {
+            _selectedId = null;
+        }
+    }
+
+    private async Task OnStaleAsync()
+    {
+        await ReloadAsync();
+        _status = new WbsStatus(L["StaleReloaded"], true);
+    }
+
+    private static bool CanDelete(WbsNodeDto node)
+    {
+        return node.ChildCount == 0 && node.MappedCount == 0 && node.RuleCount == 0;
+    }
+
+    private void Select(int id) => _selectedId = id;
+
+    private void Toggle(int id)
+    {
+        if (!_expanded.Remove(id))
+        {
+            _expanded.Add(id);
+        }
+    }
+
+    private void ExpandAll()
+    {
+        foreach (WbsNodeDto node in _hierarchy?.Nodes ?? [])
+        {
+            _expanded.Add(node.Id);
+        }
+    }
+
+    private void CollapseAll() => _expanded.Clear();
+
+    private void OpenAddRoot() => OpenDialog(DialogKind.AddRoot);
+
+    private void OpenAddChild() => OpenDialog(DialogKind.AddChild);
+
+    private void OpenRename() => OpenDialog(DialogKind.Rename);
+
+    private void OpenDialog(DialogKind dialog)
+    {
+        _dialogError = null;
+        _dialog = dialog;
+    }
+
+    private void CloseDialog()
+    {
+        _dialog = DialogKind.None;
+        _dialogError = null;
+    }
+
+    private async Task CreateAsync(string name)
+    {
+        int? parentId = _dialog == DialogKind.AddChild ? _selectedId : null;
+        await RunAsync(async () =>
+        {
+            WbsHierarchyResult<WbsNodeDto> result = await NodesHandler.CreateAsync(
+                new CreateWbsNodeRequest(parentId, name, _hierarchy!.Revision));
+            if (await HandleDialogErrorAsync(result.Error))
+            {
+                return;
+            }
+
+            if (parentId is int parent)
+            {
+                _expanded.Add(parent);
+            }
+
+            _expanded.Add(result.Value!.Id);
+            _selectedId = result.Value.Id;
+            await FinishAsync(L["NodeCreated", result.Value.Name]);
+        });
+    }
+
+    private async Task RenameAsync(string name)
+    {
+        WbsNodeDto node = Selected!;
+        await RunAsync(async () =>
+        {
+            WbsHierarchyResult<WbsNodeDto> result = await NodesHandler.RenameAsync(
+                node.Id,
+                new RenameWbsNodeRequest(name, node.Version));
+            if (!await HandleDialogErrorAsync(result.Error))
+            {
+                await FinishAsync(L["NodeRenamed", result.Value!.Name]);
+            }
+        });
+    }
+
+    private async Task MoveAsync(int? newParentId)
+    {
+        WbsNodeDto node = Selected!;
+        await RunAsync(async () =>
+        {
+            WbsHierarchyResult<WbsHierarchyDto> result = await NodesHandler.MoveAsync(
+                node.Id,
+                new MoveWbsNodeRequest(newParentId, _hierarchy!.Revision));
+            if (await HandleErrorAsync(result.Error))
+            {
+                return;
+            }
+
+            if (newParentId is int parent)
+            {
+                _expanded.Add(parent);
+            }
+
+            await FinishAsync(L["NodeMoved", node.Name]);
+        });
+    }
+
+    private async Task DeleteAsync()
+    {
+        WbsNodeDto node = Selected!;
+        await RunAsync(async () =>
+        {
+            WbsHierarchyResult<bool> result =
+                await NodesHandler.DeleteAsync(node.Id, _hierarchy!.Revision);
+            if (await HandleErrorAsync(result.Error))
+            {
+                return;
+            }
+
+            _selectedId = node.ParentId;
+            await FinishAsync(L["NodeDeleted", node.Name]);
+        });
+    }
+
+    private IReadOnlyList<WbsNodeDto> Siblings(WbsNodeDto node)
+    {
+        return _hierarchy!.Nodes.Where(n => n.ParentId == node.ParentId).ToList();
+    }
+
+    private bool CanShift(int offset)
+    {
+        if (Selected is null)
+        {
+            return false;
+        }
+
+        IReadOnlyList<WbsNodeDto> siblings = Siblings(Selected);
+        int index = siblings.ToList().FindIndex(n => n.Id == Selected.Id) + offset;
+        return index >= 0 && index < siblings.Count;
+    }
+
+    private async Task ShiftAsync(int offset)
+    {
+        WbsNodeDto node = Selected!;
+        List<int> ids = Siblings(node).Select(n => n.Id).ToList();
+        int index = ids.IndexOf(node.Id);
+        (ids[index], ids[index + offset]) = (ids[index + offset], ids[index]);
+        await RunAsync(async () =>
+        {
+            WbsHierarchyResult<WbsHierarchyDto> result = await NodesHandler.ReorderAsync(
+                node.ParentId,
+                new ReorderWbsNodesRequest(ids, _hierarchy!.Revision));
+            if (!await HandleErrorAsync(result.Error))
+            {
+                await FinishAsync(null);
+            }
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _isBusy = true;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task FinishAsync(string? message)
+    {
+        CloseDialog();
+        _status = message is null ? null : new WbsStatus(message, false);
+        await ReloadAsync();
+    }
+
+    private async Task<bool> HandleDialogErrorAsync(WbsHierarchyError? error)
+    {
+        if (error is null)
+        {
+            return false;
+        }
+
+        if (error.Code == WbsHierarchyErrorCode.StaleVersion)
+        {
+            CloseDialog();
+            await OnStaleAsync();
+            return true;
+        }
+
+        _dialogError = WbsHierarchyDisplay.LocalizeError(L, error);
+        return true;
+    }
+
+    private async Task<bool> HandleErrorAsync(WbsHierarchyError? error)
+    {
+        if (error is null)
+        {
+            return false;
+        }
+
+        CloseDialog();
+        if (error.Code == WbsHierarchyErrorCode.StaleVersion)
+        {
+            await OnStaleAsync();
+        }
+        else
+        {
+            _status = new WbsStatus(WbsHierarchyDisplay.LocalizeError(L, error), true);
+        }
+
+        return true;
+    }
+}

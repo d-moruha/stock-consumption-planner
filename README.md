@@ -14,6 +14,12 @@ A planner imports an SAP stock report, creates consumption plans against that st
 
 **Orphaned plan** — a plan whose stock record is missing from the current (Active) stock report.
 
+**WBS hierarchy** — a tree of named nodes, up to 5 levels deep, that planners build to group WBS elements. A root node is level 1.
+
+**Exact mapping** — one WBS element value assigned to one node.
+
+**Segment rule** — a pattern over the WBS template segments (each a value or "any") that assigns every matching WBS element to one node, including elements in later imports.
+
 ## Features
 
 ### Current stock import
@@ -40,6 +46,25 @@ Rules:
 - **Orphaning:** after each stock import, plans without an Active stock record are marked orphaned. Orphaned plans are read-only (they can still be deleted under the rule above) and re-link automatically when their stock record appears in a later import.
 - **Cleanup:** a background job deletes plans that have been orphaned for 6 months or more. It runs at startup and then daily.
 
+### WBS hierarchy
+
+Planners build a tree of nodes on the `/wbs-hierarchy` page and assign the WBS elements of the current stock report to it.
+
+- **Input:** nodes (name and parent), exact mappings, and segment rules.
+- **Result:** each WBS element of the Active stock resolves to at most one node, shown with that node's path.
+
+Rules:
+
+- **Shape:** any number of root nodes; at most 5 levels. Creating or moving a node that would put any node on level 6 is rejected, and so is moving a node under itself or a descendant.
+- **Moving:** the rules of the moved node and its descendants re-inherit from the new place, from the top down. Segments that came from the old parent rule are replaced by the new parent rule's segments (or dropped when the new place has no parent rule). The rules' own segments, including narrowed wildcards, are kept. The move is rejected when an own segment disagrees with the new parent rule, when a moved rule would add nothing to it, or when a moved rule would equal another rule.
+- **Names:** required, at most 200 characters, unique among siblings (case-insensitive, trimmed).
+- **Delete:** only a node without child nodes, exact mappings, and rules.
+- **Resolution:** an exact mapping wins; otherwise the first matching rule in rule order; otherwise the element is unassigned. Values may resolve to a node on any level. Values that do not follow the [WBS element format](#wbs-element-format) are always unassigned and cannot be mapped.
+- **Rules:** segments are type, factory, year, object, and the two detail blocks. An empty segment matches any value. Inside a segment, `?` matches one character and `*` matches any number of characters. Each segment must be able to match its template width: type 3, factory 4, year 2, object 5, and each detail block 2 characters (`?` counts as one character, `*` as zero or more). The rule editor flags a segment that does not fit while it is typed, and the API rejects it with `Validation`. A set detail block does not match a value that lacks that block, except `*`, which matches a missing block. A child node's rule keeps every segment its parent rule sets and can fill segments the parent left empty; it cannot change a segment the parent set. A new rule is placed above every rule with fewer filled segments; the order can be changed. The same pattern can exist only once.
+- **Mappings** are keyed by the WBS text, so they survive every stock import. A mapped value that is not in the current stock stays listed as "not in stock".
+- **Concurrency:** structure and rule changes carry the hierarchy revision; a stale revision returns `StaleVersion` and the page reloads. Renames check the node version. Exact mappings are last-writer-wins.
+- **Plans** keep no WBS of their own; they reach it through their Active stock row.
+
 ### Plans export
 
 Plans can be exported for further processing by analytical tools.
@@ -65,9 +90,10 @@ Stock and plans meet on one field: the material movement document id.
   - `Features/StockReport/Shared/` — `StockReportField`, `StockReportFieldCatalog`, `StockReportBatch` / `StockReportItem` models (`StockLifecycleStatus`), stock entity configurations, `IStockReportRepository` (`EfCoreStockReportRepository`), `IStockPromotionParticipant` (hook that runs inside the import promotion transaction), and `ExcelWorksheetHelper`.
   - `Features/StockReport/StockImportPage.razor` — Co-located Blazor UI page (`/stock-import`).
   - `Features/StockReport/StockReportFeatureExtensions.cs` — `AddStockReportFeature()` (persistence provider selection) and `MapStockReportEndpoints()`.
+  - `Features/WbsHierarchy/` — `GetHierarchy/`, `ManageNodes/`, `GetWbsElements/`, `AssignWbsElements/`, `GetRules/`, `ManageRules/`, `PreviewRule/` (endpoint, handler, contracts per slice); `Shared/` (`WbsElementCode` template parsing, `WbsRulePattern`, `WbsTree`, `WbsResolver`, entities, options, errors, read model); Blazor page `WbsHierarchyPage.razor` (`/wbs-hierarchy`) with its tree, node details, rule editor, and dialogs; `AddWbsHierarchyFeature()` and `MapWbsHierarchyEndpoints()`.
   - `Features/ConsumptionPlans/` — `CreatePlan/`, `UpdatePlan/`, `DeletePlan/`, `GetPlans/`, `GetPlanningSheet/` (endpoint, handler, contracts per slice); `ReconcileOrphans/` (orphan marking and re-linking on import); `PurgeOrphans/` (background cleanup); `Shared/` (`ConsumptionPlan` entity, `PlanEditPolicy`, options, errors, read model); Blazor pages `ConsumptionPlansPage.razor` (`/consumption-plans`) and `OrphanedPlansPage.razor` (`/consumption-plans/orphaned`); `AddConsumptionPlansFeature()` and `MapConsumptionPlanEndpoints()`.
 - `src/StockConsumptionPlanner.App/Persistence/` — shared `PlannerDbContext` (each feature contributes `IEntityTypeConfiguration` classes) and the startup schema initializer (`EnsureCreated`).
-- `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/` and `Features/ConsumptionPlans/`.
+- `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/`, `Features/ConsumptionPlans/`, and `Features/WbsHierarchy/`.
 - `tests/StockConsumptionPlanner.E2E` — Playwright end-to-end tests for Chrome and Edge. See [End-to-end tests](#end-to-end-tests).
 - `tests/StockConsumptionPlanner.Performance` — Playwright timing checks for those same flows, in a separate project so they are not part of the end-to-end run.
 - `tools/StockReportGenerator` — Console tool that writes synthetic stock report `.xlsx` files for testing (see [Stock Report Test Data Generator](#stock-report-test-data-generator)).
@@ -83,7 +109,7 @@ Persistence is configured via `Persistence:Provider` in `appsettings.json` or en
   - `Persistence:Provider`: `"Postgres"`
   - `ConnectionStrings:Postgres`: `"Host=postgres;Port=5432;Database=stock_planner;Username=postgres;Password=postgres"`
 
-The schema is created on startup with `EnsureCreated`, which does nothing if any table already exists. A database created by an older build (before consumption plans) must be deleted once — the SQLite `.db` file or the `sqlite_data` / `postgres_data` Docker volumes — so it is recreated with the new tables.
+The schema is created on startup with `EnsureCreated`, which does nothing if any table already exists. A database created by an older build (before consumption plans, the WBS hierarchy, or the further-detail column on WBS rules) must be deleted once — the SQLite `.db` file or the `sqlite_data` / `postgres_data` Docker volumes — so it is recreated with the new tables.
 
 ## Localization (`Localization:Mode`)
 
@@ -104,6 +130,12 @@ Set `Localization:Mode` in `appsettings.json` or with the `Localization__Mode` e
 | `TimeZoneId` | `Europe/Kyiv` | Time zone in which target months start. |
 | `OrphanRetentionMonths` | `6` | Orphaned plans older than this are deleted. |
 | `PurgeInterval` | `1.00:00:00` | How often the cleanup job runs; `00:00:00` disables it. |
+
+## WBS Hierarchy Configuration (`WbsHierarchy`)
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `NoYearValue` | empty | The two-digit year segment that means "no year". Empty means no value is treated as "no year", and the year is shown as stored. |
 
 ## Stock Report Fields
 
@@ -142,7 +174,7 @@ Columns of the SAP stock report (a custom MB51-based transaction), in export ord
 
 ### WBS element format
 
-WBS elements follow the template `TTT-XXXX-00-XXXXX.00`, where the `.00` detail block repeats 1 to 10 times, for example `PMO-UA10-25-D0100.02` or `PMO-UA10-25-D0100.02.01.03`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
+WBS elements follow the project coding mask `TTT-XXXX-00-XXXXX.00`, with one optional extra `.00`. SAP stores the external id in at most 24 characters; the mask is configured in transaction OPSK. This mask is 17 characters before the detail blocks, so one block is 20 characters and two blocks are 23. A third block would be 26 and is not a valid id. Examples: `PMO-UA10-25-D0100.02` and `PMO-UA10-25-D0100.02.01`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
 
 | Segment | Meaning |
 | --- | --- |
@@ -150,7 +182,7 @@ WBS elements follow the template `TTT-XXXX-00-XXXXX.00`, where the `.00` detail 
 | `XXXX` | SAP factory: the main factory or another factory. The main factory provides services to the other factories, so main-factory departments can have WBS elements with another factory's code. |
 | `00` | WBS element year, 2 digits. One specific value means "no year"; that value is not documented yet. |
 | `XXXXX` | Main object of the work. When `XXXX` is the main factory, it identifies a department or another significant work object. |
-| `.00` | Detail blocks that further clarify the work object. 1 to 10 blocks of 2 digits; the first is required. |
+| `.00` | Detail blocks that further clarify the work object. One required block and one optional block, 2 digits each. |
 
 Main-factory WBS type codes:
 
@@ -177,6 +209,19 @@ The importer stores the WBS element as free text and does not check this templat
 - `PUT /api/consumption-plans/{id}` — Updates `{ plannedQuantity, version, targetYear?, targetMonth? }`; the target month is optional and moves the plan when given.
 - `DELETE /api/consumption-plans/{id}?version=` — Deletes a plan.
 - Plan errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicatePlan` / `StaleVersion`, 422 `EditPeriodClosed`, `TargetMonthInPast`, `StockNotActive`, `AmbiguousStock`, `QuantityExceedsStock`, `PlanOrphaned`.
+- `GET /api/wbs-hierarchy` — Returns the hierarchy revision and every node depth-first, with level, path, version, and mapping, rule, and child counts.
+- `POST /api/wbs-hierarchy/nodes` — Creates a node `{ parentId?, name, revision }`.
+- `PUT /api/wbs-hierarchy/nodes/{id}` — Renames a node `{ name, version }`.
+- `POST /api/wbs-hierarchy/nodes/{id}/move` — Moves a node `{ newParentId?, revision }`; `null` makes it a root.
+- `POST /api/wbs-hierarchy/nodes/{id}/reorder` and `POST /api/wbs-hierarchy/nodes/root/reorder` — Reorders the children of a node, or the roots `{ childIds, revision }`.
+- `DELETE /api/wbs-hierarchy/nodes/{id}?revision=` — Deletes an empty node.
+- `GET /api/wbs-hierarchy/wbs-elements?status=all|assigned|unassigned&resolvedBy=exact|rule&nodeId=&includeDescendants=&type=&factory=&year=&object=&search=&page=&pageSize=` — Lists the distinct WBS elements of the Active stock (plus exactly mapped values that are not in it) with segments, node path, how they were assigned, row count, and stock value, largest value first.
+- `PUT /api/wbs-hierarchy/mappings` — Sets exact mappings `{ nodeId, wbsElements }`; `nodeId: null` removes them. At most 1,000 values per call.
+- `GET /api/wbs-hierarchy/rules` — Lists rules in order with node path and how many current WBS elements each assigns.
+- `POST /api/wbs-hierarchy/rules` and `PUT /api/wbs-hierarchy/rules/{id}` — Create or change a rule `{ nodeId, typeCode?, factory?, year?, workObject?, clarification?, subClarification?, revision, furtherDetails? }`. This coding mask has only two detail blocks, so `furtherDetails` stays empty.
+- `DELETE /api/wbs-hierarchy/rules/{id}?revision=` and `POST /api/wbs-hierarchy/rules/reorder` (`{ ruleIds, revision }`) — Delete or reorder rules.
+- `GET /api/wbs-hierarchy/rules/preview?nodeId=&typeCode=&factory=&year=&workObject=&clarification=&subClarification=&furtherDetails=` — Counts the current WBS elements a rule would match and how many of them are assigned to another node now.
+- WBS hierarchy errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicateName` / `DuplicateRule` / `StaleVersion`, 422 `MaxDepthExceeded`, `MoveIntoOwnSubtree`, `NodeNotEmpty`, `OverridesInheritedRule`, `RuleNotExtended`, `AmbiguousInheritedRule`.
 - `GET /healthz` — Returns service health and active persistence provider (`Sqlite` by default, or `Postgres`).
 
 ## Stock Report Test Data Generator
@@ -212,7 +257,7 @@ Generated values:
 | `PurchaseOrderItem` / `PurchaseRequisitionItem` | 5 digits, multiples of 10 | `00010` |
 | `Vendor` | 10 digits | `0000104567` |
 
-WBS elements have 1 to 10 detail blocks: mostly 1 or 2, sometimes 3 to 10. The first block is `01`–`03` and the others `00`–`02`. Other generated parts:
+WBS elements have 1 or 2 detail blocks (20 or 23 characters). The first block is `01`–`03` and the second, when present, is `00`–`02`. Other generated parts:
 
 - Main-factory work (`ITI`, `PRI`, `PSO`) uses the main factory `UA10` and one of its departments.
 - Services to other factories (`PMO`) use another factory's code with a main-factory department.

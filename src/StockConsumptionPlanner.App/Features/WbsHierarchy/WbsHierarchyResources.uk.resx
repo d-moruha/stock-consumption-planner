@@ -1,0 +1,416 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Ієрархія СПП</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Побудуйте дерево до {0} рівнів і прив’яжіть до нього СПП-елементи з поточного звіту залишків — точним значенням або правилами за сегментами.</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="TreeTitle" xml:space="preserve">
+    <value>Дерево</value>
+  </data>
+  <data name="ExpandAll" xml:space="preserve">
+    <value>Розгорнути все</value>
+  </data>
+  <data name="CollapseAll" xml:space="preserve">
+    <value>Згорнути все</value>
+  </data>
+  <data name="Expand" xml:space="preserve">
+    <value>Розгорнути</value>
+  </data>
+  <data name="Collapse" xml:space="preserve">
+    <value>Згорнути</value>
+  </data>
+  <data name="AddRoot" xml:space="preserve">
+    <value>Додати корінь</value>
+  </data>
+  <data name="AddChild" xml:space="preserve">
+    <value>Додати дочірній</value>
+  </data>
+  <data name="Rename" xml:space="preserve">
+    <value>Перейменувати</value>
+  </data>
+  <data name="MoveEllipsis" xml:space="preserve">
+    <value>Перемістити…</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Перемістити</value>
+  </data>
+  <data name="MoveUp" xml:space="preserve">
+    <value>Вище</value>
+  </data>
+  <data name="MoveDown" xml:space="preserve">
+    <value>Нижче</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Видалити</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Змінити</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="EmptyTree" xml:space="preserve">
+    <value>Ієрархія порожня. Почніть із кореневого вузла.</value>
+  </data>
+  <data name="SelectNodeHint" xml:space="preserve">
+    <value>Виберіть вузол у дереві, щоб побачити його правила та СПП-елементи.</value>
+  </data>
+  <data name="AddRootTitle" xml:space="preserve">
+    <value>Новий кореневий вузол</value>
+  </data>
+  <data name="AddChildTitle" xml:space="preserve">
+    <value>Новий дочірній вузол у «{0}»</value>
+  </data>
+  <data name="RenameTitle" xml:space="preserve">
+    <value>Перейменувати вузол</value>
+  </data>
+  <data name="NodeName" xml:space="preserve">
+    <value>Назва</value>
+  </data>
+  <data name="MaxDepthTooltip" xml:space="preserve">
+    <value>Ієрархія може мати не більше {0} рівнів.</value>
+  </data>
+  <data name="DeleteBlockedTooltip" xml:space="preserve">
+    <value>Видалити можна лише вузол без дочірніх вузлів, прив’язок СПП і правил.</value>
+  </data>
+  <data name="StaleReloaded" xml:space="preserve">
+    <value>Ієрархію змінив інший користувач. Її перезавантажено.</value>
+  </data>
+  <data name="NodeCreated" xml:space="preserve">
+    <value>Вузол «{0}» створено.</value>
+  </data>
+  <data name="NodeRenamed" xml:space="preserve">
+    <value>Вузол перейменовано на «{0}».</value>
+  </data>
+  <data name="NodeMoved" xml:space="preserve">
+    <value>Вузол «{0}» переміщено.</value>
+  </data>
+  <data name="NodeDeleted" xml:space="preserve">
+    <value>Вузол «{0}» видалено.</value>
+  </data>
+  <data name="LevelTooltip" xml:space="preserve">
+    <value>Рівень {0}</value>
+  </data>
+  <data name="MappedCountTooltip" xml:space="preserve">
+    <value>Точні прив’язки СПП</value>
+  </data>
+  <data name="RuleCountTooltip" xml:space="preserve">
+    <value>Правила</value>
+  </data>
+  <data name="RuleBadge" xml:space="preserve">
+    <value>правил: {0}</value>
+  </data>
+  <data name="MoveDialogTitle" xml:space="preserve">
+    <value>Перемістити «{0}»</value>
+  </data>
+  <data name="MoveDialogHint" xml:space="preserve">
+    <value>Показано лише місця, де ієрархія залишиться в межах {0} рівнів.</value>
+  </data>
+  <data name="MakeRoot" xml:space="preserve">
+    <value>Зробити кореневим вузлом</value>
+  </data>
+  <data name="MoveNoTargets" xml:space="preserve">
+    <value>Іншого місця для цього вузла немає.</value>
+  </data>
+  <data name="DeleteDialogTitle" xml:space="preserve">
+    <value>Видалити вузол?</value>
+  </data>
+  <data name="DeleteDialogMessage" xml:space="preserve">
+    <value>Вузол «{0}» буде остаточно видалено.</value>
+  </data>
+  <data name="DeleteNodeConfirm" xml:space="preserve">
+    <value>Видалити вузол</value>
+  </data>
+  <data name="RuleOrderTitle" xml:space="preserve">
+    <value>Порядок правил</value>
+  </data>
+  <data name="RuleOrderHint" xml:space="preserve">
+    <value>Спершу діють точні прив’язки. Далі перемагає перше правило згори, що збігається.</value>
+  </data>
+  <data name="AddRuleTitle" xml:space="preserve">
+    <value>Нове правило</value>
+  </data>
+  <data name="EditRuleTitle" xml:space="preserve">
+    <value>Зміна правила</value>
+  </data>
+  <data name="RuleEditorHint" xml:space="preserve">
+    <value>У сегменті ? означає один символ, а * — будь-яку кількість символів: тип P* відповідає PMO, а об’єкт D01?? — D0100. Сегмент має вміщуватися у свою довжину — тип 3, завод 4, рік 2, об’єкт 5, кожне уточнення 2: ? рахується як один символ, * — як будь-яка кількість. Ідентифікатор має щонайбільше 24 символи, тож у цій масці одне обов’язкове уточнення і одне додаткове. Дочірнє правило зберігає сегменти, задані батьком, і може заповнити або звузити ті, що батько залишив відкритими. Нове правило стає вище за правила з меншою кількістю заповнених сегментів.</value>
+  </data>
+  <data name="SegmentType" xml:space="preserve">
+    <value>Тип</value>
+  </data>
+  <data name="SegmentFactory" xml:space="preserve">
+    <value>Завод</value>
+  </data>
+  <data name="SegmentYear" xml:space="preserve">
+    <value>Рік</value>
+  </data>
+  <data name="SegmentObject" xml:space="preserve">
+    <value>Об’єкт</value>
+  </data>
+  <data name="SegmentClarification" xml:space="preserve">
+    <value>Уточнення</value>
+  </data>
+  <data name="SegmentSubClarification" xml:space="preserve">
+    <value>Дод. уточнення</value>
+  </data>
+  <data name="SegmentFurtherDetail" xml:space="preserve">
+    <value>Уточнення {0}</value>
+  </data>
+  <data name="AddDetail" xml:space="preserve">
+    <value>Додати уточнення</value>
+  </data>
+  <data name="RulePatternLabel" xml:space="preserve">
+    <value>Шаблон:</value>
+  </data>
+  <data name="PreviewMatches" xml:space="preserve">
+    <value>Збігається з СПП-елементами поточних залишків: {0}.</value>
+  </data>
+  <data name="PreviewElsewhere" xml:space="preserve">
+    <value>З них уже призначено іншому вузлу: {0}.</value>
+  </data>
+  <data name="SaveRule" xml:space="preserve">
+    <value>Зберегти правило</value>
+  </data>
+  <data name="LevelOf" xml:space="preserve">
+    <value>Рівень {0} з {1}</value>
+  </data>
+  <data name="TabRules" xml:space="preserve">
+    <value>Правила</value>
+  </data>
+  <data name="TabAssigned" xml:space="preserve">
+    <value>Призначені СПП</value>
+  </data>
+  <data name="TabUnassigned" xml:space="preserve">
+    <value>Непризначені СПП</value>
+  </data>
+  <data name="RulesHint" xml:space="preserve">
+    <value>Правила призначають усі відповідні СПП-елементи, зокрема з майбутніх імпортів.</value>
+  </data>
+  <data name="AddRule" xml:space="preserve">
+    <value>Додати правило</value>
+  </data>
+  <data name="RuleOrder" xml:space="preserve">
+    <value>Порядок правил</value>
+  </data>
+  <data name="NoRules" xml:space="preserve">
+    <value>Для цього вузла ще немає правил.</value>
+  </data>
+  <data name="ColumnPosition" xml:space="preserve">
+    <value>№</value>
+  </data>
+  <data name="ColumnPattern" xml:space="preserve">
+    <value>Шаблон</value>
+  </data>
+  <data name="ColumnMatches" xml:space="preserve">
+    <value>Призначає</value>
+  </data>
+  <data name="ColumnActions" xml:space="preserve">
+    <value>Дії</value>
+  </data>
+  <data name="IncludeDescendants" xml:space="preserve">
+    <value>Разом із дочірніми вузлами</value>
+  </data>
+  <data name="UnassignSelected" xml:space="preserve">
+    <value>Зняти точну прив’язку ({0})</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>СПП-елемент або назва вузла</value>
+  </data>
+  <data name="ApplyFilters" xml:space="preserve">
+    <value>Застосувати</value>
+  </data>
+  <data name="AssignSelected" xml:space="preserve">
+    <value>Призначити вибрані цьому вузлу ({0})</value>
+  </data>
+  <data name="CreateRuleFromFilters" xml:space="preserve">
+    <value>Створити правило з фільтрів</value>
+  </data>
+  <data name="RuleSaved" xml:space="preserve">
+    <value>Правило {0} збережено.</value>
+  </data>
+  <data name="RuleDeleted" xml:space="preserve">
+    <value>Правило {0} видалено.</value>
+  </data>
+  <data name="RuleOrderSaved" xml:space="preserve">
+    <value>Порядок правил збережено.</value>
+  </data>
+  <data name="AssignedToNode" xml:space="preserve">
+    <value>СПП-елементів призначено вузлу «{1}»: {0}.</value>
+  </data>
+  <data name="Unassigned" xml:space="preserve">
+    <value>Точну прив’язку знято з СПП-елементів: {0}.</value>
+  </data>
+  <data name="NoYear" xml:space="preserve">
+    <value>без року</value>
+  </data>
+  <data name="NoAssigned" xml:space="preserve">
+    <value>Цьому вузлу не призначено жодного СПП-елемента.</value>
+  </data>
+  <data name="NoUnassigned" xml:space="preserve">
+    <value>Усі СПП-елементи за цими фільтрами вже призначено.</value>
+  </data>
+  <data name="SelectAllOnPage" xml:space="preserve">
+    <value>Вибрати всі на сторінці</value>
+  </data>
+  <data name="ColumnWbs" xml:space="preserve">
+    <value>СПП-елемент</value>
+  </data>
+  <data name="ColumnDetail" xml:space="preserve">
+    <value>Уточнення</value>
+  </data>
+  <data name="ColumnSource" xml:space="preserve">
+    <value>Як призначено</value>
+  </data>
+  <data name="ColumnPath" xml:space="preserve">
+    <value>Вузол</value>
+  </data>
+  <data name="ColumnRows" xml:space="preserve">
+    <value>Рядків</value>
+  </data>
+  <data name="ColumnValue" xml:space="preserve">
+    <value>Вартість запасу</value>
+  </data>
+  <data name="NotInTemplate" xml:space="preserve">
+    <value>не за шаблоном</value>
+  </data>
+  <data name="NotInStock" xml:space="preserve">
+    <value>немає в залишках</value>
+  </data>
+  <data name="ElementsFooter" xml:space="preserve">
+    <value>СПП-елементів: {0}</value>
+  </data>
+  <data name="Previous" xml:space="preserve">
+    <value>Попередня</value>
+  </data>
+  <data name="Next" xml:space="preserve">
+    <value>Наступна</value>
+  </data>
+  <data name="SourceExact" xml:space="preserve">
+    <value>Точна прив’язка</value>
+  </data>
+  <data name="SourceRule" xml:space="preserve">
+    <value>Правило №{0}</value>
+  </data>
+  <data name="SourceRuleShort" xml:space="preserve">
+    <value>Правило</value>
+  </data>
+  <data name="SourceNone" xml:space="preserve">
+    <value>Не призначено</value>
+  </data>
+  <data name="Error_Validation" xml:space="preserve">
+    <value>Перевірте введені значення.</value>
+  </data>
+  <data name="Error_NotFound" xml:space="preserve">
+    <value>Вузол або правило вже не існує. Перезавантажте сторінку.</value>
+  </data>
+  <data name="Error_DuplicateName" xml:space="preserve">
+    <value>Вузол із такою назвою вже є на цьому місці.</value>
+  </data>
+  <data name="Error_DuplicateRule" xml:space="preserve">
+    <value>Таке саме правило вже існує.</value>
+  </data>
+  <data name="Error_StaleVersion" xml:space="preserve">
+    <value>Ієрархію змінив інший користувач. Її перезавантажено.</value>
+  </data>
+  <data name="Error_MaxDepthExceeded" xml:space="preserve">
+    <value>Ієрархія може мати не більше 5 рівнів.</value>
+  </data>
+  <data name="Error_MoveIntoOwnSubtree" xml:space="preserve">
+    <value>Вузол не можна перемістити під нього самого чи його нащадків.</value>
+  </data>
+  <data name="Error_NodeNotEmpty" xml:space="preserve">
+    <value>Видалити можна лише вузол без дочірніх вузлів, прив’язок СПП і правил.</value>
+  </data>
+  <data name="Error_OverridesInheritedRule" xml:space="preserve">
+    <value>Дочірнє правило не може змінити сегмент, який уже задано правилом батька.</value>
+  </data>
+  <data name="Error_RuleNotExtended" xml:space="preserve">
+    <value>Додайте сегмент, який правило батька залишило порожнім.</value>
+  </data>
+  <data name="Error_AmbiguousInheritedRule" xml:space="preserve">
+    <value>Батьківський вузол має кілька правил. Задайте сегмент, який вибирає, яке з них це правило уточнює.</value>
+  </data>
+  <data name="ExtendParentRule" xml:space="preserve">
+    <value>Правило батька для уточнення</value>
+  </data>
+  <data name="InheritedSegment" xml:space="preserve">
+    <value>Задано правилом батька</value>
+  </data>
+  <data name="RuleProblem_NoSegment" xml:space="preserve">
+    <value>Заповніть принаймні один сегмент.</value>
+  </data>
+  <data name="RuleProblem_TypeCode" xml:space="preserve">
+    <value>Тип — 3 символи: літери A–Z, ? або *.</value>
+  </data>
+  <data name="RuleProblem_Factory" xml:space="preserve">
+    <value>Завод — 4 символи: літери A–Z, цифри, ? або *.</value>
+  </data>
+  <data name="RuleProblem_Year" xml:space="preserve">
+    <value>Рік — 2 символи: цифри, ? або *.</value>
+  </data>
+  <data name="RuleProblem_WorkObject" xml:space="preserve">
+    <value>Об’єкт — 5 символів: літери A–Z, цифри, ? або *.</value>
+  </data>
+  <data name="RuleProblem_Clarification" xml:space="preserve">
+    <value>Уточнення — 2 символи: цифри, ? або *.</value>
+  </data>
+  <data name="RuleProblem_SubClarification" xml:space="preserve">
+    <value>Дод. уточнення — 2 символи: цифри, ? або *.</value>
+  </data>
+  <data name="RuleProblem_FurtherDetail" xml:space="preserve">
+    <value>Уточнення — 2 символи: цифри, ? або *.</value>
+  </data>
+</root>

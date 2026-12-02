@@ -7,7 +7,9 @@ public static class WbsElementGenerator
 {
     public const string PlaceholderNoYear = "00";
 
-    public const int MaxDetailBlocks = 10;
+    public const int MaxLength = 24;
+
+    public const int MaxDetailBlocks = 2;
 
     public const string MainFactory = "UA10";
 
@@ -47,12 +49,7 @@ public static class WbsElementGenerator
         string year = random.Next(5) == 0
             ? PlaceholderNoYear
             : random.Next(20, 27).ToString("D2", CultureInfo.InvariantCulture);
-        int blockCount = random.Next(10) switch
-        {
-            < 3 => 1,
-            < 8 => 2,
-            _ => random.Next(3, MaxDetailBlocks + 1)
-        };
+        int blockCount = random.Next(10) < 3 ? 1 : MaxDetailBlocks;
         StringBuilder detailBlocks = new();
         detailBlocks.Append(CultureInfo.InvariantCulture, $".{random.Next(1, 4):D2}");
         for (int block = 1; block < blockCount; block++)
