@@ -1,0 +1,558 @@
+@inject GetRulesHandler RulesQuery
+@inject ManageRulesHandler RulesHandler
+@inject GetWbsElementsHandler ElementsHandler
+@inject AssignWbsElementsHandler AssignHandler
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<div class="wbs-detail-header">
+    <div class="small text-muted">@L["LevelOf", Node.Level, WbsHierarchyRules.MaxDepth]</div>
+    <h2 class="h5 mb-0" id="wbsNodePath">@WbsHierarchyDisplay.FormatPath(Node.Path)</h2>
+</div>
+
+<ul class="nav nav-tabs wbs-detail-tabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button type="button" id="wbs-tab-rules" role="tab"
+                class="nav-link @(_tab == DetailTab.Rules ? "active" : null)"
+                aria-selected="@(_tab == DetailTab.Rules ? "true" : "false")"
+                @onclick="() => SelectTabAsync(DetailTab.Rules)">
+            @L["TabRules"] <span class="badge text-bg-secondary">@NodeRules.Count</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" id="wbs-tab-assigned" role="tab"
+                class="nav-link @(_tab == DetailTab.Assigned ? "active" : null)"
+                aria-selected="@(_tab == DetailTab.Assigned ? "true" : "false")"
+                @onclick="() => SelectTabAsync(DetailTab.Assigned)">
+            @L["TabAssigned"]
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button type="button" id="wbs-tab-unassigned" role="tab"
+                class="nav-link @(_tab == DetailTab.Unassigned ? "active" : null)"
+                aria-selected="@(_tab == DetailTab.Unassigned ? "true" : "false")"
+                @onclick="() => SelectTabAsync(DetailTab.Unassigned)">
+            @L["TabUnassigned"]
+        </button>
+    </li>
+</ul>
+
+<div class="wbs-detail-body" role="tabpanel">
+    @if (_tab == DetailTab.Rules)
+    {
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <span class="small text-muted">@L["RulesHint"]</span>
+            <div class="d-flex gap-2">
+                <button type="button" id="wbsAddRule" class="btn btn-sm btn-primary"
+                        disabled="@(_isBusy || _showEditor)"
+                        @onclick="() => OpenEditor(null, null)">
+                    @L["AddRule"]
+                </button>
+                <button type="button" id="wbsRuleOrder" class="btn btn-sm btn-outline-secondary"
+                        disabled="@(_isBusy || (_rules?.Rules.Count ?? 0) < 2)"
+                        @onclick="() => _showOrder = true">
+                    @L["RuleOrder"]
+                </button>
+            </div>
+        </div>
+        @if (_showEditor)
+        {
+            <RuleEditor @key="_editorKey"
+                        NodeId="Node.Id"
+                        Revision="Revision"
+                        Rule="_editingRule"
+                        Initial="_editorInitial"
+                        OnSaved="OnRuleSavedAsync"
+                        OnStale="OnStale"
+                        OnCancel="CloseEditor" />
+        }
+        @if (NodeRules.Count == 0)
+        {
+            <p class="text-muted mt-2 mb-0" id="wbsNoRules">@L["NoRules"]</p>
+        }
+        else
+        {
+            <div class="table-responsive mt-2">
+                <table class="table table-sm align-middle mb-0" id="wbsRulesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>@L["ColumnPosition"]</th>
+                            <th>@L["ColumnPattern"]</th>
+                            <th class="text-end">@L["ColumnMatches"]</th>
+                            <th class="text-end">@L["ColumnActions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (WbsRuleDto rule in NodeRules)
+                        {
+                            <tr @key="rule.Id">
+                                <td>@rule.Position</td>
+                                <td><code>@rule.Pattern</code></td>
+                                <td class="text-end">@rule.MatchCount</td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary"
+                                            disabled="@(_isBusy || _showEditor)"
+                                            @onclick="() => OpenEditor(rule, null)">
+                                        @L["Edit"]
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger"
+                                            disabled="@_isBusy"
+                                            @onclick="() => DeleteRuleAsync(rule)">
+                                        @L["Delete"]
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+    else if (_tab == DetailTab.Assigned)
+    {
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="wbsIncludeDescendants"
+                       checked="@_includeDescendants" @onchange="ToggleDescendantsAsync" />
+                <label class="form-check-label"
+                       for="wbsIncludeDescendants">@L["IncludeDescendants"]</label>
+            </div>
+            <button type="button" id="wbsUnassignSelected" class="btn btn-sm btn-outline-danger"
+                    disabled="@(_isBusy || _selected.Count == 0)" @onclick="UnassignSelectedAsync">
+                @L["UnassignSelected", _selected.Count]
+            </button>
+        </div>
+        @ElementsTable(_assigned, showSource: true)
+    }
+    else
+    {
+        <div class="wbs-filter-grid mb-2">
+            <input class="form-control form-control-sm"
+                   id="wbsFilterType"
+                   placeholder="@L["SegmentType"]"
+                   maxlength="3" @bind="_filterType" />
+            <input class="form-control form-control-sm"
+                   id="wbsFilterFactory"
+                   placeholder="@L["SegmentFactory"]"
+                   maxlength="4" @bind="_filterFactory" />
+            <input class="form-control form-control-sm"
+                   id="wbsFilterYear"
+                   placeholder="@L["SegmentYear"]"
+                   maxlength="2" @bind="_filterYear" />
+            <input class="form-control form-control-sm"
+                   id="wbsFilterObject"
+                   placeholder="@L["SegmentObject"]"
+                   maxlength="5" @bind="_filterObject" />
+            <input class="form-control form-control-sm" id="wbsFilterSearch" type="search"
+                   placeholder="@L["SearchPlaceholder"]" @bind="_filterSearch" />
+            <button type="button" id="wbsApplyFilters" class="btn btn-sm btn-outline-primary"
+                    disabled="@_isBusy" @onclick="ApplyFiltersAsync">
+                @L["ApplyFilters"]
+            </button>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <button type="button" id="wbsAssignSelected" class="btn btn-sm btn-primary"
+                    disabled="@(_isBusy || _selected.Count == 0)" @onclick="AssignSelectedAsync">
+                @L["AssignSelected", _selected.Count]
+            </button>
+            <button type="button" id="wbsRuleFromFilters" class="btn btn-sm btn-outline-primary"
+                    disabled="@(_isBusy || FilterPattern.Specificity == 0)"
+                    @onclick="CreateRuleFromFiltersAsync">
+                @L["CreateRuleFromFilters"]
+            </button>
+        </div>
+        @ElementsTable(_unassigned, showSource: false)
+    }
+</div>
+
+@if (_showOrder && _rules is not null)
+{
+    <RuleOrderDialog Rules="_rules.Rules"
+                     IsBusy="_isBusy"
+                     OnSave="SaveRuleOrderAsync"
+                     OnClose="() => _showOrder = false" />
+}
+
+@code {
+    private const int UiPageSize = 50;
+
+    private DetailTab _tab = DetailTab.Rules;
+    private int? _loadedNodeId;
+    private int? _loadedRevision;
+    private bool _isBusy;
+
+    private WbsRulesDto? _rules;
+    private bool _showEditor;
+    private bool _showOrder;
+    private int _editorKey;
+    private WbsRuleDto? _editingRule;
+    private WbsRulePattern? _editorInitial;
+
+    private PagedResult<WbsElementDto>? _assigned;
+    private PagedResult<WbsElementDto>? _unassigned;
+    private bool _includeDescendants;
+    private int _page = 1;
+    private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
+
+    private string? _filterType;
+    private string? _filterFactory;
+    private string? _filterYear;
+    private string? _filterObject;
+    private string? _filterSearch;
+
+    private enum DetailTab
+    {
+        Rules,
+        Assigned,
+        Unassigned
+    }
+
+    [Parameter, EditorRequired]
+    public WbsNodeDto Node { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public int Revision { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    [Parameter]
+    public EventCallback<WbsStatus> OnStatus { get; set; }
+
+    [Parameter]
+    public EventCallback OnStale { get; set; }
+
+    private IReadOnlyList<WbsRuleDto> NodeRules =>
+        _rules?.Rules.Where(rule => rule.NodeId == Node.Id).ToList() ?? [];
+
+    private WbsRulePattern FilterPattern =>
+        new WbsRulePattern(_filterType, _filterFactory, _filterYear, _filterObject).Normalize();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedNodeId != Node.Id)
+        {
+            _loadedNodeId = Node.Id;
+            _loadedRevision = Revision;
+            _page = 1;
+            _selected.Clear();
+            CloseEditor();
+            await LoadAsync();
+        }
+        else if (_loadedRevision != Revision)
+        {
+            _loadedRevision = Revision;
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _rules = await RulesQuery.GetAsync();
+        if (_tab == DetailTab.Assigned)
+        {
+            _assigned = await ListAsync(new GetWbsElementsQuery(
+                Status: WbsAssignmentFilter.Assigned,
+                NodeId: Node.Id,
+                IncludeDescendants: _includeDescendants,
+                Page: _page,
+                PageSize: UiPageSize));
+        }
+        else if (_tab == DetailTab.Unassigned)
+        {
+            _unassigned = await ListAsync(new GetWbsElementsQuery(
+                Status: WbsAssignmentFilter.Unassigned,
+                TypeCode: _filterType,
+                Factory: _filterFactory,
+                Year: _filterYear,
+                WorkObject: _filterObject,
+                Search: _filterSearch,
+                Page: _page,
+                PageSize: UiPageSize));
+        }
+    }
+
+    private async Task<PagedResult<WbsElementDto>?> ListAsync(GetWbsElementsQuery query)
+    {
+        WbsHierarchyResult<PagedResult<WbsElementDto>> result =
+            await ElementsHandler.ListAsync(query);
+        return result.Value;
+    }
+
+    private async Task SelectTabAsync(DetailTab tab)
+    {
+        _tab = tab;
+        _page = 1;
+        _selected.Clear();
+        await LoadAsync();
+    }
+
+    private async Task GoToPageAsync(int page)
+    {
+        _page = Math.Max(1, page);
+        _selected.Clear();
+        await LoadAsync();
+    }
+
+    private async Task ToggleDescendantsAsync(ChangeEventArgs args)
+    {
+        _includeDescendants = args.Value is true;
+        await GoToPageAsync(1);
+    }
+
+    private Task ApplyFiltersAsync() => GoToPageAsync(1);
+
+    private void OpenEditor(WbsRuleDto? rule, WbsRulePattern? initial)
+    {
+        _editingRule = rule;
+        _editorInitial = initial;
+        _editorKey++;
+        _showEditor = true;
+    }
+
+    private void CloseEditor()
+    {
+        _showEditor = false;
+        _editingRule = null;
+        _editorInitial = null;
+    }
+
+    private async Task CreateRuleFromFiltersAsync()
+    {
+        WbsRulePattern pattern = FilterPattern;
+        _tab = DetailTab.Rules;
+        _selected.Clear();
+        OpenEditor(null, pattern);
+        await LoadAsync();
+    }
+
+    private async Task OnRuleSavedAsync(WbsRuleDto rule)
+    {
+        CloseEditor();
+        await OnStatus.InvokeAsync(new WbsStatus(L["RuleSaved", rule.Pattern], false));
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task DeleteRuleAsync(WbsRuleDto rule)
+    {
+        _isBusy = true;
+        try
+        {
+            WbsHierarchyResult<bool> result = await RulesHandler.DeleteAsync(rule.Id, Revision);
+            await ReportAsync(result.Error, L["RuleDeleted", rule.Pattern]);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task SaveRuleOrderAsync(IReadOnlyList<int> ruleIds)
+    {
+        _isBusy = true;
+        try
+        {
+            WbsHierarchyResult<WbsRulesDto> result =
+                await RulesHandler.ReorderAsync(new ReorderWbsRulesRequest(ruleIds, Revision));
+            _showOrder = false;
+            await ReportAsync(result.Error, L["RuleOrderSaved"]);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private Task AssignSelectedAsync() => ChangeMappingsAsync(Node.Id, "AssignedToNode");
+
+    private Task UnassignSelectedAsync() => ChangeMappingsAsync(null, "Unassigned");
+
+    private async Task ChangeMappingsAsync(int? nodeId, string messageKey)
+    {
+        _isBusy = true;
+        try
+        {
+            List<string> values = _selected.ToList();
+            WbsHierarchyResult<AssignWbsElementsResultDto> result =
+                await AssignHandler.HandleAsync(new AssignWbsElementsRequest(nodeId, values));
+            _selected.Clear();
+            await LoadAsync();
+            await ReportAsync(result.Error, L[messageKey, values.Count, Node.Name]);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ReportAsync(WbsHierarchyError? error, string successMessage)
+    {
+        if (error?.Code == WbsHierarchyErrorCode.StaleVersion)
+        {
+            await OnStale.InvokeAsync();
+            return;
+        }
+
+        await OnStatus.InvokeAsync(error is null
+            ? new WbsStatus(successMessage, false)
+            : new WbsStatus(WbsHierarchyDisplay.LocalizeError(L, error), true));
+        await OnChanged.InvokeAsync();
+    }
+
+    private void ToggleSelected(string value, bool isSelected)
+    {
+        if (isSelected)
+        {
+            _selected.Add(value);
+        }
+        else
+        {
+            _selected.Remove(value);
+        }
+    }
+
+    private void ToggleAll(IEnumerable<WbsElementDto> selectable, bool isSelected)
+    {
+        foreach (WbsElementDto element in selectable)
+        {
+            ToggleSelected(element.WbsElement, isSelected);
+        }
+    }
+
+    private void OnRowSelectionChanged(WbsElementDto element, ChangeEventArgs args)
+    {
+        ToggleSelected(element.WbsElement, args.Value is true);
+    }
+
+    private bool IsSelectable(WbsElementDto element, bool showSource)
+    {
+        return showSource ? element.ResolvedBy == WbsResolutionSource.Exact : element.InTemplate;
+    }
+
+    private string FormatYear(WbsElementDto element)
+    {
+        return element.IsNoYear ? L["NoYear"] : element.Year ?? string.Empty;
+    }
+
+    private RenderFragment ElementsTable(
+        PagedResult<WbsElementDto>? page,
+        bool showSource) => __builder =>
+    {
+        if (page is null)
+        {
+            <p class="text-muted mb-0">@L["Loading"]</p>
+            return;
+        }
+
+        if (page.TotalCount == 0)
+        {
+            <p class="text-muted mb-0"
+               id="wbsNoElements">@(showSource
+               ?
+               L["NoAssigned"]
+               :
+               L["NoUnassigned"])</p>
+            return;
+        }
+
+        List<WbsElementDto> selectable =
+            page.Items.Where(e => IsSelectable(e, showSource)).ToList();
+        bool allSelected = selectable.Count > 0
+            && selectable.All(e => _selected.Contains(e.WbsElement));
+        <div class="table-responsive wbs-elements-table">
+            <table class="table table-sm table-hover align-middle mb-0 wbs-nowrap-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   aria-label="@L["SelectAllOnPage"]"
+                                   checked="@allSelected" disabled="@(selectable.Count == 0)"
+                                   @onchange="args => ToggleAll(selectable, args.Value is true)" />
+                        </th>
+                        <th>@L["ColumnWbs"]</th>
+                        <th>@L["SegmentType"]</th>
+                        <th>@L["SegmentFactory"]</th>
+                        <th>@L["SegmentYear"]</th>
+                        <th>@L["SegmentObject"]</th>
+                        <th>@L["ColumnDetail"]</th>
+                        @if (showSource)
+                        {
+                            <th>@L["ColumnSource"]</th>
+                            @if (_includeDescendants)
+                            {
+                                <th>@L["ColumnPath"]</th>
+                            }
+                        }
+                        <th class="text-end">@L["ColumnRows"]</th>
+                        <th class="text-end">@L["ColumnValue"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (WbsElementDto element in page.Items)
+                    {
+                        bool canSelect = IsSelectable(element, showSource);
+                        <tr @key="element.WbsElement">
+                            <td>
+                                <input class="form-check-input" type="checkbox"
+                                       aria-label="@element.WbsElement"
+                                       disabled="@(!canSelect)"
+                                       checked="@_selected.Contains(element.WbsElement)"
+                                       @onchange="args => OnRowSelectionChanged(element, args)" />
+                            </td>
+                            <td class="text-nowrap">
+                                <code>@element.WbsElement</code>
+                                @if (!element.InTemplate)
+                                {
+                                    <span class="badge text-bg-warning ms-1">
+                                        @L["NotInTemplate"]
+                                    </span>
+                                }
+                                @if (!element.InCurrentStock)
+                                {
+                                    <span class="badge text-bg-light border ms-1">
+                                        @L["NotInStock"]
+                                    </span>
+                                }
+                            </td>
+                            <td>@element.TypeCode</td>
+                            <td>@element.Factory</td>
+                            <td>@FormatYear(element)</td>
+                            <td>@element.WorkObject</td>
+                            <td class="text-nowrap">@element.Detail</td>
+                            @if (showSource)
+                            {
+                                <td class="text-nowrap">@WbsHierarchyDisplay.FormatSource(L,
+                                    element)</td>
+                                @if (_includeDescendants)
+                                {
+                                    <td class="small">
+                                        @WbsHierarchyDisplay.FormatPath(element.Path)
+                                    </td>
+                                }
+                            }
+                            <td class="text-end">@element.ActiveRowCount</td>
+                            <td class="text-end text-nowrap">
+                                @WbsHierarchyDisplay.FormatValue(element.TotalStockValue)
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mt-2">
+            <span class="small text-muted">@L["ElementsFooter", page.TotalCount]</span>
+            <div>
+                <button type="button" class="btn btn-sm btn-outline-secondary"
+                        disabled="@(_page <= 1 || _isBusy)"
+                        @onclick="() => GoToPageAsync(_page - 1)">
+                    @L["Previous"]
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-1"
+                        disabled="@(_page * page.PageSize >= page.TotalCount || _isBusy)"
+                        @onclick="() => GoToPageAsync(_page + 1)">
+                    @L["Next"]
+                </button>
+            </div>
+        </div>
+    };
+}

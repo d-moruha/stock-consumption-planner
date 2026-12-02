@@ -6,6 +6,7 @@ using StockConsumptionPlanner.App.Features.MaterialDocuments;
 using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
+using StockConsumptionPlanner.App.Features.WbsHierarchy;
 using StockConsumptionPlanner.App.Localization;
 
 namespace StockConsumptionPlanner.Tests.Localization;
@@ -18,7 +19,8 @@ public sealed class LocalizationResourceTests
         typeof(StockReportResources),
         typeof(ConsumptionPlansResources),
         typeof(ExcelImportResources),
-        typeof(MaterialDocumentsResources)
+        typeof(MaterialDocumentsResources),
+        typeof(WbsHierarchyResources)
     };
 
     [Theory]

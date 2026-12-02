@@ -1,0 +1,34 @@
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<WbsModal TitleId="wbsDeleteDialogTitle"
+          Title="@L["DeleteDialogTitle"]"
+          IsBusy="IsBusy"
+          OnClose="OnClose">
+    <ChildContent>
+        <p class="mb-0" id="wbsDeleteDialogMessage">
+            @L["DeleteDialogMessage", WbsHierarchyDisplay.FormatPath(Node.Path)]
+        </p>
+    </ChildContent>
+    <Footer>
+        <button type="button"
+                class="btn btn-outline-secondary"
+                @onclick="OnClose">@L["Cancel"]</button>
+        <button type="button" class="btn btn-danger" disabled="@IsBusy" @onclick="OnConfirm">
+            @L["DeleteNodeConfirm"]
+        </button>
+    </Footer>
+</WbsModal>
+
+@code {
+    [Parameter, EditorRequired]
+    public WbsNodeDto Node { get; set; } = null!;
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback OnConfirm { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+}

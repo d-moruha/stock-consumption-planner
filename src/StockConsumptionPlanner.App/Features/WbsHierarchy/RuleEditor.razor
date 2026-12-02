@@ -1,0 +1,222 @@
+@inject PreviewRuleHandler PreviewHandler
+@inject ManageRulesHandler RulesHandler
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<div class="card wbs-rule-editor">
+    <div class="card-body">
+        <h3 class="h6 mb-1">@(Rule is null ? L["AddRuleTitle"] : L["EditRuleTitle"])</h3>
+        <p class="small text-muted mb-2">@L["RuleEditorHint"]</p>
+        <div class="wbs-segment-grid">
+            <div>
+                <label class="form-label small mb-0" for="wbsRuleType">@L["SegmentType"]</label>
+                <input id="wbsRuleType"
+                       class="form-control form-control-sm wbs-segment-input"
+                       maxlength="3"
+                       placeholder="TTT" @bind="_typeCode" @bind:after="PreviewAsync" />
+            </div>
+            <div>
+                <label class="form-label small mb-0"
+                       for="wbsRuleFactory">@L["SegmentFactory"]</label>
+                <input id="wbsRuleFactory"
+                       class="form-control form-control-sm wbs-segment-input"
+                       maxlength="4"
+                       placeholder="XXXX" @bind="_factory" @bind:after="PreviewAsync" />
+            </div>
+            <div>
+                <label class="form-label small mb-0" for="wbsRuleYear">@L["SegmentYear"]</label>
+                <input id="wbsRuleYear"
+                       class="form-control form-control-sm wbs-segment-input"
+                       maxlength="2"
+                       placeholder="00" @bind="_year" @bind:after="PreviewAsync" />
+            </div>
+            <div>
+                <label class="form-label small mb-0" for="wbsRuleObject">@L["SegmentObject"]</label>
+                <input id="wbsRuleObject"
+                       class="form-control form-control-sm wbs-segment-input"
+                       maxlength="5"
+                       placeholder="XXXXX" @bind="_workObject" @bind:after="PreviewAsync" />
+            </div>
+            <div>
+                <label class="form-label small mb-0"
+                       for="wbsRuleClarification">@L["SegmentClarification"]</label>
+                <input id="wbsRuleClarification"
+                       class="form-control form-control-sm wbs-segment-input"
+                       maxlength="2"
+                       placeholder="00" @bind="_clarification" @bind:after="PreviewAsync" />
+            </div>
+            <div>
+                <label class="form-label small mb-0"
+                       for="wbsRuleSubClarification">@L["SegmentSubClarification"]</label>
+                <input id="wbsRuleSubClarification"
+                       class="form-control form-control-sm wbs-segment-input"
+                       maxlength="2"
+                       placeholder="00" @bind="_subClarification" @bind:after="PreviewAsync" />
+            </div>
+        </div>
+        <div class="small mt-2">
+            @L["RulePatternLabel"] <code id="wbsRulePattern">@Pattern</code>
+        </div>
+        @if (_problem is not null)
+        {
+            <div class="text-danger small mt-1" id="wbsRuleProblem">@_problem</div>
+        }
+        @if (_preview is not null)
+        {
+            <div class="wbs-rule-preview mt-2" id="wbsRulePreview">
+                <div class="fw-semibold">@L["PreviewMatches", _preview.MatchCount]</div>
+                @if (_preview.ResolvedElsewhereCount > 0)
+                {
+                    <div class="text-warning-emphasis">
+                        @L["PreviewElsewhere", _preview.ResolvedElsewhereCount]
+                    </div>
+                }
+                @if (_preview.Sample.Count > 0)
+                {
+                    <div class="d-flex flex-wrap gap-1 mt-1">
+                        @foreach (string value in _preview.Sample)
+                        {
+                            <code class="wbs-chip">@value</code>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        <div class="d-flex gap-2 mt-3">
+            <button type="button"
+                    class="btn btn-sm btn-primary"
+                    disabled="@_isBusy"
+                    @onclick="SaveAsync">
+                @L["SaveRule"]
+            </button>
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    disabled="@_isBusy"
+                    @onclick="OnCancel">
+                @L["Cancel"]
+            </button>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? _typeCode;
+    private string? _factory;
+    private string? _year;
+    private string? _workObject;
+    private string? _clarification;
+    private string? _subClarification;
+    private string? _problem;
+    private WbsRulePreviewDto? _preview;
+    private bool _isBusy;
+
+    [Parameter, EditorRequired]
+    public int NodeId { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Revision { get; set; }
+
+    [Parameter]
+    public WbsRuleDto? Rule { get; set; }
+
+    [Parameter]
+    public WbsRulePattern? Initial { get; set; }
+
+    [Parameter]
+    public EventCallback<WbsRuleDto> OnSaved { get; set; }
+
+    [Parameter]
+    public EventCallback OnStale { get; set; }
+
+    [Parameter]
+    public EventCallback OnCancel { get; set; }
+
+    private WbsRulePattern Pattern => new WbsRulePattern(
+        _typeCode,
+        _factory,
+        _year,
+        _workObject,
+        _clarification,
+        _subClarification).Normalize();
+
+    protected override async Task OnInitializedAsync()
+    {
+        WbsRulePattern? initial = Rule is null
+            ? Initial
+            : new WbsRulePattern(
+                Rule.TypeCode,
+                Rule.Factory,
+                Rule.Year,
+                Rule.WorkObject,
+                Rule.Clarification,
+                Rule.SubClarification);
+        if (initial is not null)
+        {
+            _typeCode = initial.TypeCode;
+            _factory = initial.Factory;
+            _year = initial.Year;
+            _workObject = initial.WorkObject;
+            _clarification = initial.Clarification;
+            _subClarification = initial.SubClarification;
+            await PreviewAsync();
+        }
+    }
+
+    private async Task PreviewAsync()
+    {
+        WbsRulePattern pattern = Pattern;
+        if (pattern.FindProblem() is WbsRuleProblem problem)
+        {
+            _problem = WbsHierarchyDisplay.LocalizeRuleProblem(L, problem);
+            _preview = null;
+            return;
+        }
+
+        _problem = null;
+        WbsHierarchyResult<WbsRulePreviewDto> result =
+            await PreviewHandler.PreviewAsync(pattern, NodeId);
+        _preview = result.Value;
+    }
+
+    private async Task SaveAsync()
+    {
+        WbsRulePattern pattern = Pattern;
+        if (pattern.FindProblem() is WbsRuleProblem problem)
+        {
+            _problem = WbsHierarchyDisplay.LocalizeRuleProblem(L, problem);
+            return;
+        }
+
+        _isBusy = true;
+        try
+        {
+            WbsRuleRequest request = new(
+                NodeId,
+                pattern.TypeCode,
+                pattern.Factory,
+                pattern.Year,
+                pattern.WorkObject,
+                pattern.Clarification,
+                pattern.SubClarification,
+                Revision);
+            WbsHierarchyResult<WbsRuleDto> result = Rule is null
+                ? await RulesHandler.CreateAsync(request)
+                : await RulesHandler.UpdateAsync(Rule.Id, request);
+            if (result.IsSuccess)
+            {
+                await OnSaved.InvokeAsync(result.Value!);
+            }
+            else if (result.Error!.Code == WbsHierarchyErrorCode.StaleVersion)
+            {
+                await OnStale.InvokeAsync();
+            }
+            else
+            {
+                _problem = WbsHierarchyDisplay.LocalizeError(L, result.Error);
+            }
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

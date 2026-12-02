@@ -1,0 +1,74 @@
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<WbsModal TitleId="wbsNodeNameDialogTitle" Title="@Title" IsBusy="IsBusy" OnClose="OnClose">
+    <ChildContent>
+        <form id="wbsNodeNameForm" @onsubmit="SaveAsync">
+            <label class="form-label" for="wbsNodeNameInput">@L["NodeName"]</label>
+            <input id="wbsNodeNameInput"
+                   class="form-control @(Error is null ? null : "is-invalid")"
+                   maxlength="@WbsHierarchyRules.MaxNameLength"
+                   @ref="_input"
+                   @bind="_name"
+                   @bind:event="oninput" />
+            @if (Error is not null)
+            {
+                <div class="invalid-feedback">@Error</div>
+            }
+        </form>
+    </ChildContent>
+    <Footer>
+        <button type="button"
+                class="btn btn-outline-secondary"
+                @onclick="OnClose">@L["Cancel"]</button>
+        <button type="submit"
+                form="wbsNodeNameForm"
+                class="btn btn-primary"
+                disabled="@(IsBusy || string.IsNullOrWhiteSpace(_name))">
+            @L["Save"]
+        </button>
+    </Footer>
+</WbsModal>
+
+@code {
+    private ElementReference _input;
+    private string _name = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? InitialName { get; set; }
+
+    [Parameter]
+    public string? Error { get; set; }
+
+    [Parameter]
+    public bool IsBusy { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnSave { get; set; }
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    protected override void OnInitialized()
+    {
+        _name = InitialName ?? string.Empty;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _input.FocusAsync();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(_name) && !IsBusy)
+        {
+            await OnSave.InvokeAsync(_name);
+        }
+    }
+}

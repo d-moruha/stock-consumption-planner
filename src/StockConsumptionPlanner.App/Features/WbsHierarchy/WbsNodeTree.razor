@@ -1,0 +1,79 @@
+@inject IStringLocalizer<WbsHierarchyResources> L
+
+<ul class="wbs-tree"
+    role="@(ParentId is null ? "tree" : "group")"
+    aria-label="@(ParentId is null ? L["TreeTitle"].Value : null)">
+    @foreach (WbsNodeDto node in Nodes.Where(n => n.ParentId == ParentId))
+    {
+        bool isExpanded = Expanded.Contains(node.Id);
+        bool isSelected = node.Id == SelectedId;
+        <li role="treeitem"
+            aria-selected="@(isSelected ? "true" : "false")"
+            aria-expanded="@(node.ChildCount > 0 ? (isExpanded ? "true" : "false") : null)"
+            @key="node.Id">
+            <div class="wbs-tree-row @(isSelected ? "wbs-tree-row-selected" : null)"
+                 data-node-id="@node.Id">
+                @if (node.ChildCount > 0)
+                {
+                    <button type="button"
+                            class="wbs-tree-toggle"
+                            aria-label="@(isExpanded ? L["Collapse"] : L["Expand"])"
+                            @onclick="() => OnToggle.InvokeAsync(node.Id)">
+                        @(isExpanded ? "▾" : "▸")
+                    </button>
+                }
+                else
+                {
+                    <span class="wbs-tree-toggle" aria-hidden="true"></span>
+                }
+                <button type="button"
+                        class="wbs-tree-label"
+                        @onclick="() => OnSelect.InvokeAsync(node.Id)">
+                    @node.Name
+                </button>
+                <span class="badge wbs-level-badge"
+                      title="@L["LevelTooltip", node.Level]">L@(node.Level)</span>
+                @if (node.MappedCount > 0)
+                {
+                    <span class="badge text-bg-light border"
+                          title="@L["MappedCountTooltip"]">@node.MappedCount</span>
+                }
+                @if (node.RuleCount > 0)
+                {
+                    <span class="badge text-bg-info" title="@L["RuleCountTooltip"]">
+                        @L["RuleBadge", node.RuleCount]
+                    </span>
+                }
+            </div>
+            @if (node.ChildCount > 0 && isExpanded)
+            {
+                <WbsNodeTree Nodes="Nodes"
+                             ParentId="node.Id"
+                             SelectedId="SelectedId"
+                             Expanded="Expanded"
+                             OnSelect="OnSelect"
+                             OnToggle="OnToggle" />
+            }
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<WbsNodeDto> Nodes { get; set; } = [];
+
+    [Parameter]
+    public int? ParentId { get; set; }
+
+    [Parameter]
+    public int? SelectedId { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlySet<int> Expanded { get; set; } = new HashSet<int>();
+
+    [Parameter]
+    public EventCallback<int> OnSelect { get; set; }
+
+    [Parameter]
+    public EventCallback<int> OnToggle { get; set; }
+}
