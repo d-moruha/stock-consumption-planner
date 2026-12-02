@@ -54,7 +54,8 @@ public static partial class StockReportPreviewValidator
         string trimmed = value.Trim();
         return field switch
         {
-            StockReportField.WbsElement => WbsElementPattern().IsMatch(trimmed),
+            StockReportField.WbsElement =>
+                trimmed.Length <= WbsElementMaxLength && WbsElementPattern().IsMatch(trimmed),
             StockReportField.MaterialDocumentYear => YearPattern().IsMatch(trimmed),
             StockReportField.BatchNumber => BatchPattern().IsMatch(trimmed),
             StockReportField.LocalCurrency => trimmed == Currency,
@@ -82,7 +83,9 @@ public static partial class StockReportPreviewValidator
         return decimal.Round(rounded, maxDecimals) == rounded;
     }
 
-    [GeneratedRegex(@"^[A-Z]{3}-[A-Z0-9]+-[0-9]{2}-[A-Z0-9]+(\.[0-9]{2}){1,10}$")]
+    private const int WbsElementMaxLength = 24;
+
+    [GeneratedRegex(@"^[A-Z]{3}-[A-Z0-9]+-[0-9]{2}-[A-Z0-9]+(\.[0-9]{2}){1,2}$")]
     private static partial Regex WbsElementPattern();
 
     [GeneratedRegex("^[0-9]{4}$")]

@@ -23,14 +23,22 @@ public sealed class WbsElementCodeTests
     }
 
     [Fact]
-    public void TryParse_AcceptsUpToTenDetailBlocks()
+    public void TryParse_AcceptsOneOrTwoDetailBlocksWithin24Characters()
     {
-        const string tenBlocks = "PMO-UA20-25-D0100.01.02.03.04.05.06.07.08.09.10";
+        const string oneBlock = "PMO-UA20-25-D0100.01";
+        const string twoBlocks = "PMO-UA20-25-D0100.01.02";
+        const string threeBlocks = "PMO-UA20-25-D0100.01.02.03";
 
-        Assert.True(WbsElementCode.TryParse(tenBlocks, out WbsElementCode? code));
-        Assert.Equal("01.02.03.04.05.06.07.08.09.10", code.Detail);
+        Assert.Equal(20, oneBlock.Length);
+        Assert.Equal(23, twoBlocks.Length);
+        Assert.Equal(26, threeBlocks.Length);
+        Assert.True(WbsElementCode.TryParse(oneBlock, out _));
+        Assert.True(WbsElementCode.TryParse(twoBlocks, out WbsElementCode? code));
+        Assert.Equal("01.02", code.Detail);
         Assert.Equal(("01", "02"), (code.Clarification, code.SubClarification));
-        Assert.False(WbsElementCode.TryParse(tenBlocks + ".11", out _));
+        Assert.False(WbsElementCode.TryParse(threeBlocks, out _));
+        Assert.Equal(24, WbsElementCode.MaxLength);
+        Assert.Equal(2, WbsElementCode.MaxDetailBlocks);
     }
 
     [Theory]

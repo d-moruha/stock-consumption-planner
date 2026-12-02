@@ -364,7 +364,7 @@ public sealed class WbsHierarchyPageTests : BunitContext
     }
 
     [Fact]
-    public async Task RuleEditor_CanAddAThirdDetailBlock()
+    public async Task RuleEditor_ShowsTwoDetailBlocksAndNoThird()
     {
         using CultureScope _ = new(PlannerCultures.Ukrainian);
         await using ConsumptionPlanTestHost host = await StartAsync();
@@ -373,26 +373,12 @@ public sealed class WbsHierarchyPageTests : BunitContext
         SelectNode(page, root.Id);
 
         page.Find("#wbsAddRule").Click();
+
+        Assert.NotNull(page.Find("#wbsRuleDetail0"));
+        Assert.NotNull(page.Find("#wbsRuleDetail1"));
         Assert.Empty(page.FindAll("#wbsRuleDetail2"));
-
-        page.Find("#wbsAddDetail").Click();
-        page.Find("#wbsRuleType").Input("PMO");
-        page.Find("#wbsRuleDetail2").Input("0A");
-
-        Assert.Contains("is-invalid", page.Find("#wbsRuleDetail2").ClassList);
-        Assert.DoesNotContain("is-invalid", page.Find("#wbsRuleDetail0").ClassList);
-        page.Find(".wbs-rule-editor .btn-primary").Click();
-        Assert.Equal(
-            "Уточнення — 2 символи: цифри, ? або *.",
-            page.Find("#wbsRuleProblem").TextContent);
-        Assert.Empty(page.FindAll("#wbsRulesTable tbody tr"));
-
-        page.Find("#wbsRuleDetail2").Input("03");
-        page.Find(".wbs-rule-editor .btn-primary").Click();
-
-        page.WaitForAssertion(() => Assert.Equal(
-            "PMO-*-*-*.*.*.03",
-            page.Find("#wbsRulesTable tbody code").TextContent));
+        Assert.Empty(page.FindAll("#wbsAddDetail"));
+        Assert.Contains("24", page.Find(".wbs-rule-editor p").TextContent);
     }
 
     private IRenderedComponent<WbsHierarchyPage> RenderPage(ConsumptionPlanTestHost host)

@@ -4,9 +4,10 @@ using System.Text.RegularExpressions;
 namespace StockConsumptionPlanner.App.Features.WbsHierarchy.Shared;
 
 /// <summary>
-/// A WBS element in the template <c>TTT-XXXX-00-XXXXX.00</c>, where the <c>.00</c> detail block
-/// repeats 1 to <see cref="MaxDetailBlocks"/> times. <see cref="Detail"/> holds every block,
-/// for example <c>02.01.03</c>.
+/// A WBS element in the coding mask <c>TTT-XXXX-00-XXXXX.00</c>. SAP stores the external id
+/// in at most <see cref="MaxLength"/> characters; the mask is configured in OPSK. This mask is
+/// <see cref="CodingMaskLength"/> characters, and each <c>.00</c> block adds
+/// <see cref="DetailBlockWidth"/>, so at most <see cref="MaxDetailBlocks"/> blocks fit.
 /// </summary>
 public sealed partial record WbsElementCode(
     string TypeCode,
@@ -15,7 +16,13 @@ public sealed partial record WbsElementCode(
     string WorkObject,
     string Detail)
 {
-    public const int MaxDetailBlocks = 10;
+    public const int MaxLength = 24;
+
+    public const int CodingMaskLength = 17;
+
+    public const int DetailBlockWidth = 3;
+
+    public const int MaxDetailBlocks = (MaxLength - CodingMaskLength) / DetailBlockWidth;
 
     public string Clarification => Detail[..2];
 
@@ -35,7 +42,7 @@ public sealed partial record WbsElementCode(
     public static bool TryParse(string? value, [NotNullWhen(true)] out WbsElementCode? code)
     {
         code = null;
-        if (value is null)
+        if (value is null || value.Length > MaxLength)
         {
             return false;
         }
@@ -63,7 +70,7 @@ public sealed partial record WbsElementCode(
 
     [GeneratedRegex(
         @"\A(?<type>[A-Z]{3})-(?<factory>[A-Z0-9]{4})-(?<year>[0-9]{2})-(?<object>[A-Z0-9]{5})"
-            + @"\.(?<detail>[0-9]{2}(?:\.[0-9]{2}){0,9})\z",
+            + @"\.(?<detail>[0-9]{2}(?:\.[0-9]{2}){0,1})\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex TemplatePattern();
 }

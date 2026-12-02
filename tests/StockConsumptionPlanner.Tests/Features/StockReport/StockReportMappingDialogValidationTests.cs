@@ -43,13 +43,15 @@ public sealed class StockReportMappingDialogValidationTests : BunitContext
         PlannerCultures.English,
         "Invalid values in the preview rows (2); Map is still available:",
         "Column A “WBS Element”, row 6: “PSO-UA10-2022-EN001.03” does not match the WBS "
-            + "element template TTT-FACTORY-YY-OBJECT followed by 1 to 10 .00 blocks",
+            + "element template TTT-FACTORY-YY-OBJECT followed by 1 or 2 .00 blocks "
+            + "(24 characters at most)",
         "Column B “Material Document Year”, row 7: “26” is not a 4-digit year")]
     [InlineData(
         PlannerCultures.Ukrainian,
         "Некоректні значення в рядках попереднього перегляду (2); зіставити все одно можна:",
         "Стовпець A «WBS Element», рядок 6: «PSO-UA10-2022-EN001.03» не відповідає шаблону "
-            + "елемента СПП ТТТ-ЗАВОД-РР-ОБ’ЄКТ і від 1 до 10 блоків .00",
+            + "елемента СПП ТТТ-ЗАВОД-РР-ОБ’ЄКТ і 1 або 2 блокам .00 "
+            + "(щонайбільше 24 символи)",
         "Стовпець B «Material Document Year», рядок 7: «26» — це не рік із 4 цифр")]
     public void InvalidCells_AreMarkedAndListedWithColumnAndRow(
         string culture,

@@ -36,7 +36,6 @@ public sealed class WbsRulePatternTests
         Assert.True(withSub.Matches(longForm));
         Assert.True(withoutSub.Matches(shortForm));
         Assert.True(withoutSub.Matches(longForm));
-        Assert.True(withSub.Matches(Parse("PRI-UA10-25-EN001.01.02.05.07")));
     }
 
     [Theory]
@@ -170,42 +169,11 @@ public sealed class WbsRulePatternTests
     }
 
     [Fact]
-    public void Matches_FurtherDetailBlocksBeyondTheSecond()
+    public void FindProblem_RejectsADetailBlockTheCodingMaskCannotHold()
     {
-        WbsElementCode three = Parse("PMO-UA20-25-D0100.01.02.03");
-        WbsElementCode two = Parse("PMO-UA20-25-D0100.01.02");
-        WbsRulePattern third = new(FurtherDetails: "03");
-        WbsRulePattern hole = new(Clarification: "01", FurtherDetails: ".04");
-
-        Assert.True(third.Matches(three));
-        Assert.False(third.Matches(two));
-        Assert.False(third.Matches(Parse("PMO-UA20-25-D0100.01.02.04")));
-        Assert.True(hole.Matches(Parse("PMO-UA20-25-D0100.01.02.09.04")));
-        Assert.False(hole.Matches(three));
-        Assert.True(new WbsRulePattern(FurtherDetails: "*").Matches(two));
-        Assert.Equal(2, hole.Normalize().Specificity);
-        Assert.Equal("*-*-*-*.01.*.*.04", hole.ToString());
         Assert.Equal(
             WbsRuleProblem.FurtherDetail,
-            new WbsRulePattern(FurtherDetails: "AB").FindProblem());
-        Assert.Equal(
-            WbsRuleProblem.FurtherDetail,
-            new WbsRulePattern(FurtherDetails: "01.02.03.04.05.06.07.08.09").FindProblem());
-        Assert.Null(new WbsRulePattern(FurtherDetails: "0?").FindProblem());
-        Assert.Equal("0?", new WbsRulePattern(FurtherDetails: " 0? ").Normalize().FurtherDetails);
-    }
-
-    [Fact]
-    public void MergeUnder_KeepsANarrowerFurtherDetail()
-    {
-        WbsRulePattern parent = new(FurtherDetails: "0*");
-        WbsRulePattern child = new(FurtherDetails: "0?");
-
-        Assert.True(child.Refines(parent));
-        Assert.True(child.IsStricterThan(parent));
-        Assert.Equal("0?", child.MergeUnder(parent).FurtherDetails);
-        Assert.Equal("0?", child.Without(parent).FurtherDetails);
-        Assert.Null(new WbsRulePattern(FurtherDetails: "0*").Without(parent).FurtherDetails);
+            new WbsRulePattern(TypeCode: "PMO", FurtherDetails: "03").FindProblem());
     }
 
     private static WbsElementCode Parse(string value)

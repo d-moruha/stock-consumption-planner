@@ -60,7 +60,7 @@ Rules:
 - **Names:** required, at most 200 characters, unique among siblings (case-insensitive, trimmed).
 - **Delete:** only a node without child nodes, exact mappings, and rules.
 - **Resolution:** an exact mapping wins; otherwise the first matching rule in rule order; otherwise the element is unassigned. Values may resolve to a node on any level. Values that do not follow the [WBS element format](#wbs-element-format) are always unassigned and cannot be mapped.
-- **Rules:** segments are type, factory, year, object, and up to 10 detail blocks. An empty segment matches any value. Inside a segment, `?` matches one character and `*` matches any number of characters. Each segment must be able to match its template width: type 3, factory 4, year 2, object 5, and each detail block 2 characters (`?` counts as one character, `*` as zero or more). The rule editor flags a segment that does not fit while it is typed, and the API rejects it with `Validation`. The editor starts with two detail blocks; further blocks are added one at a time, up to 10. A set detail block does not match a value that lacks that block, except `*`, which matches a missing block. A child node's rule keeps every segment its parent rule sets and can fill segments the parent left empty; it cannot change a segment the parent set. A new rule is placed above every rule with fewer filled segments; the order can be changed. The same pattern can exist only once.
+- **Rules:** segments are type, factory, year, object, and the two detail blocks. An empty segment matches any value. Inside a segment, `?` matches one character and `*` matches any number of characters. Each segment must be able to match its template width: type 3, factory 4, year 2, object 5, and each detail block 2 characters (`?` counts as one character, `*` as zero or more). The rule editor flags a segment that does not fit while it is typed, and the API rejects it with `Validation`. A set detail block does not match a value that lacks that block, except `*`, which matches a missing block. A child node's rule keeps every segment its parent rule sets and can fill segments the parent left empty; it cannot change a segment the parent set. A new rule is placed above every rule with fewer filled segments; the order can be changed. The same pattern can exist only once.
 - **Mappings** are keyed by the WBS text, so they survive every stock import. A mapped value that is not in the current stock stays listed as "not in stock".
 - **Concurrency:** structure and rule changes carry the hierarchy revision; a stale revision returns `StaleVersion` and the page reloads. Renames check the node version. Exact mappings are last-writer-wins.
 - **Plans** keep no WBS of their own; they reach it through their Active stock row.
@@ -174,7 +174,7 @@ Columns of the SAP stock report (a custom MB51-based transaction), in export ord
 
 ### WBS element format
 
-WBS elements follow the template `TTT-XXXX-00-XXXXX.00`, where the `.00` detail block repeats 1 to 10 times, for example `PMO-UA10-25-D0100.02` or `PMO-UA10-25-D0100.02.01.03`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
+WBS elements follow the project coding mask `TTT-XXXX-00-XXXXX.00`, with one optional extra `.00`. SAP stores the external id in at most 24 characters; the mask is configured in transaction OPSK. This mask is 17 characters before the detail blocks, so one block is 20 characters and two blocks are 23. A third block would be 26 and is not a valid id. Examples: `PMO-UA10-25-D0100.02` and `PMO-UA10-25-D0100.02.01`. `T` is a letter, `X` is a letter or digit, and `0` is a digit.
 
 | Segment | Meaning |
 | --- | --- |
@@ -182,7 +182,7 @@ WBS elements follow the template `TTT-XXXX-00-XXXXX.00`, where the `.00` detail 
 | `XXXX` | SAP factory: the main factory or another factory. The main factory provides services to the other factories, so main-factory departments can have WBS elements with another factory's code. |
 | `00` | WBS element year, 2 digits. One specific value means "no year"; that value is not documented yet. |
 | `XXXXX` | Main object of the work. When `XXXX` is the main factory, it identifies a department or another significant work object. |
-| `.00` | Detail blocks that further clarify the work object. 1 to 10 blocks of 2 digits; the first is required. |
+| `.00` | Detail blocks that further clarify the work object. One required block and one optional block, 2 digits each. |
 
 Main-factory WBS type codes:
 
@@ -218,7 +218,7 @@ The importer stores the WBS element as free text and does not check this templat
 - `GET /api/wbs-hierarchy/wbs-elements?status=all|assigned|unassigned&resolvedBy=exact|rule&nodeId=&includeDescendants=&type=&factory=&year=&object=&search=&page=&pageSize=` — Lists the distinct WBS elements of the Active stock (plus exactly mapped values that are not in it) with segments, node path, how they were assigned, row count, and stock value, largest value first.
 - `PUT /api/wbs-hierarchy/mappings` — Sets exact mappings `{ nodeId, wbsElements }`; `nodeId: null` removes them. At most 1,000 values per call.
 - `GET /api/wbs-hierarchy/rules` — Lists rules in order with node path and how many current WBS elements each assigns.
-- `POST /api/wbs-hierarchy/rules` and `PUT /api/wbs-hierarchy/rules/{id}` — Create or change a rule `{ nodeId, typeCode?, factory?, year?, workObject?, clarification?, subClarification?, revision, furtherDetails? }`. `furtherDetails` holds detail blocks 3 to 10, separated by `.`; an empty token leaves that block unset.
+- `POST /api/wbs-hierarchy/rules` and `PUT /api/wbs-hierarchy/rules/{id}` — Create or change a rule `{ nodeId, typeCode?, factory?, year?, workObject?, clarification?, subClarification?, revision, furtherDetails? }`. This coding mask has only two detail blocks, so `furtherDetails` stays empty.
 - `DELETE /api/wbs-hierarchy/rules/{id}?revision=` and `POST /api/wbs-hierarchy/rules/reorder` (`{ ruleIds, revision }`) — Delete or reorder rules.
 - `GET /api/wbs-hierarchy/rules/preview?nodeId=&typeCode=&factory=&year=&workObject=&clarification=&subClarification=&furtherDetails=` — Counts the current WBS elements a rule would match and how many of them are assigned to another node now.
 - WBS hierarchy errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicateName` / `DuplicateRule` / `StaleVersion`, 422 `MaxDepthExceeded`, `MoveIntoOwnSubtree`, `NodeNotEmpty`, `OverridesInheritedRule`, `RuleNotExtended`, `AmbiguousInheritedRule`.
@@ -257,7 +257,7 @@ Generated values:
 | `PurchaseOrderItem` / `PurchaseRequisitionItem` | 5 digits, multiples of 10 | `00010` |
 | `Vendor` | 10 digits | `0000104567` |
 
-WBS elements have 1 to 10 detail blocks: mostly 1 or 2, sometimes 3 to 10. The first block is `01`–`03` and the others `00`–`02`. Other generated parts:
+WBS elements have 1 or 2 detail blocks (20 or 23 characters). The first block is `01`–`03` and the second, when present, is `00`–`02`. Other generated parts:
 
 - Main-factory work (`ITI`, `PRI`, `PSO`) uses the main factory `UA10` and one of its departments.
 - Services to other factories (`PMO`) use another factory's code with a main-factory department.

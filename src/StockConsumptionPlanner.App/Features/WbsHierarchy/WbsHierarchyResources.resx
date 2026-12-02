@@ -186,7 +186,7 @@
     <value>Edit rule</value>
   </data>
   <data name="RuleEditorHint" xml:space="preserve">
-    <value>In a segment, ? stands for one character and * for any number of characters: type P* matches PMO, and object D01?? matches D0100. A segment must fit its length — type 3, factory 4, year 2, object 5, each detail 2 — where ? counts as one character and * as any number. A value has up to 10 detail blocks; Add detail opens the next one. A child rule keeps the segments its parent set and can fill or narrow the ones the parent left open. A new rule goes above every rule with fewer filled segments.</value>
+    <value>In a segment, ? stands for one character and * for any number of characters: type P* matches PMO, and object D01?? matches D0100. A segment must fit its length — type 3, factory 4, year 2, object 5, each detail 2 — where ? counts as one character and * as any number. The id is at most 24 characters, so this mask has one required detail block and one optional block. A child rule keeps the segments its parent set and can fill or narrow the ones the parent left open. A new rule goes above every rule with fewer filled segments.</value>
   </data>
   <data name="SegmentType" xml:space="preserve">
     <value>Type</value>

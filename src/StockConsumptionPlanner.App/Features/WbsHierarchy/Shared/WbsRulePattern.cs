@@ -42,6 +42,11 @@ public sealed record WbsRulePattern(
 
     public string? DetailAt(int index)
     {
+        if (index < 0 || index >= WbsElementCode.MaxDetailBlocks)
+        {
+            return null;
+        }
+
         if (index == 0)
         {
             return Clarification;
@@ -52,8 +57,7 @@ public sealed record WbsRulePattern(
             return SubClarification;
         }
 
-        if (index is < 2 or >= WbsElementCode.MaxDetailBlocks
-            || string.IsNullOrEmpty(FurtherDetails))
+        if (string.IsNullOrEmpty(FurtherDetails))
         {
             return null;
         }
