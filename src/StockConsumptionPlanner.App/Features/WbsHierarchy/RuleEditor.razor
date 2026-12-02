@@ -20,21 +20,21 @@
             </select>
         }
         <div class="wbs-segment-grid">
-            @Segment("wbsRuleType", "SegmentType", "TTT", 3, Base?.TypeCode,
+            @Segment("wbsRuleType", "SegmentType", "P*", 32, Base?.TypeCode,
                 () => _typeCode, value => _typeCode = value)
-            @Segment("wbsRuleFactory", "SegmentFactory", "XXXX", 4, Base?.Factory,
+            @Segment("wbsRuleFactory", "SegmentFactory", "UA*", 32, Base?.Factory,
                 () => _factory, value => _factory = value)
-            @Segment("wbsRuleYear", "SegmentYear", "00", 2, Base?.Year,
+            @Segment("wbsRuleYear", "SegmentYear", "2?", 32, Base?.Year,
                 () => _year, value => _year = value)
-            @Segment("wbsRuleObject", "SegmentObject", "XXXXX", 5, Base?.WorkObject,
+            @Segment("wbsRuleObject", "SegmentObject", "D*", 32, Base?.WorkObject,
                 () => _workObject, value => _workObject = value)
-            @Segment("wbsRuleClarification", "SegmentClarification", "00", 2, Base?.Clarification,
+            @Segment("wbsRuleClarification", "SegmentClarification", "0?", 32, Base?.Clarification,
                 () => _clarification, value => _clarification = value)
             @Segment(
                 "wbsRuleSubClarification",
                 "SegmentSubClarification",
-                "00",
-                2,
+                "0?",
+                32,
                 Base?.SubClarification,
                 () => _subClarification,
                 value => _subClarification = value)
@@ -124,12 +124,12 @@
         AncestorRules.Count == 0 ? null : AncestorRules[_baseIndex];
 
     private WbsRulePattern Pattern => new WbsRulePattern(
-        Base?.TypeCode ?? _typeCode,
-        Base?.Factory ?? _factory,
-        Base?.Year ?? _year,
-        Base?.WorkObject ?? _workObject,
-        Base?.Clarification ?? _clarification,
-        Base?.SubClarification ?? _subClarification).Normalize();
+        Chosen(Base?.TypeCode, _typeCode),
+        Chosen(Base?.Factory, _factory),
+        Chosen(Base?.Year, _year),
+        Chosen(Base?.WorkObject, _workObject),
+        Chosen(Base?.Clarification, _clarification),
+        Chosen(Base?.SubClarification, _subClarification)).Normalize();
 
     protected override async Task OnInitializedAsync()
     {
@@ -274,7 +274,7 @@
     {
         <div>
             <label class="form-label small mb-0" for="@id">@L[label]</label>
-            @if (inherited is not null)
+            @if (IsExact(inherited))
             {
                 <input id="@id"
                        class="form-control form-control-sm wbs-segment-input wbs-segment-inherited"
@@ -289,11 +289,26 @@
                        class="form-control form-control-sm wbs-segment-input"
                        maxlength="@maxLength"
                        placeholder="@placeholder"
-                       value="@read()"
+                       value="@(read() ?? inherited)"
                        @onchange="args => ChangeSegment(write, args)" />
             }
         </div>
     };
+
+    private static string? Chosen(string? inherited, string? own)
+    {
+        if (IsExact(inherited))
+        {
+            return inherited;
+        }
+
+        return string.IsNullOrWhiteSpace(own) ? inherited : own;
+    }
+
+    private static bool IsExact(string? inherited)
+    {
+        return inherited is not null && inherited.IndexOfAny(['?', '*']) < 0;
+    }
 
     private void ChangeSegment(Action<string?> write, ChangeEventArgs args)
     {

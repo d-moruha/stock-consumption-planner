@@ -266,6 +266,31 @@ public sealed class WbsHierarchyPageTests : BunitContext
             page.Find("#wbsRulesTable tbody code").TextContent));
     }
 
+    [Fact]
+    public async Task ChildRule_CanNarrowAParentWildcard()
+    {
+        using CultureScope _ = new(PlannerCultures.English);
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto parent = await host.CreateNodeAsync("Services");
+        WbsNodeDto child = await host.CreateNodeAsync("Department", parent.Id);
+        await host.CreateRuleAsync(parent.Id, new WbsRulePattern(TypeCode: "P*"));
+        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
+        SelectNode(page, child.Id);
+
+        page.Find("#wbsAddRule").Click();
+        IElement type = page.Find("#wbsRuleType");
+        Assert.Equal("P*", type.GetAttribute("value"));
+        Assert.False(type.HasAttribute("readonly"));
+
+        type.Change("PMO");
+        page.Find("#wbsRuleObject").Change("D0100");
+        page.Find(".wbs-rule-editor .btn-primary").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(
+            "PMO-*-*-D0100.*",
+            page.Find("#wbsRulesTable tbody code").TextContent));
+    }
+
     private IRenderedComponent<WbsHierarchyPage> RenderPage(ConsumptionPlanTestHost host)
     {
         Services.AddFallbackServiceProvider(host.Services);
