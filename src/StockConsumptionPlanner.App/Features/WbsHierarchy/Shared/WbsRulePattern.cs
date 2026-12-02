@@ -36,10 +36,14 @@ public sealed record WbsRulePattern(
             && SegmentMatches(WorkObject, code.WorkObject)
             && SegmentMatches(Clarification, code.Clarification)
             && (SubClarification is null
-                || string.Equals(
-                    SubClarification,
-                    code.SubClarification,
-                    StringComparison.Ordinal));
+                || GlobMatches(SubClarification, code.SubClarification ?? string.Empty));
+    }
+
+    public bool IsStricterThan(WbsRulePattern other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        return Refines(other) && !other.Refines(this);
     }
 
     public bool ConflictsWith(WbsRulePattern other)
@@ -72,12 +76,12 @@ public sealed record WbsRulePattern(
         ArgumentNullException.ThrowIfNull(ancestor);
 
         return new WbsRulePattern(
-            ancestor.TypeCode ?? TypeCode,
-            ancestor.Factory ?? Factory,
-            ancestor.Year ?? Year,
-            ancestor.WorkObject ?? WorkObject,
-            ancestor.Clarification ?? Clarification,
-            ancestor.SubClarification ?? SubClarification);
+            Narrower(TypeCode, ancestor.TypeCode),
+            Narrower(Factory, ancestor.Factory),
+            Narrower(Year, ancestor.Year),
+            Narrower(WorkObject, ancestor.WorkObject),
+            Narrower(Clarification, ancestor.Clarification),
+            Narrower(SubClarification, ancestor.SubClarification));
     }
 
     public WbsRulePattern Without(WbsRulePattern inherited)
@@ -85,12 +89,12 @@ public sealed record WbsRulePattern(
         ArgumentNullException.ThrowIfNull(inherited);
 
         return new WbsRulePattern(
-            inherited.TypeCode is null ? TypeCode : null,
-            inherited.Factory is null ? Factory : null,
-            inherited.Year is null ? Year : null,
-            inherited.WorkObject is null ? WorkObject : null,
-            inherited.Clarification is null ? Clarification : null,
-            inherited.SubClarification is null ? SubClarification : null);
+            Own(TypeCode, inherited.TypeCode),
+            Own(Factory, inherited.Factory),
+            Own(Year, inherited.Year),
+            Own(WorkObject, inherited.WorkObject),
+            Own(Clarification, inherited.Clarification),
+            Own(SubClarification, inherited.SubClarification));
     }
 
     public WbsRulePattern Normalize()
@@ -111,32 +115,32 @@ public sealed record WbsRulePattern(
             return WbsRuleProblem.NoSegment;
         }
 
-        if (!IsSegment(TypeCode, 3, IsLetter))
+        if (!IsSegment(TypeCode, IsLetter))
         {
             return WbsRuleProblem.TypeCode;
         }
 
-        if (!IsSegment(Factory, 4, IsLetterOrDigit))
+        if (!IsSegment(Factory, IsLetterOrDigit))
         {
             return WbsRuleProblem.Factory;
         }
 
-        if (!IsSegment(Year, 2, IsDigit))
+        if (!IsSegment(Year, IsDigit))
         {
             return WbsRuleProblem.Year;
         }
 
-        if (!IsSegment(WorkObject, 5, IsLetterOrDigit))
+        if (!IsSegment(WorkObject, IsLetterOrDigit))
         {
             return WbsRuleProblem.WorkObject;
         }
 
-        if (!IsSegment(Clarification, 2, IsDigit))
+        if (!IsSegment(Clarification, IsDigit))
         {
             return WbsRuleProblem.Clarification;
         }
 
-        return IsSegment(SubClarification, 2, IsDigit) ? null : WbsRuleProblem.SubClarification;
+        return IsSegment(SubClarification, IsDigit) ? null : WbsRuleProblem.SubClarification;
     }
 
     /// <summary>Returns a validation message, or <c>null</c> when the pattern is valid.</summary>
@@ -146,12 +150,12 @@ public sealed record WbsRulePattern(
         {
             null => null,
             WbsRuleProblem.NoSegment => "A rule needs at least one segment.",
-            WbsRuleProblem.TypeCode => "Type must be 3 letters A–Z.",
-            WbsRuleProblem.Factory => "Factory must be 4 letters A–Z or digits.",
-            WbsRuleProblem.Year => "Year must be 2 digits.",
-            WbsRuleProblem.WorkObject => "Work object must be 5 letters A–Z or digits.",
-            WbsRuleProblem.Clarification => "Clarification must be 2 digits.",
-            _ => "Sub-clarification must be 2 digits."
+            WbsRuleProblem.TypeCode => "Type may use letters A–Z, ? and *.",
+            WbsRuleProblem.Factory => "Factory may use letters A–Z, digits, ? and *.",
+            WbsRuleProblem.Year => "Year may use digits, ? and *.",
+            WbsRuleProblem.WorkObject => "Work object may use letters A–Z, digits, ? and *.",
+            WbsRuleProblem.Clarification => "Detail may use digits, ? and *.",
+            _ => "Sub-detail may use digits, ? and *."
         };
     }
 
@@ -166,11 +170,9 @@ public sealed record WbsRulePattern(
         return SubClarification is null ? text : text + "." + SubClarification;
     }
 
-    private static bool Differs(string? left, string? right)
+    private static bool Differs(string? child, string? parent)
     {
-        return left is not null
-            && right is not null
-            && !string.Equals(left, right, StringComparison.Ordinal);
+        return child is not null && parent is not null && !IsSubset(child, parent);
     }
 
     private static bool Covers(string? value, string? ancestor)
@@ -180,8 +182,174 @@ public sealed record WbsRulePattern(
 
     private static bool SegmentMatches(string? pattern, string value)
     {
-        return pattern is null || string.Equals(pattern, value, StringComparison.Ordinal);
+        return pattern is null || GlobMatches(pattern, value);
     }
+
+    private static string? Narrower(string? child, string? parent)
+    {
+        if (child is null)
+        {
+            return parent;
+        }
+
+        if (parent is null || IsSubset(child, parent))
+        {
+            return child;
+        }
+
+        return parent;
+    }
+
+    private static string? Own(string? child, string? parent)
+    {
+        if (parent is null)
+        {
+            return child;
+        }
+
+        if (child is null || (IsSubset(child, parent) && IsSubset(parent, child)))
+        {
+            return null;
+        }
+
+        return child;
+    }
+
+    private static bool GlobMatches(string pattern, string value)
+    {
+        return Match(pattern, 0, value, 0, new Dictionary<(int, int), bool>());
+    }
+
+    private static bool Match(
+        string pattern,
+        int patternIndex,
+        string value,
+        int valueIndex,
+        Dictionary<(int, int), bool> memo)
+    {
+        if (!memo.TryGetValue((patternIndex, valueIndex), out bool matched))
+        {
+            matched = MatchCore(pattern, patternIndex, value, valueIndex, memo);
+            memo[(patternIndex, valueIndex)] = matched;
+        }
+
+        return matched;
+    }
+
+    private static bool MatchCore(
+        string pattern,
+        int patternIndex,
+        string value,
+        int valueIndex,
+        Dictionary<(int, int), bool> memo)
+    {
+        if (patternIndex == pattern.Length)
+        {
+            return valueIndex == value.Length;
+        }
+
+        if (pattern[patternIndex] == '*')
+        {
+            return Match(pattern, patternIndex + 1, value, valueIndex, memo)
+                || (valueIndex < value.Length
+                    && Match(pattern, patternIndex, value, valueIndex + 1, memo));
+        }
+
+        if (valueIndex == value.Length)
+        {
+            return false;
+        }
+
+        if (pattern[patternIndex] == '?' || pattern[patternIndex] == value[valueIndex])
+        {
+            return Match(pattern, patternIndex + 1, value, valueIndex + 1, memo);
+        }
+
+        return false;
+    }
+
+    private static bool IsSubset(string specific, string general)
+    {
+        return Subset(specific, 0, general, 0, new Dictionary<(int, int), bool>());
+    }
+
+    private static bool Subset(
+        string specific,
+        int specificIndex,
+        string general,
+        int generalIndex,
+        Dictionary<(int, int), bool> memo)
+    {
+        if (!memo.TryGetValue((specificIndex, generalIndex), out bool subset))
+        {
+            subset = SubsetCore(specific, specificIndex, general, generalIndex, memo);
+            memo[(specificIndex, generalIndex)] = subset;
+        }
+
+        return subset;
+    }
+
+    private static bool SubsetCore(
+        string specific,
+        int specificIndex,
+        string general,
+        int generalIndex,
+        Dictionary<(int, int), bool> memo)
+    {
+        if (generalIndex < general.Length && general[generalIndex] == '*')
+        {
+            if (Subset(specific, specificIndex, general, generalIndex + 1, memo))
+            {
+                return true;
+            }
+
+            if (specificIndex == specific.Length)
+            {
+                return false;
+            }
+
+            if (specific[specificIndex] == '*')
+            {
+                return Subset(specific, specificIndex + 1, general, generalIndex, memo);
+            }
+
+            return Subset(specific, specificIndex + 1, general, generalIndex, memo);
+        }
+
+        if (specificIndex == specific.Length)
+        {
+            return generalIndex == general.Length
+                || (general[generalIndex] == '*'
+                    && Subset(specific, specificIndex, general, generalIndex + 1, memo));
+        }
+
+        if (generalIndex == general.Length)
+        {
+            return specific[specificIndex] == '*'
+                && Subset(specific, specificIndex + 1, general, generalIndex, memo);
+        }
+
+        if (specific[specificIndex] == '*')
+        {
+            return false;
+        }
+
+        char expected = general[generalIndex];
+        char actual = specific[specificIndex];
+        if (expected == '?' && (actual == '?' || IsLiteral(actual)))
+        {
+            return Subset(specific, specificIndex + 1, general, generalIndex + 1, memo);
+        }
+
+        if (expected == actual)
+        {
+            return Subset(specific, specificIndex + 1, general, generalIndex + 1, memo);
+        }
+
+        return false;
+    }
+
+    private static bool IsLiteral(char value) => value is not '?' and not '*';
 
     private static string? Clean(string? segment)
     {
@@ -190,9 +358,10 @@ public sealed record WbsRulePattern(
 
     private static string Show(string? segment) => segment ?? AnySegment;
 
-    private static bool IsSegment(string? segment, int length, Func<char, bool> isAllowed)
+    private static bool IsSegment(string? segment, Func<char, bool> isAllowed)
     {
-        return segment is null || (segment.Length == length && segment.All(isAllowed));
+        return segment is null
+            || (segment.Length > 0 && segment.All(ch => ch is '?' or '*' || isAllowed(ch)));
     }
 
     private static bool IsLetter(char value) => value is >= 'A' and <= 'Z';

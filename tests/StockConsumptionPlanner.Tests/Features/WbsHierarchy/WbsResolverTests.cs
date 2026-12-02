@@ -39,6 +39,22 @@ public sealed class WbsResolverTests
     }
 
     [Fact]
+    public void Resolve_NarrowerRuleWinsOverAnEarlierWildcard()
+    {
+        WbsResolver resolver = new(
+            new Dictionary<string, int>(),
+            [
+                Rule(1, nodeId: 1, position: 1, new WbsRulePattern(TypeCode: "P*")),
+                Rule(2, nodeId: 2, position: 2, new WbsRulePattern(TypeCode: "PMO"))
+            ]);
+
+        WbsResolution resolution = resolver.Resolve(ServiceWbs);
+
+        Assert.Equal(2, resolution.NodeId);
+        Assert.Equal(2, resolution.RuleId);
+    }
+
+    [Fact]
     public void Resolve_PmoRuleCatchesMainFactoryServiceWorkUnderOtherFactoryCodes()
     {
         WbsResolver resolver = new(

@@ -402,6 +402,24 @@ public sealed class WbsHierarchyHandlersTests
         Assert.Equal("PRI-*-*-D0100.*", childRule.Pattern);
     }
 
+    [Fact]
+    public async Task ChildRule_CanNarrowAParentWildcard()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto parent = await host.CreateNodeAsync("Services");
+        WbsNodeDto child = await host.CreateNodeAsync("Department", parent.Id);
+        await host.CreateRuleAsync(parent.Id, new WbsRulePattern(TypeCode: "P*"));
+        ManageRulesHandler handler = host.Get<ManageRulesHandler>();
+
+        WbsHierarchyResult<WbsRuleDto> narrowed = await handler.CreateAsync(
+            Request(child.Id, await host.RevisionAsync(), typeCode: "PMO", workObject: "D01??"));
+        WbsHierarchyResult<WbsRuleDto> widened = await handler.CreateAsync(
+            Request(child.Id, await host.RevisionAsync(), typeCode: "*"));
+
+        Assert.Equal("PMO-*-*-D01??.*", narrowed.Value?.Pattern);
+        Assert.Equal(WbsHierarchyErrorCode.OverridesInheritedRule, widened.Error?.Code);
+    }
+
     private static WbsRuleRequest Request(
         int nodeId,
         int revision,

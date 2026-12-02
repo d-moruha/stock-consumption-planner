@@ -235,9 +235,11 @@ public sealed class WbsHierarchyPageTests : BunitContext
         SelectNode(page, root.Id);
 
         page.Find("#wbsAddRule").Click();
-        page.Find("#wbsRuleYear").Change("2026");
+        page.Find("#wbsRuleYear").Change("2A");
 
-        Assert.Equal("Рік — 2 цифри.", page.Find("#wbsRuleProblem").TextContent);
+        Assert.Equal(
+            "Рік може містити цифри, ? і *.",
+            page.Find("#wbsRuleProblem").TextContent);
     }
 
     [Fact]

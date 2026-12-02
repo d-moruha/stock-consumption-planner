@@ -60,7 +60,7 @@ public static class WbsRuleInheritance
         }
 
         applied = pattern.MergeUnder(chosen);
-        if (applied.Specificity <= chosen.Specificity)
+        if (!applied.IsStricterThan(chosen))
         {
             error = WbsHierarchyError.RuleNotExtended();
             return false;
@@ -116,7 +116,7 @@ public static class WbsRuleInheritance
             }
 
             WbsRulePattern merged = own.MergeUnder(newPattern);
-            if (merged.Specificity <= newPattern.Specificity)
+            if (!merged.IsStricterThan(newPattern))
             {
                 return WbsHierarchyError.RuleNotExtended();
             }

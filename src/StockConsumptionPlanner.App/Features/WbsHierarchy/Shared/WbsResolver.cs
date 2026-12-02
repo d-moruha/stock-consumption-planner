@@ -76,14 +76,22 @@ public sealed class WbsResolver
             return new WbsResolution(code, nodeId, WbsResolutionSource.Exact, null);
         }
 
+        WbsRuleSnapshot? best = null;
         foreach (WbsRuleSnapshot rule in _rules)
         {
-            if (rule.Pattern.Matches(code))
+            if (!rule.Pattern.Matches(code))
             {
-                return new WbsResolution(code, rule.NodeId, WbsResolutionSource.Rule, rule.Id);
+                continue;
+            }
+
+            if (best is null || rule.Pattern.IsStricterThan(best.Pattern))
+            {
+                best = rule;
             }
         }
 
-        return new WbsResolution(code, null, WbsResolutionSource.None, null);
+        return best is null
+            ? new WbsResolution(code, null, WbsResolutionSource.None, null)
+            : new WbsResolution(code, best.NodeId, WbsResolutionSource.Rule, best.Id);
     }
 }

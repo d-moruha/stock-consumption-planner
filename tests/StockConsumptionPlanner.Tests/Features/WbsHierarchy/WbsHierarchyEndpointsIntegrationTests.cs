@@ -144,7 +144,7 @@ public sealed class WbsHierarchyEndpointsIntegrationTests(
                 await preview.Content.ReadFromJsonAsync<WbsRulePreviewDto>();
             Assert.Equal(1, previewDto?.MatchCount);
             await AssertProblemAsync(
-                await client.GetAsync($"{Api}/rules/preview?year=2026"),
+                await client.GetAsync($"{Api}/rules/preview?year=2A"),
                 HttpStatusCode.BadRequest,
                 WbsHierarchyErrorCode.Validation);
 
