@@ -21,6 +21,8 @@ Rules:
 
 Stock and plans meet on the material movement document id. The fields on each record are listed under [Data](mb51.md#data).
 
+The MB51 movement types that count toward plan fulfillment are chosen on the [Feature configuration](feature-configuration.md) page.
+
 ## Consumption Plan Configuration (`ConsumptionPlans`)
 
 | Setting | Default | Meaning |

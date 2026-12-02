@@ -1,0 +1,317 @@
+@page "/feature-configuration"
+@rendermode InteractiveServer
+@inject GetFulfillmentMovementTypesHandler GetHandler
+@inject SetFulfillmentMovementTypesHandler SetHandler
+@inject IStringLocalizer<FeatureConfigurationResources> L
+
+<PageTitle>@L["Title"]</PageTitle>
+
+<div class="page-toolbar">
+    <div class="page-toolbar-heading">
+        <h1 class="h3 mb-1">@L["Title"]</h1>
+        <p class="text-muted mb-0">@L["Intro"]</p>
+    </div>
+</div>
+
+@if (_statusMessage is not null)
+{
+    <div class="alert @(_isErrorStatus ? "alert-danger" : "alert-success") d-flex
+                justify-content-between align-items-center py-2"
+         id="featureConfigurationStatus"
+         role="alert">
+        <span>@_statusMessage</span>
+        <button type="button"
+                class="btn-close"
+                aria-label="@L["Close"]"
+                @onclick="() => _statusMessage = null"></button>
+    </div>
+}
+
+@if (_loaded is null)
+{
+    <p class="text-muted">@L["Loading"]</p>
+}
+else
+{
+    IReadOnlyList<MovementTypeRow> rows = GetRows();
+
+    <section class="fulfillment-movement-types card border-0 shadow-sm"
+             aria-labelledby="fulfillmentMovementTypesTitle">
+        <div class="card-header bg-white py-3">
+            <h2 class="h6 mb-1" id="fulfillmentMovementTypesTitle">@L["FulfillmentTitle"]</h2>
+            <p class="text-muted small mb-0">@L["FulfillmentIntro"]</p>
+        </div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
+                <span class="mapping-pill mapping-pill-required badge rounded-pill"
+                      id="fulfillmentSelectedCount">
+                    @L["SelectedCount", _selected.Count]
+                </span>
+                <form id="fulfillmentAddForm" class="ms-auto" @onsubmit="AddMovementType">
+                    <div class="d-flex gap-2">
+                        <label class="visually-hidden" for="fulfillmentAddInput">
+                            @L["AddLabel"]
+                        </label>
+                        <input id="fulfillmentAddInput"
+                               class="form-control form-control-sm
+                                      @(_addError is null ? null : "is-invalid")"
+                               maxlength="@MovementTypeCode.MaxLength"
+                               placeholder="@L["AddPlaceholder"]"
+                               disabled="@_isBusy"
+                               @bind="_newMovementType"
+                               @bind:event="oninput"
+                               @bind:after="ClearAddError" />
+                        <button type="submit"
+                                id="fulfillmentAddButton"
+                                class="btn btn-sm btn-outline-primary text-nowrap"
+                                disabled="@_isBusy">
+                            @L["Add"]
+                        </button>
+                    </div>
+                    @if (_addError is not null)
+                    {
+                        <div class="invalid-feedback d-block" id="fulfillmentAddError">
+                            @_addError
+                        </div>
+                    }
+                </form>
+            </div>
+
+            @if (rows.Count == 0)
+            {
+                <p class="text-muted mb-0" id="fulfillmentEmpty">
+                    @L["Empty"]
+                    <a href="/material-documents-import">@L["GoToMaterialDocuments"]</a>
+                </p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0"
+                           id="fulfillmentMovementTypesTable">
+                        <thead>
+                            <tr>
+                                <th scope="col" class="text-center">@L["ColumnCounts"]</th>
+                                <th scope="col">@L["ColumnMovementType"]</th>
+                                <th scope="col">@L["ColumnText"]</th>
+                                <th scope="col" class="text-end">@L["ColumnDocumentItems"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (MovementTypeRow row in rows)
+                            {
+                                <tr data-movement-type="@row.MovementType">
+                                    <td class="text-center">
+                                        <input type="checkbox"
+                                               class="form-check-input"
+                                               aria-label="@CheckboxLabel(row)"
+                                               title="@CheckboxTitle(row)"
+                                               checked="@_selected.Contains(row.MovementType)"
+                                               disabled="@(_isBusy || !row.IsValid)"
+                                               @onchange="args => Toggle(row, args)" />
+                                    </td>
+                                    <td><code>@row.MovementType</code></td>
+                                    <td>
+                                        @(row.MovementTypeText ?? "—")
+                                        @if (row.DocumentItemCount == 0)
+                                        {
+                                            <span class="fulfillment-not-imported badge
+                                                         text-bg-light border ms-1">
+                                                @L["NotImported"]
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="text-end">@row.DocumentItemCount</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+        <div class="card-footer bg-white d-flex flex-wrap justify-content-end gap-2 py-2">
+            @if (IsDirty)
+            {
+                <span class="text-muted small me-auto align-self-center" id="fulfillmentUnsaved">
+                    @L["Unsaved"]
+                </span>
+            }
+            <button type="button"
+                    id="fulfillmentDiscard"
+                    class="btn btn-sm btn-outline-secondary"
+                    disabled="@(!IsDirty || _isBusy)"
+                    @onclick="Discard">
+                @L["Discard"]
+            </button>
+            <button type="button"
+                    id="fulfillmentSave"
+                    class="btn btn-sm btn-primary"
+                    disabled="@(!IsDirty || _isBusy)"
+                    @onclick="SaveAsync">
+                @if (_isBusy)
+                {
+                    <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                }
+                @L["Save"]
+            </button>
+        </div>
+    </section>
+}
+
+@code {
+    private FulfillmentMovementTypesDto? _loaded;
+    private HashSet<string> _selected = new(StringComparer.Ordinal);
+    private string _newMovementType = string.Empty;
+    private string? _addError;
+    private string? _statusMessage;
+    private bool _isErrorStatus;
+    private bool _isBusy;
+
+    private bool IsDirty => _loaded is not null && !_selected.SetEquals(_loaded.Selected);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _loaded = await GetHandler.GetAsync();
+        ResetSelection();
+    }
+
+    private void ResetSelection()
+    {
+        _selected = _loaded is null
+            ? new HashSet<string>(StringComparer.Ordinal)
+            : _loaded.Selected.ToHashSet(StringComparer.Ordinal);
+    }
+
+    private IReadOnlyList<MovementTypeRow> GetRows()
+    {
+        List<MovementTypeRow> rows = (_loaded?.MovementTypes ?? [])
+            .Select(type => new MovementTypeRow(
+                type.MovementType,
+                type.MovementTypeText,
+                type.DocumentItemCount,
+                IsValidCode(type.MovementType)))
+            .ToList();
+        HashSet<string> listed = rows.Select(row => row.MovementType)
+            .ToHashSet(StringComparer.Ordinal);
+        rows.AddRange(_selected
+            .Where(code => !listed.Contains(code))
+            .Select(code => new MovementTypeRow(code, null, 0, true)));
+        return rows.OrderBy(row => row.MovementType, StringComparer.Ordinal).ToList();
+    }
+
+    private static bool IsValidCode(string value)
+    {
+        return MovementTypeCode.TryNormalize(value, out string? code)
+            && string.Equals(code, value, StringComparison.Ordinal);
+    }
+
+    private string CheckboxLabel(MovementTypeRow row)
+    {
+        return L["CountMovementType", row.MovementType];
+    }
+
+    private string? CheckboxTitle(MovementTypeRow row)
+    {
+        return row.IsValid ? null : L["InvalidImportedType"].Value;
+    }
+
+    private void Toggle(MovementTypeRow row, ChangeEventArgs args)
+    {
+        if (args.Value is true)
+        {
+            _selected.Add(row.MovementType);
+        }
+        else
+        {
+            _selected.Remove(row.MovementType);
+        }
+    }
+
+    private void AddMovementType()
+    {
+        if (!MovementTypeCode.TryNormalize(_newMovementType, out string? code))
+        {
+            _addError = L["InvalidMovementType", _newMovementType.Trim()];
+            return;
+        }
+
+        _selected.Add(code);
+        _newMovementType = string.Empty;
+        ClearAddError();
+    }
+
+    private void ClearAddError()
+    {
+        _addError = null;
+    }
+
+    private void Discard()
+    {
+        ResetSelection();
+        ClearAddError();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_loaded is null)
+        {
+            return;
+        }
+
+        _isBusy = true;
+        _statusMessage = null;
+        try
+        {
+            FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
+                await SetHandler.HandleAsync(new SetFulfillmentMovementTypesRequest(
+                    _selected.Order(StringComparer.Ordinal).ToList(),
+                    _loaded.Revision));
+            if (result.IsSuccess)
+            {
+                _loaded = result.Value!;
+                ResetSelection();
+                ClearAddError();
+                SetStatus(SavedMessage(_selected.Count), isError: false);
+            }
+            else if (result.Error!.Code == FeatureConfigurationErrorCode.StaleVersion)
+            {
+                await ReloadAsync();
+                SetStatus(L["StaleReloaded"], isError: true);
+            }
+            else
+            {
+                SetStatus(L["SaveFailed", result.Error.Message], isError: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            SetStatus(L["SaveFailed", ex.Message], isError: true);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private string SavedMessage(int count)
+    {
+        return count == 0 ? L["SavedNone"] : L["Saved", count];
+    }
+
+    private void SetStatus(string message, bool isError)
+    {
+        _statusMessage = message;
+        _isErrorStatus = isError;
+    }
+
+    private sealed record MovementTypeRow(
+        string MovementType,
+        string? MovementTypeText,
+        int DocumentItemCount,
+        bool IsValid);
+}

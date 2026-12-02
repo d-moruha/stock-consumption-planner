@@ -1,5 +1,6 @@
 using StockConsumptionPlanner.App.Components;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans;
+using StockConsumptionPlanner.App.Features.FeatureConfiguration;
 using StockConsumptionPlanner.App.Features.MaterialDocuments;
 using StockConsumptionPlanner.App.Features.StockReport;
 using StockConsumptionPlanner.App.Features.WbsHierarchy;
@@ -15,6 +16,7 @@ builder.Services.AddStockReportFeature(builder.Configuration);
 builder.Services.AddConsumptionPlansFeature(builder.Configuration);
 builder.Services.AddMaterialDocumentsFeature();
 builder.Services.AddWbsHierarchyFeature(builder.Configuration);
+builder.Services.AddFeatureConfigurationFeature();
 
 WebApplication app = builder.Build();
 app.Services.GetRequiredService<PlannerLocalizationOptions>();
@@ -42,6 +44,7 @@ app.MapStockReportEndpoints();
 app.MapConsumptionPlanEndpoints();
 app.MapMaterialDocumentEndpoints();
 app.MapWbsHierarchyEndpoints();
+app.MapFeatureConfigurationEndpoints();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

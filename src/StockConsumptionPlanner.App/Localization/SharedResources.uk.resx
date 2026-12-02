@@ -125,4 +125,7 @@
   <data name="NavMaterialDocuments" xml:space="preserve">
     <value>Документи матеріалів (MB51)</value>
   </data>
+  <data name="NavFeatureConfiguration" xml:space="preserve">
+    <value>Налаштування функцій</value>
+  </data>
 </root>

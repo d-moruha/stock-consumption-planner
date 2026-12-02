@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Title" xml:space="preserve">
+    <value>Налаштування функцій</value>
+  </data>
+  <data name="Intro" xml:space="preserve">
+    <value>Параметри, що визначають роботу функцій планувальника.</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Завантаження…</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
+  </data>
+  <data name="FulfillmentTitle" xml:space="preserve">
+    <value>Виконання планів споживання</value>
+  </data>
+  <data name="FulfillmentIntro" xml:space="preserve">
+    <value>Виберіть типи руху позицій документів матеріалів (MB51), які зараховуються у виконання планів споживання.</value>
+  </data>
+  <data name="SelectedCount" xml:space="preserve">
+    <value>Вибрано: {0}</value>
+  </data>
+  <data name="AddLabel" xml:space="preserve">
+    <value>Тип руху</value>
+  </data>
+  <data name="AddPlaceholder" xml:space="preserve">
+    <value>Тип руху, напр. 261</value>
+  </data>
+  <data name="Add" xml:space="preserve">
+    <value>Додати</value>
+  </data>
+  <data name="InvalidMovementType" xml:space="preserve">
+    <value>«{0}» не є типом руху. Введіть 1–3 літери або цифри, наприклад 261.</value>
+  </data>
+  <data name="Empty" xml:space="preserve">
+    <value>Документи матеріалів ще не імпортовано, і жодного типу руху не вибрано. Імпортуйте список MB51, щоб побачити його типи руху, або додайте тип руху вище.</value>
+  </data>
+  <data name="GoToMaterialDocuments" xml:space="preserve">
+    <value>Перейти до документів матеріалів (MB51)</value>
+  </data>
+  <data name="ColumnCounts" xml:space="preserve">
+    <value>Зараховується</value>
+  </data>
+  <data name="ColumnMovementType" xml:space="preserve">
+    <value>Тип руху</value>
+  </data>
+  <data name="ColumnText" xml:space="preserve">
+    <value>Текст типу руху</value>
+  </data>
+  <data name="ColumnDocumentItems" xml:space="preserve">
+    <value>Позиції документів</value>
+  </data>
+  <data name="CountMovementType" xml:space="preserve">
+    <value>Зараховувати тип руху {0} у виконання</value>
+  </data>
+  <data name="InvalidImportedType" xml:space="preserve">
+    <value>Недійсний тип руху</value>
+  </data>
+  <data name="NotImported" xml:space="preserve">
+    <value>Немає в імпортованих документах</value>
+  </data>
+  <data name="Unsaved" xml:space="preserve">
+    <value>Є незбережені зміни</value>
+  </data>
+  <data name="Discard" xml:space="preserve">
+    <value>Скасувати зміни</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Зберегти</value>
+  </data>
+  <data name="Saved" xml:space="preserve">
+    <value>Збережено. Типів руху, що зараховуються у виконання планів споживання: {0}.</value>
+  </data>
+  <data name="SavedNone" xml:space="preserve">
+    <value>Збережено. Жоден тип руху не зараховується у виконання планів споживання.</value>
+  </data>
+  <data name="StaleReloaded" xml:space="preserve">
+    <value>Хтось інший змінив ці налаштування. Завантажено останні налаштування; внесіть зміну ще раз.</value>
+  </data>
+  <data name="SaveFailed" xml:space="preserve">
+    <value>Не вдалося зберегти налаштування: {0}</value>
+  </data>
+</root>

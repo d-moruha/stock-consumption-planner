@@ -86,6 +86,7 @@ GitHub Actions runs the unit and integration tests, then the end-to-end project 
 - [Stock report fields](docs/sap-stock-report-fields.md) — columns of the SAP stock report, and the WBS element format. A WBS id is at most 24 characters, which is one required detail block and at most one more.
 - [WBS hierarchy](docs/wbs-hierarchy.md) — the tree, exact mappings, and segment rules.
 - [Consumption plans](docs/consumption-plans.md) — plan rules and settings.
+- [Feature configuration](docs/feature-configuration.md) — the settings page, including the MB51 movement types that count toward consumption plan fulfillment.
 - [Solution, configuration, and API](docs/solution.md) — projects, persistence, localization, HTTP endpoints, and the stock-report test data generator.
 
 ## Contribute

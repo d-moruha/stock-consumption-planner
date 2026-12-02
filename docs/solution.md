@@ -14,9 +14,10 @@ How to build, run, and test the app is in the [README](../README.md).
   - `Features/Shared/ExcelImport/` — shared Excel import pieces, including `ExcelWorksheetHelper`, used by the stock report and MB51 imports.
   - `Features/MaterialDocuments/` — `InspectMaterialDocuments/` and `ImportMaterialDocuments/` (MB51 `.xlsx` inspect and import); `Shared/` (`Mb51Field`, `Mb51FieldCatalog`, `Mb51Record`, `MaterialDocumentItemEntity`, `IMaterialDocumentRepository` implemented by `EfCoreMaterialDocumentRepository`); Blazor page `MaterialDocumentImportPage.razor` (`/material-documents-import`); `AddMaterialDocumentsFeature()` and `MapMaterialDocumentEndpoints()`.
   - `Features/WbsHierarchy/` — `GetHierarchy/`, `ManageNodes/`, `GetWbsElements/`, `AssignWbsElements/`, `GetRules/`, `ManageRules/`, `PreviewRule/` (endpoint, handler, contracts per slice); `Shared/` (`WbsElementCode` template parsing, `WbsRulePattern`, `WbsTree`, `WbsResolver`, entities, options, errors, read model); Blazor page `WbsHierarchyPage.razor` (`/wbs-hierarchy`) with its tree, node details, rule editor, and dialogs; `AddWbsHierarchyFeature()` and `MapWbsHierarchyEndpoints()`.
+  - `Features/FeatureConfiguration/` — `GetFulfillmentMovementTypes/`, `SetFulfillmentMovementTypes/` (endpoint, handler, contracts per slice); `Shared/` (`MovementTypeCode`, `FulfillmentMovementType` and `FeatureConfigurationRevision` entities, errors, read model); Blazor page `FeatureConfigurationPage.razor` (`/feature-configuration`); `AddFeatureConfigurationFeature()` and `MapFeatureConfigurationEndpoints()`. See [Feature configuration](feature-configuration.md).
   - `Features/ConsumptionPlans/` — `CreatePlan/`, `UpdatePlan/`, `DeletePlan/`, `GetPlans/`, `GetPlanningSheet/` (endpoint, handler, contracts per slice); `ReconcileOrphans/` (orphan marking and re-linking on import); `PurgeOrphans/` (background cleanup); `Shared/` (`ConsumptionPlan` entity, `PlanEditPolicy`, options, errors, read model); Blazor pages `ConsumptionPlansPage.razor` (`/consumption-plans`) and `OrphanedPlansPage.razor` (`/consumption-plans/orphaned`); `AddConsumptionPlansFeature()` and `MapConsumptionPlanEndpoints()`.
 - `src/StockConsumptionPlanner.App/Persistence/` — shared `PlannerDbContext` (each feature contributes `IEntityTypeConfiguration` classes) and the startup schema initializer (`EnsureCreated`).
-- `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/`, `Features/ConsumptionPlans/`, `Features/WbsHierarchy/`, and `Features/MaterialDocuments/`.
+- `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/`, `Features/ConsumptionPlans/`, `Features/WbsHierarchy/`, `Features/MaterialDocuments/`, and `Features/FeatureConfiguration/`.
 - `tests/StockConsumptionPlanner.E2E` — Playwright end-to-end tests for Chrome and Edge. See [End-to-end tests](../README.md#end-to-end-tests).
 - `tests/StockConsumptionPlanner.Performance` — Playwright timing checks for those same flows, in a separate project so they are not part of the end-to-end run.
 - `tools/StockReportGenerator` — Console tool that writes synthetic stock report `.xlsx` files for testing (see [Stock Report Test Data Generator](#stock-report-test-data-generator)).
@@ -32,7 +33,7 @@ Persistence is configured via `Persistence:Provider` in `appsettings.json` or en
   - `Persistence:Provider`: `"Postgres"`
   - `ConnectionStrings:Postgres`: `"Host=postgres;Port=5432;Database=stock_planner;Username=postgres;Password=postgres"`
 
-The schema is created on startup with `EnsureCreated`, which does nothing if any table already exists. A database created by an older build (before consumption plans, the WBS hierarchy, or the further-detail column on WBS rules) must be deleted once — the SQLite `.db` file or the `sqlite_data` / `postgres_data` Docker volumes — so it is recreated with the new tables.
+The schema is created on startup with `EnsureCreated`, which does nothing if any table already exists. A database created by an older build (before consumption plans, the WBS hierarchy, the further-detail column on WBS rules, or feature configuration) must be deleted once — the SQLite `.db` file or the `sqlite_data` / `postgres_data` Docker volumes — so it is recreated with the new tables.
 
 ## Localization (`Localization:Mode`)
 
@@ -71,6 +72,9 @@ Set `Localization:Mode` in `appsettings.json` or with the `Localization__Mode` e
 - `DELETE /api/wbs-hierarchy/rules/{id}?revision=` and `POST /api/wbs-hierarchy/rules/reorder` (`{ ruleIds, revision }`) — Delete or reorder rules.
 - `GET /api/wbs-hierarchy/rules/preview?nodeId=&typeCode=&factory=&year=&workObject=&clarification=&subClarification=&furtherDetails=` — Counts the current WBS elements a rule would match and how many of them are assigned to another node now.
 - WBS hierarchy errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicateName` / `DuplicateRule` / `StaleVersion`, 422 `MaxDepthExceeded`, `MoveIntoOwnSubtree`, `NodeNotEmpty`, `OverridesInheritedRule`, `RuleNotExtended`, `AmbiguousInheritedRule`.
+- `GET /api/feature-configuration/fulfillment-movement-types` — Returns the configuration revision and every movement type that imported material documents use or that is selected, with its most common text, document item count, and whether it counts toward consumption plan fulfillment.
+- `PUT /api/feature-configuration/fulfillment-movement-types` — Replaces the selected movement types `{ movementTypes, revision }`. Codes are trimmed and upper-cased; each must be 1–3 letters or digits. At most 200 types.
+- Feature configuration errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 409 `StaleVersion`.
 - `GET /healthz` — Returns service health and active persistence provider (`Sqlite` by default, or `Postgres`).
 
 ## Stock Report Test Data Generator
