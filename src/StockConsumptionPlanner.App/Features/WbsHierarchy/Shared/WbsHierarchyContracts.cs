@@ -33,23 +33,6 @@ public sealed record WbsElementDto(
     decimal TotalStockValue,
     bool InCurrentStock);
 
-public sealed record WbsPathDto(
-    string WbsElement,
-    string TypeCode,
-    string Factory,
-    string Year,
-    string WorkObject,
-    string Clarification,
-    string? SubClarification,
-    string Detail,
-    WbsResolutionSource ResolvedBy,
-    int NodeId,
-    string? Level1,
-    string? Level2,
-    string? Level3,
-    string? Level4,
-    string? Level5);
-
 public sealed record WbsRuleDto(
     int Id,
     int NodeId,

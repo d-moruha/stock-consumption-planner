@@ -48,10 +48,10 @@ Rules:
 
 ### WBS hierarchy
 
-Planners build a tree of nodes on the `/wbs-hierarchy` page and assign the WBS elements of the current stock report to it. Every assigned element gets a path `Level1` … `Level5` that analytical tools can group by.
+Planners build a tree of nodes on the `/wbs-hierarchy` page and assign the WBS elements of the current stock report to it.
 
 - **Input:** nodes (name and parent), exact mappings, and segment rules.
-- **Result:** each WBS element of the Active stock resolves to at most one node; `GET /api/wbs-hierarchy/paths` returns one row per assigned element with its segments and levels.
+- **Result:** each WBS element of the Active stock resolves to at most one node, shown with that node's path.
 
 Rules:
 
@@ -89,7 +89,7 @@ Stock and plans meet on one field: the material movement document id.
   - `Features/StockReport/Shared/` — `StockReportField`, `StockReportFieldCatalog`, `StockReportBatch` / `StockReportItem` models (`StockLifecycleStatus`), stock entity configurations, `IStockReportRepository` (`EfCoreStockReportRepository`), `IStockPromotionParticipant` (hook that runs inside the import promotion transaction), and `ExcelWorksheetHelper`.
   - `Features/StockReport/StockImportPage.razor` — Co-located Blazor UI page (`/stock-import`).
   - `Features/StockReport/StockReportFeatureExtensions.cs` — `AddStockReportFeature()` (persistence provider selection) and `MapStockReportEndpoints()`.
-  - `Features/WbsHierarchy/` — `GetHierarchy/`, `ManageNodes/`, `GetWbsElements/`, `AssignWbsElements/`, `GetRules/`, `ManageRules/`, `PreviewRule/`, `GetWbsPaths/` (endpoint, handler, contracts per slice); `Shared/` (`WbsElementCode` template parsing, `WbsRulePattern`, `WbsTree`, `WbsResolver`, entities, options, errors, read model); Blazor page `WbsHierarchyPage.razor` (`/wbs-hierarchy`) with its tree, node details, rule editor, paths view, and dialogs; `AddWbsHierarchyFeature()` and `MapWbsHierarchyEndpoints()`.
+  - `Features/WbsHierarchy/` — `GetHierarchy/`, `ManageNodes/`, `GetWbsElements/`, `AssignWbsElements/`, `GetRules/`, `ManageRules/`, `PreviewRule/` (endpoint, handler, contracts per slice); `Shared/` (`WbsElementCode` template parsing, `WbsRulePattern`, `WbsTree`, `WbsResolver`, entities, options, errors, read model); Blazor page `WbsHierarchyPage.razor` (`/wbs-hierarchy`) with its tree, node details, rule editor, and dialogs; `AddWbsHierarchyFeature()` and `MapWbsHierarchyEndpoints()`.
   - `Features/ConsumptionPlans/` — `CreatePlan/`, `UpdatePlan/`, `DeletePlan/`, `GetPlans/`, `GetPlanningSheet/` (endpoint, handler, contracts per slice); `ReconcileOrphans/` (orphan marking and re-linking on import); `PurgeOrphans/` (background cleanup); `Shared/` (`ConsumptionPlan` entity, `PlanEditPolicy`, options, errors, read model); Blazor pages `ConsumptionPlansPage.razor` (`/consumption-plans`) and `OrphanedPlansPage.razor` (`/consumption-plans/orphaned`); `AddConsumptionPlansFeature()` and `MapConsumptionPlanEndpoints()`.
 - `src/StockConsumptionPlanner.App/Persistence/` — shared `PlannerDbContext` (each feature contributes `IEntityTypeConfiguration` classes) and the startup schema initializer (`EnsureCreated`).
 - `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/`, `Features/ConsumptionPlans/`, and `Features/WbsHierarchy/`.
@@ -134,7 +134,7 @@ Set `Localization:Mode` in `appsettings.json` or with the `Localization__Mode` e
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `NoYearValue` | empty | The two-digit year segment that means "no year". Empty means no value is treated as "no year"; the paths table then shows the year as is. |
+| `NoYearValue` | empty | The two-digit year segment that means "no year". Empty means no value is treated as "no year", and the year is shown as stored. |
 
 ## Stock Report Fields
 
@@ -220,7 +220,6 @@ The importer stores the WBS element as free text and does not check this templat
 - `POST /api/wbs-hierarchy/rules` and `PUT /api/wbs-hierarchy/rules/{id}` — Create or change a rule `{ nodeId, typeCode?, factory?, year?, workObject?, clarification?, subClarification?, revision }`.
 - `DELETE /api/wbs-hierarchy/rules/{id}?revision=` and `POST /api/wbs-hierarchy/rules/reorder` (`{ ruleIds, revision }`) — Delete or reorder rules.
 - `GET /api/wbs-hierarchy/rules/preview?nodeId=&typeCode=&factory=&year=&workObject=&clarification=&subClarification=` — Counts the current WBS elements a rule would match and how many of them are assigned to another node now.
-- `GET /api/wbs-hierarchy/paths` — One row per assigned WBS element: segments, `resolvedBy`, and `level1` … `level5`.
 - WBS hierarchy errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicateName` / `DuplicateRule` / `StaleVersion`, 422 `MaxDepthExceeded`, `MoveIntoOwnSubtree`, `NodeNotEmpty`.
 - `GET /healthz` — Returns service health and active persistence provider (`Sqlite` by default, or `Postgres`).
 

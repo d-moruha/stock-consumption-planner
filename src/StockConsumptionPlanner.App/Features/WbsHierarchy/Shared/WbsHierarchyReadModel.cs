@@ -47,33 +47,6 @@ public sealed class WbsHierarchyReadModel(WbsHierarchyOptions options)
             .ToList();
     }
 
-    public static WbsPathDto? ToPath(WbsElementDto element)
-    {
-        ArgumentNullException.ThrowIfNull(element);
-
-        if (element.NodeId is not int nodeId || !element.InTemplate)
-        {
-            return null;
-        }
-
-        return new WbsPathDto(
-            element.WbsElement,
-            element.TypeCode!,
-            element.Factory!,
-            element.IsNoYear ? string.Empty : element.Year!,
-            element.WorkObject!,
-            element.Clarification!,
-            element.SubClarification,
-            element.Detail!,
-            element.ResolvedBy,
-            nodeId,
-            Level(element.Path, 0),
-            Level(element.Path, 1),
-            Level(element.Path, 2),
-            Level(element.Path, 3),
-            Level(element.Path, 4));
-    }
-
     public WbsRulesDto ToRules(WbsHierarchyData data, IReadOnlyList<WbsStockSummary> stock)
     {
         ArgumentNullException.ThrowIfNull(data);
@@ -161,11 +134,6 @@ public sealed class WbsHierarchyReadModel(WbsHierarchyOptions options)
             pattern.ToString(),
             pattern.Specificity,
             matchCount);
-    }
-
-    private static string? Level(IReadOnlyList<string> path, int index)
-    {
-        return index < path.Count ? path[index] : null;
     }
 
     private static Dictionary<int, int> CountBy(IEnumerable<int> ids)

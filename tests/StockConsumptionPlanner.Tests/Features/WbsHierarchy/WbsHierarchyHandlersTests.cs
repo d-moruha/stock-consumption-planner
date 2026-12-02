@@ -3,7 +3,6 @@ using StockConsumptionPlanner.App.Features.WbsHierarchy.AssignWbsElements;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.GetHierarchy;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.GetRules;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.GetWbsElements;
-using StockConsumptionPlanner.App.Features.WbsHierarchy.GetWbsPaths;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.ManageNodes;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.ManageRules;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.PreviewRule;
@@ -354,7 +353,7 @@ public sealed class WbsHierarchyHandlersTests
     }
 
     [Fact]
-    public async Task Paths_ListAssignedValuesWithLevelsAndEmptyNoYear()
+    public async Task NoYearValue_MarksTheConfiguredYearOnElements()
     {
         await using ConsumptionPlanTestHost host = await StartAsync(noYearValue: "00");
         await host.ImportAsync(
@@ -364,16 +363,12 @@ public sealed class WbsHierarchyHandlersTests
         WbsNodeDto legacy = await host.CreateNodeAsync("Legacy", main.Id);
         await host.CreateRuleAsync(legacy.Id, new WbsRulePattern(TypeCode: "PSO"));
 
-        WbsPathDto path = Assert.Single(await host.Get<GetWbsPathsHandler>().GetAsync());
+        IReadOnlyList<WbsElementDto> elements = await ListAsync(host, new GetWbsElementsQuery());
+        WbsElementDto noYear = elements.Single(e => e.WbsElement == "PSO-UA10-00-D0200.01");
 
-        Assert.Equal("PSO-UA10-00-D0200.01", path.WbsElement);
-        Assert.Equal(string.Empty, path.Year);
-        Assert.Equal(WbsResolutionSource.Rule, path.ResolvedBy);
-        Assert.Equal(
-            ("Main factory", "Legacy", (string?)null, (string?)null, (string?)null),
-            (path.Level1, path.Level2, path.Level3, path.Level4, path.Level5));
-        Assert.True((await ListAsync(host, new GetWbsElementsQuery()))
-            .Single(e => e.WbsElement == path.WbsElement).IsNoYear);
+        Assert.True(noYear.IsNoYear);
+        Assert.Equal(legacy.Id, noYear.NodeId);
+        Assert.False(elements.Single(e => e.WbsElement == OtherWbs).IsNoYear);
     }
 
     private static WbsRuleRequest RuleRequest(

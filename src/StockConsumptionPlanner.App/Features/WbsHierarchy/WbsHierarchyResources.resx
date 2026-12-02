@@ -47,15 +47,6 @@
   <data name="Intro" xml:space="preserve">
     <value>Build a tree of up to {0} levels and map WBS elements from the current stock report onto it, by exact value or by segment rules.</value>
   </data>
-  <data name="ViewSwitch" xml:space="preserve">
-    <value>View</value>
-  </data>
-  <data name="ViewHierarchy" xml:space="preserve">
-    <value>Hierarchy</value>
-  </data>
-  <data name="ViewPaths" xml:space="preserve">
-    <value>Paths for Power BI</value>
-  </data>
   <data name="Close" xml:space="preserve">
     <value>Close</value>
   </data>
@@ -340,21 +331,6 @@
   </data>
   <data name="Next" xml:space="preserve">
     <value>Next</value>
-  </data>
-  <data name="PathsIntro" xml:space="preserve">
-    <value>One row per assigned WBS element with its tree path. Power BI joins this table on the WBS element.</value>
-  </data>
-  <data name="OpenPathsJson" xml:space="preserve">
-    <value>Open JSON</value>
-  </data>
-  <data name="NoPaths" xml:space="preserve">
-    <value>No WBS element is assigned yet.</value>
-  </data>
-  <data name="ColumnLevel" xml:space="preserve">
-    <value>Level {0}</value>
-  </data>
-  <data name="PathsFooter" xml:space="preserve">
-    <value>Shown {0} of {1}</value>
   </data>
   <data name="SourceExact" xml:space="preserve">
     <value>Exact</value>

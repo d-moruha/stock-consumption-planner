@@ -12,20 +12,6 @@
             <h1 class="h3 mb-1">@L["Title"]</h1>
             <p class="text-muted mb-0">@L["Intro", WbsHierarchyRules.MaxDepth]</p>
         </div>
-        <div class="btn-group" role="group" aria-label="@L["ViewSwitch"]">
-            <button type="button" id="wbsViewHierarchy"
-                    class="@ViewButtonClass(PageView.Hierarchy)"
-                    aria-pressed="@(_view == PageView.Hierarchy ? "true" : "false")"
-                    @onclick="() => _view = PageView.Hierarchy">
-                @L["ViewHierarchy"]
-            </button>
-            <button type="button" id="wbsViewPaths"
-                    class="@ViewButtonClass(PageView.Paths)"
-                    aria-pressed="@(_view == PageView.Paths ? "true" : "false")"
-                    @onclick="() => _view = PageView.Paths">
-                @L["ViewPaths"]
-            </button>
-        </div>
     </div>
 
     @if (_status is not null)
@@ -42,10 +28,6 @@
     @if (_hierarchy is null)
     {
         <p class="text-muted">@L["Loading"]</p>
-    }
-    else if (_view == PageView.Paths)
-    {
-        <WbsPathsView Revision="_hierarchy.Revision" />
     }
     else
     {
@@ -186,17 +168,10 @@
     private int? _selectedId;
     private readonly HashSet<int> _expanded = [];
     private bool _initialExpandDone;
-    private PageView _view = PageView.Hierarchy;
     private DialogKind _dialog = DialogKind.None;
     private string? _dialogError;
     private WbsStatus? _status;
     private bool _isBusy;
-
-    private enum PageView
-    {
-        Hierarchy,
-        Paths
-    }
 
     private enum DialogKind
     {
@@ -246,11 +221,6 @@
     {
         await ReloadAsync();
         _status = new WbsStatus(L["StaleReloaded"], true);
-    }
-
-    private string ViewButtonClass(PageView view)
-    {
-        return _view == view ? "btn btn-sm btn-primary" : "btn btn-sm btn-outline-primary";
     }
 
     private static bool CanDelete(WbsNodeDto node)

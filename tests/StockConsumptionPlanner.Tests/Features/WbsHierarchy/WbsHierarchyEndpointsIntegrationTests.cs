@@ -195,15 +195,6 @@ public sealed class WbsHierarchyEndpointsIntegrationTests(
                 HttpStatusCode.BadRequest,
                 WbsHierarchyErrorCode.Validation);
 
-            using JsonDocument paths =
-                JsonDocument.Parse(await client.GetStringAsync($"{Api}/paths"));
-            Assert.Equal(2, paths.RootElement.GetArrayLength());
-            JsonElement first = paths.RootElement[0];
-            Assert.Equal("PMO-UA20-25-D0100.01", first.GetProperty("wbsElement").GetString());
-            Assert.Equal("Rule", first.GetProperty("resolvedBy").GetString());
-            Assert.Equal("Main factory", first.GetProperty("level1").GetString());
-            Assert.Equal(JsonValueKind.Null, first.GetProperty("level2").ValueKind);
-
             WbsRulesDto? rules = await client.GetFromJsonAsync<WbsRulesDto>($"{Api}/rules");
             HttpResponseMessage deletedRule = await client.DeleteAsync(
                 $"{Api}/rules/{ruleDto.Id}?revision={rules!.Revision}");

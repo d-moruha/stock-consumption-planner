@@ -695,14 +695,6 @@ h1:focus {
     padding-left: 5.75rem;
 }
 
-.wbs-paths-card {
-    flex: 1 1 auto;
-}
-
-.wbs-paths-search {
-    max-width: 18rem;
-}
-
 @media (max-width: 1199.98px) {
     .wbs-segment-grid {
         grid-template-columns: repeat(3, minmax(4.5rem, 1fr));

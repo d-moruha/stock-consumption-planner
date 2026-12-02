@@ -219,33 +219,6 @@ public sealed class WbsHierarchyPageTests : BunitContext
         Assert.Equal("Рік — 2 цифри.", page.Find("#wbsRuleProblem").TextContent);
     }
 
-    [Fact]
-    public async Task PathsView_ShowsLevelsOfAssignedValues()
-    {
-        using CultureScope _ = new(PlannerCultures.English);
-        await using ConsumptionPlanTestHost host = await StartAsync();
-        await host.ImportAsync(
-            WbsStock("0049000001", ServiceWbs),
-            WbsStock("0049000002", OtherWbs, sourceRow: 3));
-        WbsNodeDto main = await host.CreateNodeAsync("Main factory");
-        WbsNodeDto services = await host.CreateNodeAsync("Services", main.Id);
-        await host.CreateRuleAsync(services.Id, new WbsRulePattern(TypeCode: "PMO"));
-        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
-        page.WaitForElement(".wbs-tree");
-
-        page.Find("#wbsViewPaths").Click();
-
-        page.WaitForElement("#wbsPathsTable");
-        IElement row = Assert.Single(page.FindAll("#wbsPathsTable tbody tr"));
-        Assert.Equal(
-            [
-                ServiceWbs, "PMO", "UA20", "25", "D0100", "01", "Rule",
-                "Main factory", "Services", "", "", ""
-            ],
-            row.QuerySelectorAll("td").Select(cell => cell.TextContent.Trim()));
-        Assert.Equal("Level 5", page.FindAll("#wbsPathsTable th").Last().TextContent);
-    }
-
     private IRenderedComponent<WbsHierarchyPage> RenderPage(ConsumptionPlanTestHost host)
     {
         Services.AddFallbackServiceProvider(host.Services);

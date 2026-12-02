@@ -47,15 +47,6 @@
   <data name="Intro" xml:space="preserve">
     <value>Побудуйте дерево до {0} рівнів і прив’яжіть до нього СПП-елементи з поточного звіту залишків — точним значенням або правилами за сегментами.</value>
   </data>
-  <data name="ViewSwitch" xml:space="preserve">
-    <value>Подання</value>
-  </data>
-  <data name="ViewHierarchy" xml:space="preserve">
-    <value>Ієрархія</value>
-  </data>
-  <data name="ViewPaths" xml:space="preserve">
-    <value>Шляхи для Power BI</value>
-  </data>
   <data name="Close" xml:space="preserve">
     <value>Закрити</value>
   </data>
@@ -340,21 +331,6 @@
   </data>
   <data name="Next" xml:space="preserve">
     <value>Наступна</value>
-  </data>
-  <data name="PathsIntro" xml:space="preserve">
-    <value>Один рядок на кожен призначений СПП-елемент із шляхом у дереві. Power BI з’єднує цю таблицю за СПП-елементом.</value>
-  </data>
-  <data name="OpenPathsJson" xml:space="preserve">
-    <value>Відкрити JSON</value>
-  </data>
-  <data name="NoPaths" xml:space="preserve">
-    <value>Жоден СПП-елемент ще не призначено.</value>
-  </data>
-  <data name="ColumnLevel" xml:space="preserve">
-    <value>Рівень {0}</value>
-  </data>
-  <data name="PathsFooter" xml:space="preserve">
-    <value>Показано {0} з {1}</value>
   </data>
   <data name="SourceExact" xml:space="preserve">
     <value>Точна прив’язка</value>

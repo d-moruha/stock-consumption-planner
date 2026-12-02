@@ -3,7 +3,6 @@ using StockConsumptionPlanner.App.Features.WbsHierarchy.AssignWbsElements;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.GetHierarchy;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.GetRules;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.GetWbsElements;
-using StockConsumptionPlanner.App.Features.WbsHierarchy.GetWbsPaths;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.ManageNodes;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.ManageRules;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.PreviewRule;
@@ -39,7 +38,6 @@ public static class WbsHierarchyFeatureExtensions
         services.AddSingleton<GetRulesHandler>();
         services.AddSingleton<ManageRulesHandler>();
         services.AddSingleton<PreviewRuleHandler>();
-        services.AddSingleton<GetWbsPathsHandler>();
 
         return services;
     }
@@ -57,7 +55,6 @@ public static class WbsHierarchyFeatureExtensions
         group.MapGetRulesEndpoint();
         group.MapManageRulesEndpoints();
         group.MapPreviewRuleEndpoint();
-        group.MapGetWbsPathsEndpoint();
 
         return endpoints;
     }
