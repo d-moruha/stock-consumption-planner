@@ -61,6 +61,7 @@
                         Revision="Revision"
                         Rule="_editingRule"
                         Initial="_editorInitial"
+                        AncestorRules="AncestorRulePatterns"
                         OnSaved="OnRuleSavedAsync"
                         OnStale="OnStale"
                         OnCancel="CloseEditor" />
@@ -224,6 +225,26 @@
     private IReadOnlyList<WbsRuleDto> NodeRules =>
         _rules?.Rules.Where(rule => rule.NodeId == Node.Id).ToList() ?? [];
 
+    private IReadOnlyList<WbsRulePattern> AncestorRulePatterns
+    {
+        get
+        {
+            List<WbsRuleDto> above = _rules?.Rules
+                .Where(rule => IsAncestor(rule.NodePath))
+                .ToList() ?? [];
+            if (above.Count == 0)
+            {
+                return [];
+            }
+
+            int depth = above.Max(rule => rule.NodePath.Count);
+            return above
+                .Where(rule => rule.NodePath.Count == depth)
+                .Select(ToPattern)
+                .ToList();
+        }
+    }
+
     private WbsRulePattern FilterPattern =>
         new WbsRulePattern(_filterType, _filterFactory, _filterYear, _filterObject).Normalize();
 
@@ -300,6 +321,23 @@
     }
 
     private Task ApplyFiltersAsync() => GoToPageAsync(1);
+
+    private bool IsAncestor(IReadOnlyList<string> path)
+    {
+        return path.Count < Node.Path.Count
+            && path.SequenceEqual(Node.Path.Take(path.Count));
+    }
+
+    private static WbsRulePattern ToPattern(WbsRuleDto rule)
+    {
+        return new WbsRulePattern(
+            rule.TypeCode,
+            rule.Factory,
+            rule.Year,
+            rule.WorkObject,
+            rule.Clarification,
+            rule.SubClarification);
+    }
 
     private void OpenEditor(WbsRuleDto? rule, WbsRulePattern? initial)
     {

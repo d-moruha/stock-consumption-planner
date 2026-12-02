@@ -30,6 +30,24 @@ public sealed class PreviewRuleHandler(
             return WbsHierarchyError.NodeNotFound(id);
         }
 
+        if (nodeId is int ownerId)
+        {
+            IReadOnlyList<WbsRulePattern> ancestors = WbsRuleInheritance.AncestorRules(
+                data.Tree,
+                data.Rules,
+                ownerId);
+            if (!WbsRuleInheritance.TryApply(
+                    normalized,
+                    ancestors,
+                    out WbsRulePattern applied,
+                    out WbsHierarchyError? inherited))
+            {
+                return inherited!;
+            }
+
+            normalized = applied;
+        }
+
         IReadOnlyList<WbsStockSummary> stock =
             await dbContext.LoadActiveWbsStockAsync(cancellationToken);
         return WbsHierarchyResult<WbsRulePreviewDto>.Success(

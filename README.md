@@ -59,7 +59,7 @@ Rules:
 - **Names:** required, at most 200 characters, unique among siblings (case-insensitive, trimmed).
 - **Delete:** only a node without child nodes, exact mappings, and rules.
 - **Resolution:** an exact mapping wins; otherwise the first matching rule in rule order; otherwise the element is unassigned. Values may resolve to a node on any level. Values that do not follow the [WBS element format](#wbs-element-format) are always unassigned and cannot be mapped.
-- **Rules:** segments are type, factory, year, object, detail block 1, and detail block 2; an empty segment matches any value, and detail blocks 3 and later are not compared. A new rule is placed above every rule with fewer filled segments; the order can be changed. The same pattern can exist only once.
+- **Rules:** segments are type, factory, year, object, detail block 1, and detail block 2; an empty segment matches any value, and detail blocks 3 and later are not compared. A child node's rule keeps every segment its parent rule sets and can fill segments the parent left empty; it cannot change a segment the parent set. A new rule is placed above every rule with fewer filled segments; the order can be changed. The same pattern can exist only once.
 - **Mappings** are keyed by the WBS text, so they survive every stock import. A mapped value that is not in the current stock stays listed as "not in stock".
 - **Concurrency:** structure and rule changes carry the hierarchy revision; a stale revision returns `StaleVersion` and the page reloads. Renames check the node version. Exact mappings are last-writer-wins.
 - **Plans** keep no WBS of their own; they reach it through their Active stock row.
@@ -220,7 +220,7 @@ The importer stores the WBS element as free text and does not check this templat
 - `POST /api/wbs-hierarchy/rules` and `PUT /api/wbs-hierarchy/rules/{id}` — Create or change a rule `{ nodeId, typeCode?, factory?, year?, workObject?, clarification?, subClarification?, revision }`.
 - `DELETE /api/wbs-hierarchy/rules/{id}?revision=` and `POST /api/wbs-hierarchy/rules/reorder` (`{ ruleIds, revision }`) — Delete or reorder rules.
 - `GET /api/wbs-hierarchy/rules/preview?nodeId=&typeCode=&factory=&year=&workObject=&clarification=&subClarification=` — Counts the current WBS elements a rule would match and how many of them are assigned to another node now.
-- WBS hierarchy errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicateName` / `DuplicateRule` / `StaleVersion`, 422 `MaxDepthExceeded`, `MoveIntoOwnSubtree`, `NodeNotEmpty`.
+- WBS hierarchy errors are returned as ProblemDetails with a `code` field: 400 `Validation`, 404 `NotFound`, 409 `DuplicateName` / `DuplicateRule` / `StaleVersion`, 422 `MaxDepthExceeded`, `MoveIntoOwnSubtree`, `NodeNotEmpty`, `OverridesInheritedRule`, `RuleNotExtended`, `AmbiguousInheritedRule`.
 - `GET /healthz` — Returns service health and active persistence provider (`Sqlite` by default, or `Postgres`).
 
 ## Stock Report Test Data Generator

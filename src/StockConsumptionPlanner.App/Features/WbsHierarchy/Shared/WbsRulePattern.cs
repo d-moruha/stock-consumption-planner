@@ -42,6 +42,57 @@ public sealed record WbsRulePattern(
                     StringComparison.Ordinal));
     }
 
+    public bool ConflictsWith(WbsRulePattern other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+
+        return Differs(TypeCode, other.TypeCode)
+            || Differs(Factory, other.Factory)
+            || Differs(Year, other.Year)
+            || Differs(WorkObject, other.WorkObject)
+            || Differs(Clarification, other.Clarification)
+            || Differs(SubClarification, other.SubClarification);
+    }
+
+    public bool Refines(WbsRulePattern ancestor)
+    {
+        ArgumentNullException.ThrowIfNull(ancestor);
+
+        return !ConflictsWith(ancestor)
+            && Covers(TypeCode, ancestor.TypeCode)
+            && Covers(Factory, ancestor.Factory)
+            && Covers(Year, ancestor.Year)
+            && Covers(WorkObject, ancestor.WorkObject)
+            && Covers(Clarification, ancestor.Clarification)
+            && Covers(SubClarification, ancestor.SubClarification);
+    }
+
+    public WbsRulePattern MergeUnder(WbsRulePattern ancestor)
+    {
+        ArgumentNullException.ThrowIfNull(ancestor);
+
+        return new WbsRulePattern(
+            ancestor.TypeCode ?? TypeCode,
+            ancestor.Factory ?? Factory,
+            ancestor.Year ?? Year,
+            ancestor.WorkObject ?? WorkObject,
+            ancestor.Clarification ?? Clarification,
+            ancestor.SubClarification ?? SubClarification);
+    }
+
+    public WbsRulePattern Without(WbsRulePattern inherited)
+    {
+        ArgumentNullException.ThrowIfNull(inherited);
+
+        return new WbsRulePattern(
+            inherited.TypeCode is null ? TypeCode : null,
+            inherited.Factory is null ? Factory : null,
+            inherited.Year is null ? Year : null,
+            inherited.WorkObject is null ? WorkObject : null,
+            inherited.Clarification is null ? Clarification : null,
+            inherited.SubClarification is null ? SubClarification : null);
+    }
+
     public WbsRulePattern Normalize()
     {
         return new WbsRulePattern(
@@ -113,6 +164,18 @@ public sealed record WbsRulePattern(
             Show(Year),
             Show(WorkObject)) + "." + Show(Clarification);
         return SubClarification is null ? text : text + "." + SubClarification;
+    }
+
+    private static bool Differs(string? left, string? right)
+    {
+        return left is not null
+            && right is not null
+            && !string.Equals(left, right, StringComparison.Ordinal);
+    }
+
+    private static bool Covers(string? value, string? ancestor)
+    {
+        return ancestor is null || value is not null;
     }
 
     private static bool SegmentMatches(string? pattern, string value)

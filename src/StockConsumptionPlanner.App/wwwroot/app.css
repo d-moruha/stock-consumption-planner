@@ -650,6 +650,10 @@ h1:focus {
     text-transform: uppercase;
 }
 
+.wbs-segment-inherited {
+    background: #eef3f9;
+}
+
 .wbs-rule-editor {
     border: 1px solid #c9daf0;
     background: #f8fbff;

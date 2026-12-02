@@ -371,6 +371,54 @@ public sealed class WbsHierarchyHandlersTests
         Assert.False(elements.Single(e => e.WbsElement == OtherWbs).IsNoYear);
     }
 
+    [Fact]
+    public async Task ChildRule_InheritsParentSegmentsAndCannotOverrideThem()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto parent = await host.CreateNodeAsync("Services");
+        WbsNodeDto child = await host.CreateNodeAsync("Department", parent.Id);
+        WbsRuleDto parentRule = await host.CreateRuleAsync(
+            parent.Id,
+            new WbsRulePattern(TypeCode: "PMO"));
+        ManageRulesHandler handler = host.Get<ManageRulesHandler>();
+
+        WbsHierarchyResult<WbsRuleDto> extended = await handler.CreateAsync(
+            Request(child.Id, await host.RevisionAsync(), workObject: "D0100"));
+        WbsHierarchyResult<WbsRuleDto> overridden = await handler.CreateAsync(
+            Request(child.Id, await host.RevisionAsync(), typeCode: "PRI", workObject: "D0200"));
+        WbsHierarchyResult<WbsRuleDto> unchanged = await handler.CreateAsync(
+            Request(child.Id, await host.RevisionAsync(), typeCode: "PMO"));
+
+        Assert.Equal("PMO-*-*-D0100.*", extended.Value?.Pattern);
+        Assert.Equal(WbsHierarchyErrorCode.OverridesInheritedRule, overridden.Error?.Code);
+        Assert.Equal(WbsHierarchyErrorCode.RuleNotExtended, unchanged.Error?.Code);
+
+        WbsHierarchyResult<WbsRuleDto> changed = await handler.UpdateAsync(
+            parentRule.Id,
+            Request(parent.Id, await host.RevisionAsync(), typeCode: "PRI"));
+        Assert.True(changed.IsSuccess, changed.Error?.Message);
+        WbsRuleDto childRule = (await host.Get<GetRulesHandler>().GetAsync()).Rules
+            .Single(rule => rule.NodeId == child.Id);
+        Assert.Equal("PRI-*-*-D0100.*", childRule.Pattern);
+    }
+
+    private static WbsRuleRequest Request(
+        int nodeId,
+        int revision,
+        string? typeCode = null,
+        string? workObject = null)
+    {
+        return new WbsRuleRequest(
+            nodeId,
+            typeCode,
+            null,
+            null,
+            workObject,
+            null,
+            null,
+            revision);
+    }
+
     private static WbsRuleRequest RuleRequest(
         int nodeId,
         int revision,

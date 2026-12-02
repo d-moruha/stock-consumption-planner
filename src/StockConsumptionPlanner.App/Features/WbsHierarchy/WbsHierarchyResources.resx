@@ -186,7 +186,7 @@
     <value>Edit rule</value>
   </data>
   <data name="RuleEditorHint" xml:space="preserve">
-    <value>Leave a segment empty to match any value. A new rule goes above every rule with fewer filled segments.</value>
+    <value>A child rule keeps the segments its parent set and can fill segments the parent left empty. A new rule goes above every rule with fewer filled segments.</value>
   </data>
   <data name="SegmentType" xml:space="preserve">
     <value>Type</value>
@@ -367,6 +367,21 @@
   </data>
   <data name="Error_NodeNotEmpty" xml:space="preserve">
     <value>Only a node without child nodes, WBS mappings, and rules can be deleted.</value>
+  </data>
+  <data name="Error_OverridesInheritedRule" xml:space="preserve">
+    <value>A child rule cannot change a segment the parent rule already sets.</value>
+  </data>
+  <data name="Error_RuleNotExtended" xml:space="preserve">
+    <value>Add a segment the parent rule left empty.</value>
+  </data>
+  <data name="Error_AmbiguousInheritedRule" xml:space="preserve">
+    <value>The parent node has more than one rule. Set a segment that chooses which one to extend.</value>
+  </data>
+  <data name="ExtendParentRule" xml:space="preserve">
+    <value>Parent rule to extend</value>
+  </data>
+  <data name="InheritedSegment" xml:space="preserve">
+    <value>Set by the parent rule</value>
   </data>
   <data name="RuleProblem_NoSegment" xml:space="preserve">
     <value>Fill in at least one segment.</value>

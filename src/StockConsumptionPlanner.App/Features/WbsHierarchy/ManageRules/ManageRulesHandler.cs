@@ -21,7 +21,13 @@ public sealed class ManageRulesHandler(
         WbsHierarchyData data = await dbContext.LoadHierarchyAsync(cancellationToken);
         WbsRulePattern pattern = request.ToPattern();
         WbsHierarchyError? error = data.EnsureRevision(request.Revision)
-            ?? ValidateRule(data, request.NodeId, pattern, exceptRuleId: null);
+            ?? PrepareRule(data, request.NodeId, ref pattern, exceptRuleId: null)
+            ?? WbsRuleInheritance.AdaptDescendants(
+                data.Tree,
+                data.Rules,
+                request.NodeId,
+                oldPattern: null,
+                pattern);
         if (error is not null)
         {
             return error;
@@ -71,7 +77,18 @@ public sealed class ManageRulesHandler(
         }
 
         WbsRulePattern pattern = request.ToPattern();
-        WbsHierarchyError? invalid = ValidateRule(data, request.NodeId, pattern, exceptRuleId: id);
+        WbsRulePattern oldPattern = rule.Pattern;
+        WbsHierarchyError? invalid = PrepareRule(
+            data,
+            request.NodeId,
+            ref pattern,
+            exceptRuleId: id)
+            ?? WbsRuleInheritance.AdaptDescendants(
+                data.Tree,
+                data.Rules,
+                rule.NodeId,
+                oldPattern,
+                pattern);
         if (invalid is not null)
         {
             return invalid;
@@ -152,10 +169,10 @@ public sealed class ManageRulesHandler(
                 await rulesHandler.GetAsync(cancellationToken));
     }
 
-    private static WbsHierarchyError? ValidateRule(
+    private static WbsHierarchyError? PrepareRule(
         WbsHierarchyData data,
         int nodeId,
-        WbsRulePattern pattern,
+        ref WbsRulePattern pattern,
         int? exceptRuleId)
     {
         if (!data.Tree.Contains(nodeId))
@@ -168,8 +185,23 @@ public sealed class ManageRulesHandler(
             return WbsHierarchyError.Validation(message);
         }
 
-        bool duplicate = data.Rules.Any(rule => rule.Id != exceptRuleId && rule.Pattern == pattern);
-        return duplicate ? WbsHierarchyError.DuplicateRule(pattern) : null;
+        IReadOnlyList<WbsRulePattern> ancestors = WbsRuleInheritance.AncestorRules(
+            data.Tree,
+            data.Rules,
+            nodeId);
+        if (!WbsRuleInheritance.TryApply(
+                pattern,
+                ancestors,
+                out WbsRulePattern applied,
+                out WbsHierarchyError? error))
+        {
+            return error;
+        }
+
+        pattern = applied;
+        WbsRulePattern stored = applied;
+        bool duplicate = data.Rules.Any(rule => rule.Id != exceptRuleId && rule.Pattern == stored);
+        return duplicate ? WbsHierarchyError.DuplicateRule(stored) : null;
     }
 
     private static void Renumber(IReadOnlyList<WbsMappingRule> ordered)

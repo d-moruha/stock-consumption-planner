@@ -186,7 +186,7 @@
     <value>Зміна правила</value>
   </data>
   <data name="RuleEditorHint" xml:space="preserve">
-    <value>Порожній сегмент означає будь-яке значення. Нове правило стає вище за правила з меншою кількістю заповнених сегментів.</value>
+    <value>Дочірнє правило зберігає сегменти, задані батьком, і може заповнити ті, що батько залишив порожніми. Нове правило стає вище за правила з меншою кількістю заповнених сегментів.</value>
   </data>
   <data name="SegmentType" xml:space="preserve">
     <value>Тип</value>
@@ -367,6 +367,21 @@
   </data>
   <data name="Error_NodeNotEmpty" xml:space="preserve">
     <value>Видалити можна лише вузол без дочірніх вузлів, прив’язок СПП і правил.</value>
+  </data>
+  <data name="Error_OverridesInheritedRule" xml:space="preserve">
+    <value>Дочірнє правило не може змінити сегмент, який уже задано правилом батька.</value>
+  </data>
+  <data name="Error_RuleNotExtended" xml:space="preserve">
+    <value>Додайте сегмент, який правило батька залишило порожнім.</value>
+  </data>
+  <data name="Error_AmbiguousInheritedRule" xml:space="preserve">
+    <value>Батьківський вузол має кілька правил. Задайте сегмент, який вибирає, яке з них це правило уточнює.</value>
+  </data>
+  <data name="ExtendParentRule" xml:space="preserve">
+    <value>Правило батька для уточнення</value>
+  </data>
+  <data name="InheritedSegment" xml:space="preserve">
+    <value>Задано правилом батька</value>
   </data>
   <data name="RuleProblem_NoSegment" xml:space="preserve">
     <value>Заповніть принаймні один сегмент.</value>

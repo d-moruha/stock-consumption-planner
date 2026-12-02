@@ -101,6 +101,16 @@ public sealed class ManageNodesHandler(
         WbsNode node = data.Nodes[id];
         if (node.ParentId != request.NewParentId)
         {
+            error = WbsRuleInheritance.AdaptMovedSubtree(
+                data.Tree,
+                data.Rules,
+                id,
+                request.NewParentId);
+            if (error is not null)
+            {
+                return error;
+            }
+
             node.ParentId = request.NewParentId;
             node.SortOrder = NextSortOrder(data.Tree, request.NewParentId);
             node.UpdatedAtUtc = timeProvider.GetUtcNow();

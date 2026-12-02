@@ -9,7 +9,10 @@ public enum WbsHierarchyErrorCode
     StaleVersion,
     MaxDepthExceeded,
     MoveIntoOwnSubtree,
-    NodeNotEmpty
+    NodeNotEmpty,
+    OverridesInheritedRule,
+    RuleNotExtended,
+    AmbiguousInheritedRule
 }
 
 public sealed record WbsHierarchyError(WbsHierarchyErrorCode Code, string Message)
@@ -64,6 +67,22 @@ public sealed record WbsHierarchyError(WbsHierarchyErrorCode Code, string Messag
         new(
             WbsHierarchyErrorCode.MoveIntoOwnSubtree,
             "A node cannot be moved under itself or one of its descendants.");
+
+    public static WbsHierarchyError OverridesInheritedRule() =>
+        new(
+            WbsHierarchyErrorCode.OverridesInheritedRule,
+            "A child rule cannot change a segment the parent rule already sets.");
+
+    public static WbsHierarchyError RuleNotExtended() =>
+        new(
+            WbsHierarchyErrorCode.RuleNotExtended,
+            "Add a segment the parent rule left empty.");
+
+    public static WbsHierarchyError AmbiguousInheritedRule() =>
+        new(
+            WbsHierarchyErrorCode.AmbiguousInheritedRule,
+            "The parent node has more than one rule. "
+            + "Set a segment that chooses which one to extend.");
 
     public static WbsHierarchyError NodeNotEmpty() =>
         new(

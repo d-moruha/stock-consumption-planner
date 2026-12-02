@@ -240,6 +240,30 @@ public sealed class WbsHierarchyPageTests : BunitContext
         Assert.Equal("Рік — 2 цифри.", page.Find("#wbsRuleProblem").TextContent);
     }
 
+    [Fact]
+    public async Task ChildRule_KeepsParentSegmentsLocked()
+    {
+        using CultureScope _ = new(PlannerCultures.English);
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto parent = await host.CreateNodeAsync("Services");
+        WbsNodeDto child = await host.CreateNodeAsync("Department", parent.Id);
+        await host.CreateRuleAsync(parent.Id, new WbsRulePattern(TypeCode: "PMO"));
+        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
+        SelectNode(page, child.Id);
+
+        page.Find("#wbsAddRule").Click();
+        IElement type = page.Find("#wbsRuleType");
+        Assert.Equal("PMO", type.GetAttribute("value"));
+        Assert.NotNull(type.GetAttribute("readonly"));
+
+        page.Find("#wbsRuleObject").Change("D0100");
+        page.Find(".wbs-rule-editor .btn-primary").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(
+            "PMO-*-*-D0100.*",
+            page.Find("#wbsRulesTable tbody code").TextContent));
+    }
+
     private IRenderedComponent<WbsHierarchyPage> RenderPage(ConsumptionPlanTestHost host)
     {
         Services.AddFallbackServiceProvider(host.Services);
