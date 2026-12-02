@@ -9,11 +9,15 @@ public enum PlanFulfillmentStatus
     Fulfilled
 }
 
-public sealed record PlanFulfillmentDto(PlanFulfillmentStatus Status, int MatchedDocumentItemCount);
+public sealed record PlanFulfillmentDto(
+    PlanFulfillmentStatus Status,
+    int MatchedDocumentItemCount,
+    decimal MatchedQuantity);
 
 public sealed record FulfillmentCandidate(
     string Material,
     string? Batch,
     string MovementType,
     DateOnly DocumentDate,
-    string? WbsElement);
+    string? WbsElement,
+    decimal Quantity);

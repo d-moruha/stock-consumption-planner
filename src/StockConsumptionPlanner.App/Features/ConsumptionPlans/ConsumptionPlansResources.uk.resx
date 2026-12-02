@@ -347,4 +347,7 @@
   <data name="FulfillmentRuleWbsHierarchy" xml:space="preserve">
     <value>Ієрархія СПП до рівня {0}: {1}</value>
   </data>
+  <data name="FulfillmentQuantity" xml:space="preserve">
+    <value>{0} з {1}</value>
+  </data>
 </root>

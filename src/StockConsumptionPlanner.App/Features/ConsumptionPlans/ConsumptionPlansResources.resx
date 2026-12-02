@@ -347,4 +347,7 @@
   <data name="FulfillmentRuleWbsHierarchy" xml:space="preserve">
     <value>WBS hierarchy to level {0}: {1}</value>
   </data>
+  <data name="FulfillmentQuantity" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
 </root>

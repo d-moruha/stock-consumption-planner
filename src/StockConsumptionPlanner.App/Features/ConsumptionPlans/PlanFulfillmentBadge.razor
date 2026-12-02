@@ -11,6 +11,7 @@ else
         <span class="plan-fulfillment-status badge @BadgeClass" title="@MatchedTitle">
             @StatusLabel
         </span>
+        <span class="plan-fulfillment-quantity small ms-1">@QuantityLabel</span>
         <span class="plan-fulfillment-rule d-block small text-muted">@RuleSummary(rule)</span>
     </span>
 }
@@ -27,6 +28,11 @@ else
 
     private string StatusLabel =>
         L[IsFulfilled ? "FulfillmentFulfilled" : "FulfillmentNotFulfilled"];
+
+    private string QuantityLabel => L[
+        "FulfillmentQuantity",
+        ConsumptionPlanDisplay.FormatQuantity(Plan.Fulfillment?.MatchedQuantity ?? 0m),
+        ConsumptionPlanDisplay.FormatQuantity(Plan.PlannedQuantity)];
 
     private string MatchedTitle =>
         L["FulfillmentMatchedItems", Plan.Fulfillment?.MatchedDocumentItemCount ?? 0];

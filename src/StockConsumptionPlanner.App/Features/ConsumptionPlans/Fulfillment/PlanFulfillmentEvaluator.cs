@@ -37,7 +37,12 @@ public static class PlanFulfillmentEvaluator
 
         return ruled.ToDictionary(
             pair => pair.Plan.Id,
-            pair => Evaluate(pair.Rule, pair.Plan.Target, candidates, CurrentPath));
+            pair => Evaluate(
+                pair.Rule,
+                pair.Plan.Target,
+                pair.Plan.PlannedQuantity,
+                candidates,
+                CurrentPath));
 
         IReadOnlyList<int>? CurrentPath(string wbsElement, int level)
         {
@@ -59,6 +64,7 @@ public static class PlanFulfillmentEvaluator
     public static PlanFulfillmentDto Evaluate(
         PlanFulfillmentRule rule,
         PlanTargetMonth target,
+        decimal plannedQuantity,
         IEnumerable<FulfillmentCandidate> candidates,
         Func<string, int, IReadOnlyList<int>?> currentPath)
     {
@@ -66,11 +72,17 @@ public static class PlanFulfillmentEvaluator
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(currentPath);
 
-        int matched = candidates.Count(candidate =>
-            Matches(rule, target, candidate) && WbsMatches(rule, candidate, currentPath));
+        List<FulfillmentCandidate> matched = candidates
+            .Where(candidate => Matches(rule, target, candidate)
+                && WbsMatches(rule, candidate, currentPath))
+            .ToList();
+        decimal matchedQuantity = matched.Sum(candidate => Math.Abs(candidate.Quantity));
         return new PlanFulfillmentDto(
-            matched > 0 ? PlanFulfillmentStatus.Fulfilled : PlanFulfillmentStatus.NotFulfilled,
-            matched);
+            matched.Count > 0 && matchedQuantity >= plannedQuantity
+                ? PlanFulfillmentStatus.Fulfilled
+                : PlanFulfillmentStatus.NotFulfilled,
+            matched.Count,
+            matchedQuantity);
     }
 
     private static bool Matches(
@@ -140,7 +152,8 @@ public static class PlanFulfillmentEvaluator
                     item.Batch,
                     item.MovementType,
                     item.DocumentDate,
-                    item.WbsElement))
+                    item.WbsElement,
+                    item.Quantity))
                 .ToListAsync(cancellationToken));
         }
 
