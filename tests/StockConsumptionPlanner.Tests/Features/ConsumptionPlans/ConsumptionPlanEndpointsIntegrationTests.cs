@@ -53,7 +53,7 @@ public sealed class ConsumptionPlanEndpointsIntegrationTests : IClassFixture<Web
 
             HttpResponseMessage created = await client.PostAsJsonAsync(
                 "/api/consumption-plans",
-                new CreateConsumptionPlanRequest(2026, "0049000001", "0001", 2026, 12, 4m));
+                new CreateConsumptionPlanRequest("MAT-0049000001", null, null, 2026, 12, 4m));
             Assert.Equal(HttpStatusCode.Created, created.StatusCode);
             ConsumptionPlanDto? plan = await created.Content.ReadFromJsonAsync<ConsumptionPlanDto>();
             Assert.NotNull(plan);
@@ -61,12 +61,12 @@ public sealed class ConsumptionPlanEndpointsIntegrationTests : IClassFixture<Web
 
             HttpResponseMessage duplicate = await client.PostAsJsonAsync(
                 "/api/consumption-plans",
-                new CreateConsumptionPlanRequest(2026, "0049000001", "0001", 2026, 12, 1m));
+                new CreateConsumptionPlanRequest("MAT-0049000001", null, null, 2026, 12, 1m));
             await AssertProblemAsync(duplicate, HttpStatusCode.Conflict, ConsumptionPlanErrorCode.DuplicatePlan);
 
             HttpResponseMessage aboveStock = await client.PostAsJsonAsync(
                 "/api/consumption-plans",
-                new CreateConsumptionPlanRequest(2026, "0049000002", "0001", 2026, 12, 21m));
+                new CreateConsumptionPlanRequest("MAT-0049000002", null, null, 2026, 12, 21m));
             await AssertProblemAsync(aboveStock, HttpStatusCode.UnprocessableEntity, ConsumptionPlanErrorCode.QuantityExceedsStock);
 
             HttpResponseMessage updated = await client.PutAsJsonAsync(

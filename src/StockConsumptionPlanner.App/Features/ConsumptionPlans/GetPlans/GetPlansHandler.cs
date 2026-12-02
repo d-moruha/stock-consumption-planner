@@ -45,28 +45,30 @@ public sealed class GetPlansHandler(
             plans = plans.Where(p =>
                 p.MaterialNumber.Contains(search) ||
                 p.MaterialDescription.Contains(search) ||
-                p.MaterialDocumentNumber.Contains(search));
+                p.BatchNumber.Contains(search) ||
+                p.WbsElement.Contains(search));
         }
 
         int totalCount = await plans.CountAsync(cancellationToken);
 
-        List<PlanWithStock> rows = await WithCurrentStock(dbContext, plans
-                .OrderBy(p => p.TargetYear)
-                .ThenBy(p => p.TargetMonth)
-                .ThenBy(p => p.MaterialDocumentYear)
-                .ThenBy(p => p.MaterialDocumentNumber)
-                .ThenBy(p => p.MaterialDocumentItem)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize))
+        List<ConsumptionPlan> rows = await plans
+            .OrderBy(p => p.TargetYear)
+            .ThenBy(p => p.TargetMonth)
+            .ThenBy(p => p.MaterialNumber)
+            .ThenBy(p => p.BatchNumber)
+            .ThenBy(p => p.WbsElement)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
-
+        Dictionary<StockEntityKey, decimal?> quantities =
+            await StockQuantitiesAsync(dbContext, cancellationToken);
         IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment = await dbContext
-            .EvaluateFulfillmentAsync(
-                rows.Select(r => r.Plan),
-                editPolicy.Today,
-                cancellationToken);
+            .EvaluateFulfillmentAsync(rows, editPolicy.Today, cancellationToken);
         return new PagedResult<ConsumptionPlanDto>(
-            rows.Select(r => readModel.ToDto(r.Plan, r.CurrentStockQuantity, fulfillment)).ToList(),
+            rows.Select(plan => readModel.ToDto(
+                plan,
+                quantities.GetValueOrDefault(plan.Key),
+                fulfillment)).ToList(),
             totalCount,
             page,
             pageSize);
@@ -76,35 +78,26 @@ public sealed class GetPlansHandler(
     {
         await using PlannerDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        PlanWithStock? row = await WithCurrentStock(dbContext, dbContext.ConsumptionPlans.AsNoTracking().Where(p => p.Id == id))
-            .SingleOrDefaultAsync(cancellationToken);
-
-        if (row is null)
+        ConsumptionPlan? plan = await dbContext.ConsumptionPlans
+            .AsNoTracking()
+            .SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
+        if (plan is null)
         {
             return null;
         }
 
+        Dictionary<StockEntityKey, decimal?> quantities =
+            await StockQuantitiesAsync(dbContext, cancellationToken);
         IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
-            await dbContext.EvaluateFulfillmentAsync(
-                [row.Plan],
-                editPolicy.Today,
-                cancellationToken);
-        return readModel.ToDto(row.Plan, row.CurrentStockQuantity, fulfillment);
+            await dbContext.EvaluateFulfillmentAsync([plan], editPolicy.Today, cancellationToken);
+        return readModel.ToDto(plan, quantities.GetValueOrDefault(plan.Key), fulfillment);
     }
 
-    private static IQueryable<PlanWithStock> WithCurrentStock(PlannerDbContext dbContext, IQueryable<ConsumptionPlan> plans)
+    private static async Task<Dictionary<StockEntityKey, decimal?>> StockQuantitiesAsync(
+        PlannerDbContext dbContext,
+        CancellationToken cancellationToken)
     {
-        IQueryable<StockReportItemEntity> activeStock = dbContext.ActiveStockRows();
-        return plans.Select(p => new PlanWithStock(
-            p,
-            activeStock
-                .Where(i => i.MaterialDocumentYear == p.MaterialDocumentYear &&
-                            i.MaterialDocumentNumber == p.MaterialDocumentNumber &&
-                            i.MaterialDocumentItem == p.MaterialDocumentItem)
-                .OrderBy(i => i.Id)
-                .Select(i => (decimal?)i.TotalStockQuantity)
-                .FirstOrDefault()));
+        return (await dbContext.LoadStockEntitiesAsync(cancellationToken))
+            .ToDictionary(entity => entity.Key, entity => entity.TotalQuantity);
     }
-
-    private sealed record PlanWithStock(ConsumptionPlan Plan, decimal? CurrentStockQuantity);
 }

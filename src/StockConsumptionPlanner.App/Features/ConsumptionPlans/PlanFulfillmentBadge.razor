@@ -70,12 +70,7 @@ else
             ? L["FulfillmentRuleNoMovementTypes"]
             : L["FulfillmentRuleMovementTypes", string.Join(", ", rule.MovementTypes)];
         string batch = L["FulfillmentRuleBatch", rule.Batch ?? "—"];
-        string wbs = rule.MatchesByHierarchy
-            ? L[
-                "FulfillmentRuleWbsHierarchy",
-                rule.WbsHierarchyLevel!.Value,
-                string.Join(" / ", rule.WbsPath!.Select(node => node.Name))]
-            : L["FulfillmentRuleWbsStrict", rule.WbsElement ?? "—"];
+        string wbs = L["FulfillmentRuleWbsStrict", rule.WbsElement ?? "—"];
         string closing = L["FulfillmentRuleClosingDay", rule.EffectiveClosingDay];
         return string.Join(" · ", movementTypes, batch, wbs, closing);
     }

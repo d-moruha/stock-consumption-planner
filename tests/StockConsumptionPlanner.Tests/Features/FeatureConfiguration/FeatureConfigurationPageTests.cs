@@ -167,32 +167,6 @@ public sealed class FeatureConfigurationPageTests : BunitContext
     }
 
     [Fact]
-    public async Task ChoosingHierarchyLevelMatching_SavesTheModeAndLevel()
-    {
-        using CultureScope _ = new(PlannerCultures.English);
-        await using ConsumptionPlanTestHost host =
-            await FeatureConfigurationTestHost.StartAsync();
-        IRenderedComponent<FeatureConfigurationPage> page = RenderPage(host);
-        page.WaitForElement("#fulfillmentEmpty");
-        Assert.True(page.Find("#fulfillmentWbsStrict").HasAttribute("checked"));
-        Assert.True(page.Find("#fulfillmentWbsLevel").HasAttribute("disabled"));
-
-        page.Find("#fulfillmentWbsHierarchy").Change(true);
-        page.Find("#fulfillmentWbsLevel").Change("3");
-
-        Assert.False(page.Find("#fulfillmentWbsLevel").HasAttribute("disabled"));
-        Assert.Contains(
-            "on every level from 1 to 3",
-            page.Find("#fulfillmentWbsMatchingHint").TextContent);
-        page.Find(Save).Click();
-        page.WaitForElement("#featureConfigurationStatus");
-        FulfillmentConfigurationDto stored = await host.GetMovementTypesAsync();
-        Assert.Equal(FulfillmentWbsMatching.HierarchyLevel, stored.WbsMatching);
-        Assert.Equal(3, stored.WbsHierarchyLevel);
-        Assert.Empty(page.FindAll("#fulfillmentUnsaved"));
-    }
-
-    [Fact]
     public async Task ChangingTheClosingDay_SavesIt_AndRejectsDaysOutOfRange()
     {
         using CultureScope _ = new(PlannerCultures.English);

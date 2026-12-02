@@ -23,9 +23,11 @@ public sealed class SetFulfillmentConfigurationHandler(
             return validationError!;
         }
 
-        if (ValidateWbsMatching(request) is FeatureConfigurationError wbsError)
+        if (request.FulfillmentClosingDay is < FulfillmentClosing.MinDay or > FulfillmentClosing.MaxDay)
         {
-            return wbsError;
+            return FeatureConfigurationError.Validation(
+                $"The fulfillment closing day must be from {FulfillmentClosing.MinDay} "
+                + $"to {FulfillmentClosing.MaxDay}.");
         }
 
         await using PlannerDbContext dbContext =
@@ -40,10 +42,6 @@ public sealed class SetFulfillmentConfigurationHandler(
         }
 
         settings.Revision++;
-        settings.WbsMatching = request.WbsMatching;
-        settings.WbsHierarchyLevel = request.WbsMatching == FulfillmentWbsMatching.HierarchyLevel
-            ? request.WbsHierarchyLevel
-            : null;
         settings.FulfillmentClosingDay = request.FulfillmentClosingDay;
         List<FulfillmentMovementType> existing = await dbContext.FulfillmentMovementTypes
             .ToListAsync(cancellationToken);
@@ -70,33 +68,6 @@ public sealed class SetFulfillmentConfigurationHandler(
 
         return FeatureConfigurationResult<FulfillmentConfigurationDto>.Success(
             await dbContext.LoadFulfillmentConfigurationAsync(cancellationToken));
-    }
-
-    private static FeatureConfigurationError? ValidateWbsMatching(
-        SetFulfillmentConfigurationRequest request)
-    {
-        if (!Enum.IsDefined(request.WbsMatching))
-        {
-            return FeatureConfigurationError.Validation(
-                $"Unknown WBS matching '{request.WbsMatching}'.");
-        }
-
-        if (request.WbsMatching == FulfillmentWbsMatching.HierarchyLevel
-            && request.WbsHierarchyLevel is not (>= 1 and <= WbsHierarchyRules.MaxDepth))
-        {
-            return FeatureConfigurationError.Validation(
-                $"WBS hierarchy matching needs a level from 1 to {WbsHierarchyRules.MaxDepth}.");
-        }
-
-        if (request.FulfillmentClosingDay is < FulfillmentClosing.MinDay
-            or > FulfillmentClosing.MaxDay)
-        {
-            return FeatureConfigurationError.Validation(
-                $"The fulfillment closing day must be from {FulfillmentClosing.MinDay} "
-                + $"to {FulfillmentClosing.MaxDay}.");
-        }
-
-        return null;
     }
 
     private static HashSet<string>? Normalize(

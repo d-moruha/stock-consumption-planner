@@ -18,10 +18,6 @@ public sealed class FeatureConfigurationSettings
 
     public int Revision { get; set; }
 
-    public FulfillmentWbsMatching WbsMatching { get; set; } = FulfillmentWbsMatching.Strict;
-
-    public int? WbsHierarchyLevel { get; set; }
-
     public int FulfillmentClosingDay { get; set; } = FulfillmentClosing.DefaultDay;
 }
 
@@ -46,15 +42,10 @@ public sealed class FeatureConfigurationSettingsConfiguration
         entity.HasKey(settings => settings.Id);
         entity.Property(settings => settings.Id).ValueGeneratedNever();
         entity.Property(settings => settings.Revision).IsConcurrencyToken();
-        entity.Property(settings => settings.WbsMatching)
-            .HasConversion<string>()
-            .HasMaxLength(32)
-            .IsRequired();
         entity.HasData(new FeatureConfigurationSettings
         {
             Id = FeatureConfigurationSettings.SingletonId,
             Revision = 0,
-            WbsMatching = FulfillmentWbsMatching.Strict,
             FulfillmentClosingDay = FulfillmentClosing.DefaultDay
         });
     }

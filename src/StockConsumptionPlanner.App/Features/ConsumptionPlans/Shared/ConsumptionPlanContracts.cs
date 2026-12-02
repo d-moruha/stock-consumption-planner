@@ -4,13 +4,12 @@ namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 
 public sealed record ConsumptionPlanDto(
     int Id,
-    int MaterialDocumentYear,
-    string MaterialDocumentNumber,
-    string MaterialDocumentItem,
+    string MaterialNumber,
+    string BatchNumber,
+    string WbsElement,
     int TargetYear,
     int TargetMonth,
     decimal PlannedQuantity,
-    string MaterialNumber,
     string MaterialDescription,
     decimal? CurrentStockQuantity,
     bool ExceedsStock,

@@ -67,13 +67,11 @@ internal static class PlanFulfillmentTestHost
 
     public static async Task ConfigureAsync(
         this ConsumptionPlanTestHost host,
-        FulfillmentWbsMatching wbsMatching,
-        int? wbsHierarchyLevel,
         params string[] movementTypes)
     {
         int revision = (await host.GetMovementTypesAsync()).Revision;
-        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
-            .SetFulfillmentAsync(revision, wbsMatching, wbsHierarchyLevel, movementTypes);
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
+            await host.SetMovementTypesAsync(revision, movementTypes);
         Assert.True(result.IsSuccess, result.Error?.Message);
     }
 
@@ -113,13 +111,15 @@ internal static class PlanFulfillmentTestHost
         string document,
         int targetYear = 2026,
         int targetMonth = 12,
-        decimal plannedQuantity = 1m)
+        decimal plannedQuantity = 1m,
+        string? batch = Batch,
+        string? wbsElement = PlanWbs)
     {
         ConsumptionPlanResult<ConsumptionPlanDto> result = await host.Get<CreatePlanHandler>()
             .HandleAsync(new CreateConsumptionPlanRequest(
-                2026,
-                document,
-                "0001",
+                MaterialOf(document),
+                batch,
+                wbsElement,
                 targetYear,
                 targetMonth,
                 plannedQuantity));

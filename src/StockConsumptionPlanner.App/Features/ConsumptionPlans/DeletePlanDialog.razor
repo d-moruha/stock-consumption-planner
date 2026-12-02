@@ -60,8 +60,8 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private StockDocumentKey PlanKey =>
-        new(Plan.MaterialDocumentYear, Plan.MaterialDocumentNumber, Plan.MaterialDocumentItem);
+    private StockEntityKey PlanKey =>
+        StockEntityKey.From(Plan.MaterialNumber, Plan.BatchNumber, Plan.WbsElement);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

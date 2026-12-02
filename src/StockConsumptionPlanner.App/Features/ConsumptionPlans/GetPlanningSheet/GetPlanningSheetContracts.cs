@@ -20,22 +20,37 @@ public sealed record PlanningSheetQuery(
     PlanningSheetSort Sort = PlanningSheetSort.StockValueDescending);
 
 public sealed record PlanningSheetRowDto(
-    int SourceRowNumber,
-    int MaterialDocumentYear,
-    string MaterialDocumentNumber,
-    string MaterialDocumentItem,
     string MaterialNumber,
     string MaterialDescription,
-    string? WbsElement,
-    string? StorageLocation,
+    string BatchNumber,
+    string WbsElement,
     decimal? CurrentStockQuantity,
     decimal? UnplannedQuantity,
     decimal? TotalStockValue,
     ConsumptionPlanDto? Plan,
     IReadOnlyList<ConsumptionPlanDto> Plans,
+    IReadOnlyList<StockEntityMember> Members,
     DateOnly? GoodsReceiptDate,
     DateOnly? StockCreationDate,
-    int? StockAgeDays);
+    int? StockAgeDays)
+{
+    public int SourceRowNumber => Members.Min(member => member.SourceRowNumber);
+
+    public string MaterialDocumentNumber => Members
+        .OrderBy(member => member.SourceRowNumber)
+        .First()
+        .MaterialDocumentNumber;
+
+    public string MaterialDocumentItem => Members
+        .OrderBy(member => member.SourceRowNumber)
+        .First()
+        .MaterialDocumentItem;
+
+    public int MaterialDocumentYear => Members
+        .OrderBy(member => member.SourceRowNumber)
+        .First()
+        .MaterialDocumentYear;
+}
 
 public sealed record PlanningSheetDto(
     int TargetYear,

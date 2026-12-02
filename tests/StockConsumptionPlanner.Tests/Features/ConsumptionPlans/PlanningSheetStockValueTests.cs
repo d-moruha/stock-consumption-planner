@@ -146,9 +146,9 @@ public sealed class PlanningSheetStockValueTests
         CreatePlanHandler handler = host.Get<CreatePlanHandler>();
         ConsumptionPlanResult<ConsumptionPlanDto> result = await handler.HandleAsync(
             new CreateConsumptionPlanRequest(
-                2026,
-                documentNumber,
-                "0001",
+                $"MAT-{documentNumber}",
+                null,
+                null,
                 targetYear,
                 targetMonth,
                 quantity));

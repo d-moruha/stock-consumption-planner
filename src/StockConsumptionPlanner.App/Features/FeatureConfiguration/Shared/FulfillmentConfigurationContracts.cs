@@ -2,13 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 
-[JsonConverter(typeof(JsonStringEnumConverter))]
-public enum FulfillmentWbsMatching
-{
-    Strict,
-    HierarchyLevel
-}
-
 public static class FulfillmentClosing
 {
     public const int DefaultDay = 15;
@@ -26,8 +19,6 @@ public sealed record FulfillmentMovementTypeDto(
 
 public sealed record FulfillmentConfigurationDto(
     int Revision,
-    FulfillmentWbsMatching WbsMatching,
-    int? WbsHierarchyLevel,
     IReadOnlyList<FulfillmentMovementTypeDto> MovementTypes,
     int FulfillmentClosingDay = FulfillmentClosing.DefaultDay)
 {
@@ -38,6 +29,4 @@ public sealed record FulfillmentConfigurationDto(
 
 public sealed record FulfillmentRuleSettings(
     IReadOnlyList<string> MovementTypes,
-    FulfillmentWbsMatching WbsMatching,
-    int? WbsHierarchyLevel,
     int FulfillmentClosingDay = FulfillmentClosing.DefaultDay);

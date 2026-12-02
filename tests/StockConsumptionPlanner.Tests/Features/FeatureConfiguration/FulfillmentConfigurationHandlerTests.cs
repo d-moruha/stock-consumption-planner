@@ -17,26 +17,8 @@ public sealed class FulfillmentConfigurationHandlerTests
         FulfillmentConfigurationDto result = await host.GetMovementTypesAsync();
 
         Assert.Equal(0, result.Revision);
-        Assert.Equal(FulfillmentWbsMatching.Strict, result.WbsMatching);
-        Assert.Null(result.WbsHierarchyLevel);
         Assert.Equal(15, result.FulfillmentClosingDay);
         Assert.Empty(result.MovementTypes);
-    }
-
-    [Fact]
-    public async Task Set_HierarchyLevel_StoresTheModeAndLevel()
-    {
-        await using ConsumptionPlanTestHost host =
-            await FeatureConfigurationTestHost.StartAsync();
-
-        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
-            .SetFulfillmentAsync(0, FulfillmentWbsMatching.HierarchyLevel, 2, "261");
-
-        Assert.True(result.IsSuccess, result.Error?.Message);
-        FulfillmentConfigurationDto reloaded = await host.GetMovementTypesAsync();
-        Assert.Equal(FulfillmentWbsMatching.HierarchyLevel, reloaded.WbsMatching);
-        Assert.Equal(2, reloaded.WbsHierarchyLevel);
-        Assert.Equal(["261"], reloaded.Selected);
     }
 
     [Theory]
@@ -75,37 +57,6 @@ public sealed class FulfillmentConfigurationHandlerTests
 
         Assert.Equal(FeatureConfigurationErrorCode.Validation, result.Error?.Code);
         Assert.Equal(15, (await host.GetMovementTypesAsync()).FulfillmentClosingDay);
-    }
-
-    [Fact]
-    public async Task Set_Strict_DropsTheLevel()
-    {
-        await using ConsumptionPlanTestHost host =
-            await FeatureConfigurationTestHost.StartAsync();
-        await host.SetFulfillmentAsync(0, FulfillmentWbsMatching.HierarchyLevel, 2);
-
-        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
-            .SetFulfillmentAsync(1, FulfillmentWbsMatching.Strict, 3);
-
-        Assert.True(result.IsSuccess, result.Error?.Message);
-        Assert.Equal(FulfillmentWbsMatching.Strict, result.Value!.WbsMatching);
-        Assert.Null(result.Value.WbsHierarchyLevel);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData(0)]
-    [InlineData(6)]
-    public async Task Set_HierarchyLevelOutOfRange_ReturnsValidation(int? level)
-    {
-        await using ConsumptionPlanTestHost host =
-            await FeatureConfigurationTestHost.StartAsync();
-
-        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
-            .SetFulfillmentAsync(0, FulfillmentWbsMatching.HierarchyLevel, level, "261");
-
-        Assert.Equal(FeatureConfigurationErrorCode.Validation, result.Error?.Code);
-        Assert.Equal(0, (await host.GetMovementTypesAsync()).Revision);
     }
 
     [Fact]

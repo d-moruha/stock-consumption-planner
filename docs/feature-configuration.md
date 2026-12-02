@@ -21,7 +21,7 @@ A plan tracks consumption in its own month only, so its status depends on whethe
 
 The fulfillment percentage is the matched quantity divided by the planned quantity, rounded to one decimal place. It can be above 100%.
 
-- **Input:** the movement types, the WBS matching mode, and the closing day.
+- **Input:** the movement types and the closing day.
 - **Result:** the stored settings. Each new plan copies them into its [fulfillment rule](consumption-plans.md#fulfillment).
 
 Rules:
@@ -44,10 +44,6 @@ Rules:
 - **Default:** no movement type is selected, so no plan can be fulfilled until types are chosen.
 - **Limit:** at most 200 movement types.
 
-### WBS matching
-
-- **Same WBS element (strict, default):** the item's WBS element must equal the plan's. A plan without a WBS element matches only items without one.
-- **Same WBS hierarchy nodes down to level N (1–5):** the item's WBS element must resolve, on the [WBS hierarchy](wbs-hierarchy.md), to the same node as the plan's on every level from 1 to N. The plan's path is stored with the plan when it is created. The item's WBS element is resolved on the hierarchy as it is now. If either path is shorter than N, both paths must still be equal. An item whose WBS element is not on the hierarchy does not match.
-- **Fallback:** when the plan's WBS element is not on the hierarchy at creation, its rule compares WBS elements strictly.
+The item's WBS element must equal the plan's. A plan without a WBS element matches only items without one. Plans belong to a [stock entity](consumption-plans.md#stock-entities), so the WBS element is the group's, not one document row's.
 
 The HTTP endpoints are listed under [API Endpoints](solution.md#api-endpoints).

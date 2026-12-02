@@ -42,11 +42,11 @@ public sealed record ConsumptionPlanError(ConsumptionPlanErrorCode Code, string 
         new(ConsumptionPlanErrorCode.StaleVersion, "The plan was changed by someone else. Reload it and try again.");
 
     public static ConsumptionPlanError DuplicatePlan(
-        StockDocumentKey key,
+        StockEntityKey key,
         PlanTargetMonth target) =>
         new(
             ConsumptionPlanErrorCode.DuplicatePlan,
-            $"A plan for stock record {key} in {target} already exists.");
+            $"A plan for stock {key} in {target} already exists.");
 
     public static ConsumptionPlanError TargetMonthInPast(PlanTargetMonth target) =>
         new(

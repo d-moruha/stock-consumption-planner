@@ -52,7 +52,7 @@ public sealed class ConsumptionPlanDisplayTests
         string message = ConsumptionPlanDisplay.LocalizeError(
             localizer,
             ConsumptionPlanError.StaleVersion(),
-            new StockDocumentKey(2026, "0049000001", "0001"),
+            StockEntityKey.From("MAT-0049000001", null, null),
             new PlanTargetMonth(2026, 12));
 
         Assert.Equal(expected, message);

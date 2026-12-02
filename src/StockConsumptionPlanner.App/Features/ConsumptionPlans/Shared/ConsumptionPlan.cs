@@ -14,11 +14,9 @@ public sealed class ConsumptionPlan
 
     public int Id { get; private set; }
 
-    public int MaterialDocumentYear { get; private set; }
+    public string BatchNumber { get; private set; } = string.Empty;
 
-    public string MaterialDocumentNumber { get; private set; } = string.Empty;
-
-    public string MaterialDocumentItem { get; private set; } = string.Empty;
+    public string WbsElement { get; private set; } = string.Empty;
 
     public int TargetYear { get; private set; }
 
@@ -44,30 +42,28 @@ public sealed class ConsumptionPlan
     public PlanFulfillmentRule? FulfillmentRule =>
         PlanFulfillmentRule.Deserialize(FulfillmentRuleJson);
 
-    public StockDocumentKey Key => new(MaterialDocumentYear, MaterialDocumentNumber, MaterialDocumentItem);
+    public StockEntityKey Key => StockEntityKey.From(MaterialNumber, BatchNumber, WbsElement);
 
     public PlanTargetMonth Target => new(TargetYear, TargetMonth);
 
     public bool IsOrphaned => OrphanedAtUtc.HasValue;
 
     public static ConsumptionPlan Create(
-        StockDocumentKey key,
+        StockEntityKey key,
         PlanTargetMonth target,
         decimal plannedQuantity,
-        string materialNumber,
         string materialDescription,
         DateTimeOffset nowUtc,
         PlanFulfillmentRule? fulfillmentRule = null)
     {
         return new ConsumptionPlan
         {
-            MaterialDocumentYear = key.MaterialDocumentYear,
-            MaterialDocumentNumber = key.MaterialDocumentNumber,
-            MaterialDocumentItem = key.MaterialDocumentItem,
+            MaterialNumber = key.MaterialNumber,
+            BatchNumber = key.BatchNumber,
+            WbsElement = key.WbsElement,
             TargetYear = target.Year,
             TargetMonth = target.Month,
             PlannedQuantity = plannedQuantity,
-            MaterialNumber = materialNumber,
             MaterialDescription = materialDescription,
             CreatedAtUtc = nowUtc,
             UpdatedAtUtc = nowUtc,

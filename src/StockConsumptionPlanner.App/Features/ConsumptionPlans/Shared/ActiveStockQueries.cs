@@ -56,9 +56,9 @@ public static class ActiveStockQueries
 
     public static ConsumptionPlanError? EnsureWithinStock(
         decimal plannedQuantity,
-        ActiveStockRow stock)
+        decimal? stockQuantity)
     {
-        if (stock.TotalStockQuantity is not decimal quantity || plannedQuantity <= quantity)
+        if (stockQuantity is not decimal quantity || plannedQuantity <= quantity)
         {
             return null;
         }

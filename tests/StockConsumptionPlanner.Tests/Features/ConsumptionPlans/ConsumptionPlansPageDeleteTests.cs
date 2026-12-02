@@ -26,14 +26,14 @@ public sealed class ConsumptionPlansPageDeleteTests : BunitContext
     [InlineData(
         PlannerCultures.Ukrainian,
         "Видалити план споживання?",
-        "План для запису 2026/0049000001/0001 на січень 2027\u202Fр. (заплановано: 2,5) "
+        "План для запису MAT-0049000001/—/— на січень 2027\u202Fр. (заплановано: 2,5) "
             + "буде остаточно видалено.",
         "Скасувати",
         "Видалити план")]
     [InlineData(
         PlannerCultures.English,
         "Delete the consumption plan?",
-        "The plan for stock record 2026/0049000001/0001 for January 2027 (2.5 planned) "
+        "The plan for stock record MAT-0049000001/—/— for January 2027 (2.5 planned) "
             + "will be permanently deleted.",
         "Cancel",
         "Delete plan")]
@@ -95,8 +95,8 @@ public sealed class ConsumptionPlansPageDeleteTests : BunitContext
     }
 
     [Theory]
-    [InlineData(PlannerCultures.Ukrainian, "План для запису 2026/0049000001/0001 видалено.")]
-    [InlineData(PlannerCultures.English, "Plan for 2026/0049000001/0001 deleted.")]
+    [InlineData(PlannerCultures.Ukrainian, "План для запису MAT-0049000001/—/— видалено.")]
+    [InlineData(PlannerCultures.English, "Plan for MAT-0049000001/—/— deleted.")]
     public async Task Confirm_DeletesPlanAndClosesDialog(string culture, string status)
     {
         using CultureScope _ = new(culture);
@@ -137,8 +137,7 @@ public sealed class ConsumptionPlansPageDeleteTests : BunitContext
         ConsumptionPlanTestHost host = await StartAsync(November10);
         await host.ImportAsync(Stock("0049000001", 10m));
         ConsumptionPlanResult<ConsumptionPlanDto> created = await host.Get<CreatePlanHandler>()
-            .HandleAsync(new CreateConsumptionPlanRequest(
-                2026, "0049000001", "0001", 2027, 1, 2.5m));
+            .HandleAsync(new CreateConsumptionPlanRequest("MAT-0049000001", null, null, 2027, 1, 2.5m));
         Assert.True(created.IsSuccess, created.Error?.Message);
         return host;
     }

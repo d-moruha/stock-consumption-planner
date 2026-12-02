@@ -48,7 +48,7 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
     {
         using CultureScope _ = new(culture);
         await using ConsumptionPlanTestHost host = await StartAsync();
-        await host.ConfigureAsync(FulfillmentWbsMatching.Strict, null, "261");
+        await host.ConfigureAsync("261");
         await host.ImportAsync(PlanStock(Document));
         await host.CreatePlanAsync(Document);
         await host.ImportMovementsAsync(Movement(MaterialOf(Document)));
@@ -72,16 +72,13 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
     }
 
     [Fact]
-    public async Task Badge_DescribesAHierarchyRule_AndAPlanInProgress()
+    public async Task Badge_DescribesTheStoredRule_AndAPlanInProgress()
     {
         using CultureScope _ = new(PlannerCultures.English);
         await using ConsumptionPlanTestHost host = await StartAsync();
-        WbsNodeDto main = await host.CreateNodeAsync("Main");
-        WbsNodeDto department = await host.CreateNodeAsync("Dept A", main.Id);
-        await host.MapAsync(department.Id, PlanWbs);
-        await host.ConfigureAsync(FulfillmentWbsMatching.HierarchyLevel, 2, "201", "261");
+        await host.ConfigureAsync("201", "261");
         await host.ImportAsync(PlanStock(Document, batch: null));
-        ConsumptionPlanDto plan = await host.CreatePlanAsync(Document);
+        ConsumptionPlanDto plan = await host.CreatePlanAsync(Document, batch: null);
 
         IRenderedComponent<PlanFulfillmentBadge> badge = Render<PlanFulfillmentBadge>(
             parameters => parameters.Add(component => component.Plan, plan));
@@ -94,7 +91,8 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
             "Matching material document items: 0 · Month closes on 1/15/2027",
             badge.Find(".plan-fulfillment-status").GetAttribute("title"));
         Assert.Equal(
-            "Movement types: 201, 261 · Batch: — · WBS hierarchy to level 2: Main / Dept A"
+            "Movement types: 201, 261 · Batch: — · WBS: "
+                + PlanWbs
                 + " · Closes on day 15 of the next month",
             badge.Find(".plan-fulfillment-rule").TextContent.Trim());
     }
@@ -109,7 +107,7 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
     {
         using CultureScope _ = new(culture);
         await using ConsumptionPlanTestHost host = await StartAsync();
-        await host.ConfigureAsync(FulfillmentWbsMatching.Strict, null, "261");
+        await host.ConfigureAsync("261");
         await host.ImportAsync(PlanStock(Document));
         ConsumptionPlanDto created = await host.CreatePlanAsync(Document, plannedQuantity: 2m);
         await host.ImportMovementsAsync(Movement(MaterialOf(Document), quantity: -1m));
@@ -132,13 +130,12 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
         using CultureScope _ = new(PlannerCultures.English);
         ConsumptionPlanDto plan = new(
             1,
-            2026,
-            Document,
-            "0001",
+            MaterialOf(Document),
+            string.Empty,
+            string.Empty,
             2026,
             12,
             1m,
-            MaterialOf(Document),
             "Material",
             10m,
             false,

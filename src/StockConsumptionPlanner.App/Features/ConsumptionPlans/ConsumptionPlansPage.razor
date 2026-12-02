@@ -85,8 +85,8 @@ else
                         <th class="plans-col-description">
                             <span class="plans-col-label">@L["ColumnDescription"]</span>
                         </th>
+                        <th><span class="plans-col-label">@L["ColumnBatch"]</span></th>
                         <th><span class="plans-col-label">@L["ColumnWbs"]</span></th>
-                        <th><span class="plans-col-label">@L["ColumnStorageLocation"]</span></th>
                         <th><span class="plans-col-label">@L["ColumnStock"]</span></th>
                         <th class="stock-balance-col"
                             aria-label="@L["StockBalanceColumn"]"
@@ -126,6 +126,7 @@ else
                                 </span>
                             </button>
                         </th>
+                        <th><span class="plans-col-label">@L["ColumnRows"]</span></th>
                         <th><span class="plans-col-label">@L["ColumnPlans"]</span></th>
                         <th><span class="plans-col-label">@L["ColumnActions"]</span></th>
                     </tr>
@@ -133,17 +134,21 @@ else
                 <tbody>
                     @foreach (PlanningSheetRowDto row in _sheet.Rows.Items)
                     {
-                        StockDocumentKey key = RowKey(row);
+                        StockEntityKey key = RowKey(row);
                         bool isExpanded = row.Plans.Count > 0 && _expanded.Contains(key);
+                        bool rowsOpen = _openRows.Contains(key);
                         string plansId = $"plans-{row.SourceRowNumber}";
-                        <tr @key="key" data-document="@row.MaterialDocumentNumber">
+                        string rowsId = $"rows-{row.SourceRowNumber}";
+                        <tr @key="key"
+                            data-document="@row.MaterialDocumentNumber"
+                            data-documents="@MemberDocuments(row)">
                             <td>@row.MaterialNumber</td>
                             <td class="plans-col-description text-truncate"
                                 title="@row.MaterialDescription">
                                 @row.MaterialDescription
                             </td>
+                            <td class="text-nowrap">@FormatText(row.BatchNumber)</td>
                             <td class="text-nowrap">@FormatText(row.WbsElement)</td>
-                            <td class="text-nowrap">@FormatText(row.StorageLocation)</td>
                             <td class="stock-figure-col">
                                 @FormatQuantity(row.CurrentStockQuantity)
                             </td>
@@ -181,6 +186,15 @@ else
                             <td class="text-end">@ConsumptionPlanDisplay.FormatDays(row.StockAgeDays)</td>
                             <td>
                                 <button type="button"
+                                        class="stock-entity-rows btn btn-sm btn-outline-secondary"
+                                        aria-expanded="@(rowsOpen ? "true" : "false")"
+                                        aria-controls="@rowsId"
+                                        @onclick="() => ToggleRows(key)">
+                                    @L["RowsCount", row.Members.Count]
+                                </button>
+                            </td>
+                            <td>
+                                <button type="button"
                                         class="btn btn-sm btn-outline-secondary dropdown-toggle"
                                         disabled="@(row.Plans.Count == 0)"
                                         aria-expanded="@(isExpanded ? "true" : "false")"
@@ -198,6 +212,14 @@ else
                                 </button>
                             </td>
                         </tr>
+                        @if (rowsOpen)
+                        {
+                            <tr @key="rowsId" id="@rowsId">
+                                <td colspan="13" class="bg-body-tertiary px-4 py-2">
+                                    @RenderMembers(row)
+                                </td>
+                            </tr>
+                        }
                         @if (isExpanded)
                         {
                             <tr @key="plansId" id="@plansId">
@@ -260,7 +282,8 @@ else
     private PlanningSheetSort _sort = PlanningSheetSort.StockValueDescending;
     private int _page = 1;
     private PlanningSheetDto? _sheet;
-    private readonly HashSet<StockDocumentKey> _expanded = new();
+    private readonly HashSet<StockEntityKey> _expanded = new();
+    private readonly HashSet<StockEntityKey> _openRows = new();
     private PlanningSheetRowDto? _dialogRow;
     private ConsumptionPlanDto? _dialogPlan;
     private ConsumptionPlanDto? _deletePlan;
@@ -311,6 +334,35 @@ else
     {
         await LoadAsync();
     }
+
+    private RenderFragment RenderMembers(PlanningSheetRowDto row) =>
+        @<table class="stock-entity-members table table-sm table-borderless align-middle mb-0">
+            <tbody>
+                <tr class="small text-muted">
+                    <th class="bg-transparent">@L["ColumnDocument"]</th>
+                    <th class="bg-transparent">@L["ColumnStorageLocation"]</th>
+                    <th class="bg-transparent text-end">@L["ColumnStock"]</th>
+                    <th class="bg-transparent text-end">@L["ColumnStockValue"]</th>
+                    <th class="bg-transparent">@L["ColumnGoodsReceiptDate"]</th>
+                    <th class="bg-transparent">@L["ColumnStockCreationDate"]</th>
+                </tr>
+                @foreach (StockEntityMember member in row.Members)
+                {
+                    <tr data-document="@member.MaterialDocumentNumber">
+                        <td class="bg-transparent">
+                            <code>@member.MaterialDocumentNumber</code>
+                            / <code>@member.MaterialDocumentItem</code>
+                            / @member.MaterialDocumentYear
+                        </td>
+                        <td class="bg-transparent">@FormatText(member.StorageLocation)</td>
+                        <td class="bg-transparent text-end">@FormatQuantity(member.Quantity)</td>
+                        <td class="bg-transparent text-end">@FormatMoney(member.Value)</td>
+                        <td class="bg-transparent">@ConsumptionPlanDisplay.FormatDate(member.GoodsReceiptDate)</td>
+                        <td class="bg-transparent">@ConsumptionPlanDisplay.FormatDate(member.StockCreationDate)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>;
 
     private RenderFragment RenderPlans(PlanningSheetRowDto row) =>
         @<table class="table table-sm table-borderless align-middle mb-0 bg-transparent">
@@ -426,7 +478,15 @@ else
         await LoadAsync();
     }
 
-    private void ToggleExpanded(StockDocumentKey key)
+    private void ToggleRows(StockEntityKey key)
+    {
+        if (!_openRows.Remove(key))
+        {
+            _openRows.Add(key);
+        }
+    }
+
+    private void ToggleExpanded(StockEntityKey key)
     {
         if (!_expanded.Remove(key))
         {
@@ -471,7 +531,7 @@ else
 
     private async Task OnPlanSavedAsync(ConsumptionPlanDto plan)
     {
-        StockDocumentKey key = PlanKey(plan);
+        StockEntityKey key = PlanKey(plan);
         CloseDialog();
         _expanded.Add(key);
         _isErrorStatus = false;
@@ -521,11 +581,14 @@ else
             PlanPeriod(plan));
     }
 
-    private static StockDocumentKey RowKey(PlanningSheetRowDto row) =>
-        new(row.MaterialDocumentYear, row.MaterialDocumentNumber, row.MaterialDocumentItem);
+    private static StockEntityKey RowKey(PlanningSheetRowDto row) =>
+        StockEntityKey.From(row.MaterialNumber, row.BatchNumber, row.WbsElement);
 
-    private static StockDocumentKey PlanKey(ConsumptionPlanDto plan) =>
-        new(plan.MaterialDocumentYear, plan.MaterialDocumentNumber, plan.MaterialDocumentItem);
+    private static StockEntityKey PlanKey(ConsumptionPlanDto plan) =>
+        StockEntityKey.From(plan.MaterialNumber, plan.BatchNumber, plan.WbsElement);
+
+    private static string MemberDocuments(PlanningSheetRowDto row) =>
+        string.Join(' ', row.Members.Select(member => member.MaterialDocumentNumber));
 
     private static PlanTargetMonth PlanPeriod(ConsumptionPlanDto plan) =>
         new(plan.TargetYear, plan.TargetMonth);

@@ -48,11 +48,11 @@ public sealed class ConsumptionPlanHandlersTests
         await host.ImportAsync(Stock("0049000001", 10m));
 
         ConsumptionPlanResult<ConsumptionPlanDto> result = await host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, " 0049000001 ", " 0001", 2026, 12, 1m));
+            new CreateConsumptionPlanRequest(" MAT-0049000001 ", "  ", null, 2026, 12, 1m));
 
         Assert.True(result.IsSuccess, result.Error?.Message);
-        Assert.Equal("0049000001", result.Value!.MaterialDocumentNumber);
-        Assert.Equal("0001", result.Value.MaterialDocumentItem);
+        Assert.Equal("MAT-0049000001", result.Value!.MaterialNumber);
+        Assert.Equal(string.Empty, result.Value.BatchNumber);
     }
 
     [Fact]
@@ -74,11 +74,11 @@ public sealed class ConsumptionPlanHandlersTests
     {
         await using ConsumptionPlanTestHost host = await StartAsync(October25);
         IDbContextFactory<PlannerDbContext> dbFactory = host.Get<IDbContextFactory<PlannerDbContext>>();
-        StockDocumentKey key = new(2026, "0049000001", "0001");
+        StockEntityKey key = StockEntityKey.From("MAT-0049000001", null, null);
 
         await using PlannerDbContext db = await dbFactory.CreateDbContextAsync();
-        db.ConsumptionPlans.Add(ConsumptionPlan.Create(key, new PlanTargetMonth(2026, 12), 1m, "M", "D", October25));
-        db.ConsumptionPlans.Add(ConsumptionPlan.Create(key, new PlanTargetMonth(2026, 12), 2m, "M", "D", October25));
+        db.ConsumptionPlans.Add(ConsumptionPlan.Create(key, new PlanTargetMonth(2026, 12), 1m, "D", October25));
+        db.ConsumptionPlans.Add(ConsumptionPlan.Create(key, new PlanTargetMonth(2026, 12), 2m, "D", October25));
 
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
@@ -123,7 +123,7 @@ public sealed class ConsumptionPlanHandlersTests
         ConsumptionPlanResult<ConsumptionPlanDto> ambiguous = await CreateAsync(host, "0049000002", 2026, 12, 1m);
 
         Assert.Equal(ConsumptionPlanErrorCode.StockNotActive, missing.Error?.Code);
-        Assert.Equal(ConsumptionPlanErrorCode.AmbiguousStock, ambiguous.Error?.Code);
+        Assert.True(ambiguous.IsSuccess, ambiguous.Error?.Message);
     }
 
     [Fact]
@@ -352,7 +352,7 @@ public sealed class ConsumptionPlanHandlersTests
         decimal quantity)
     {
         return host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, documentNumber, "0001", targetYear, targetMonth, quantity));
+            new CreateConsumptionPlanRequest($"MAT-{documentNumber}", null, null, targetYear, targetMonth, quantity));
     }
 
     private static Task<ConsumptionPlanResult<ConsumptionPlanDto>> UpdateAsync(

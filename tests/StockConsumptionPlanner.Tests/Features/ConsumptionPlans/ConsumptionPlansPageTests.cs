@@ -40,9 +40,10 @@ public sealed class ConsumptionPlansPageTests : BunitContext
         Assert.Empty(page.FindAll("#planMonthInput"));
         Assert.Equal(
             [
-                "Матеріал", "Опис", "СПП-елемент", "Місце збереження", "Залишок", "",
+                "Матеріал", "Опис", "Партія", "СПП-елемент", "Залишок", "",
                 "Незапланована кількість", "Вартість запасу ▼",
-                "Дата надходження", "Дата утворення запасу", "Вік запасу (дн.) ↕", "Плани", "Дії"
+                "Дата надходження", "Дата утворення запасу", "Вік запасу (дн.) ↕",
+                "Рядки", "Плани", "Дії"
             ],
             page.FindAll("thead th").Select(th => CollapseWhitespace(th.TextContent)));
         Assert.All(
@@ -73,19 +74,12 @@ public sealed class ConsumptionPlansPageTests : BunitContext
 
         string headers = CollapseWhitespace(page.Find("thead").TextContent);
         Assert.Contains(wbsHeader, headers);
-        Assert.Contains(storageHeader, headers);
-        string removedHeader = culture == PlannerCultures.Ukrainian ? "Документ" : "Document";
-        Assert.DoesNotContain(removedHeader, headers);
-        Assert.Equal(
-            [
-                ["UA-01-0001.01", "1000"],
-                ["—", "—"]
-            ],
-            page.FindAll("tbody > tr[data-document]").Select(row => new[]
-            {
-                row.QuerySelector("td:nth-child(3)")!.TextContent.Trim(),
-                row.QuerySelector("td:nth-child(4)")!.TextContent.Trim()
-            }));
+        Assert.Contains(
+            "UA-01-0001.01",
+            page.Find("tbody").TextContent);
+        page.Find(".stock-entity-rows").Click();
+        Assert.Contains(storageHeader, page.Find(".stock-entity-members").TextContent);
+        Assert.Contains("1000", page.Find(".stock-entity-members").TextContent);
     }
 
     [Fact]
@@ -104,7 +98,7 @@ public sealed class ConsumptionPlansPageTests : BunitContext
         page.Find(".modal-footer .btn-primary").Click();
 
         page.WaitForAssertion(() => Assert.Empty(page.FindAll(".modal")));
-        Assert.Equal("План для запису 2026/0049000001/0001 на лютий 2027\u202Fр. збережено.",
+        Assert.Equal("План для запису MAT-0049000001/—/— на лютий 2027\u202Fр. збережено.",
             page.Find(".alert-success span").TextContent);
         Assert.Equal(["лютий 2027\u202Fр."], PlanPeriods(page));
 
@@ -143,7 +137,7 @@ public sealed class ConsumptionPlansPageTests : BunitContext
         await using ConsumptionPlanTestHost host = await StartAsync(November10);
         await host.ImportAsync(Stock("0049000001", 10m));
         await host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, "0049000001", "0001", 2027, 1, 2m));
+            new CreateConsumptionPlanRequest("MAT-0049000001", null, null, 2027, 1, 2m));
         IRenderedComponent<ConsumptionPlansPage> page = RenderPage(host);
         page.WaitForElement("table");
 
@@ -236,9 +230,9 @@ public sealed class ConsumptionPlansPageTests : BunitContext
             Stock("0049000002", 4m, sourceRow: 3) with { TotalStockValue = 50m },
             Stock("0049000003", 7m, sourceRow: 4) with { TotalStockValue = 1m });
         await host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, "0049000001", "0001", 2026, 12, 6m));
+            new CreateConsumptionPlanRequest("MAT-0049000001", null, null, 2026, 12, 6m));
         await host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, "0049000001", "0001", 2027, 1, 6m));
+            new CreateConsumptionPlanRequest("MAT-0049000001", null, null, 2027, 1, 6m));
         await host.SetStockFiguresAsync("0049000003", null, null);
         IRenderedComponent<ConsumptionPlansPage> page = RenderPage(host);
         page.WaitForElement("table");

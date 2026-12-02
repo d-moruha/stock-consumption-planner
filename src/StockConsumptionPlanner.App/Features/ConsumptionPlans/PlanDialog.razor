@@ -22,14 +22,12 @@
             </div>
             <div class="modal-body">
                 <dl class="row small mb-3">
-                    <dt class="col-4">@L["ColumnDocument"]</dt>
-                    <dd class="col-8 mb-1">
-                        <code>@Row.MaterialDocumentNumber</code> /
-                        <code>@Row.MaterialDocumentItem</code> /
-                        @Row.MaterialDocumentYear
-                    </dd>
                     <dt class="col-4">@L["ColumnMaterial"]</dt>
                     <dd class="col-8 mb-1">@Row.MaterialNumber — @Row.MaterialDescription</dd>
+                    <dt class="col-4">@L["ColumnBatch"]</dt>
+                    <dd class="col-8 mb-1">@FormatOptional(Row.BatchNumber)</dd>
+                    <dt class="col-4">@L["ColumnWbs"]</dt>
+                    <dd class="col-8 mb-1">@FormatOptional(Row.WbsElement)</dd>
                     <dt class="col-4">@L["ColumnStock"]</dt>
                     <dd class="col-8 mb-0">
                         @ConsumptionPlanDisplay.FormatQuantity(Row.CurrentStockQuantity)
@@ -208,10 +206,7 @@
             _serverError = ConsumptionPlanDisplay.LocalizeError(
                 L,
                 result.Error!,
-                new StockDocumentKey(
-                    Row.MaterialDocumentYear,
-                    Row.MaterialDocumentNumber,
-                    Row.MaterialDocumentItem),
+                StockEntityKey.From(Row.MaterialNumber, Row.BatchNumber, Row.WbsElement),
                 period,
                 quantity);
         }
@@ -237,9 +232,9 @@
         }
 
         return CreateHandler.HandleAsync(new CreateConsumptionPlanRequest(
-            Row.MaterialDocumentYear,
-            Row.MaterialDocumentNumber,
-            Row.MaterialDocumentItem,
+            Row.MaterialNumber,
+            Row.BatchNumber,
+            Row.WbsElement,
             period.Year,
             period.Month,
             quantity));
@@ -257,6 +252,9 @@
     {
         await OnClose.InvokeAsync();
     }
+
+    private static string FormatOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—" : value;
 
     private static string FormatPeriod(PlanTargetMonth period)
     {

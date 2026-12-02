@@ -15,13 +15,12 @@ public sealed class ConsumptionPlanReadModel(PlanEditPolicy editPolicy, Consumpt
 
         return new ConsumptionPlanDto(
             plan.Id,
-            plan.MaterialDocumentYear,
-            plan.MaterialDocumentNumber,
-            plan.MaterialDocumentItem,
+            plan.MaterialNumber,
+            plan.BatchNumber,
+            plan.WbsElement,
             plan.TargetYear,
             plan.TargetMonth,
             plan.PlannedQuantity,
-            plan.MaterialNumber,
             plan.MaterialDescription,
             stockQuantity,
             stockQuantity.HasValue && plan.PlannedQuantity > stockQuantity.Value,

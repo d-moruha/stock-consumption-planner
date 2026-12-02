@@ -71,8 +71,6 @@ public sealed class FeatureConfigurationEndpointsIntegrationTests
             Assert.Equal(
                 [
                     "revision",
-                    "wbsMatching",
-                    "wbsHierarchyLevel",
                     "movementTypes",
                     "fulfillmentClosingDay"
                 ],
@@ -98,8 +96,6 @@ public sealed class FeatureConfigurationEndpointsIntegrationTests
                 new
                 {
                     movementTypes = new[] { "261" },
-                    wbsMatching = "HierarchyLevel",
-                    wbsHierarchyLevel = 2,
                     fulfillmentClosingDay = 10,
                     revision = 0
                 });
@@ -107,10 +103,6 @@ public sealed class FeatureConfigurationEndpointsIntegrationTests
 
             Assert.Equal(HttpStatusCode.OK, put.StatusCode);
             using JsonDocument payload = await ReadJsonAsync(get);
-            Assert.Equal(
-                "HierarchyLevel",
-                payload.RootElement.GetProperty("wbsMatching").GetString());
-            Assert.Equal(2, payload.RootElement.GetProperty("wbsHierarchyLevel").GetInt32());
             Assert.Equal(10, payload.RootElement.GetProperty("fulfillmentClosingDay").GetInt32());
         }
         finally

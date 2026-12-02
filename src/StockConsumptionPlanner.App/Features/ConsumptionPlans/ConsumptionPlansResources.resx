@@ -365,4 +365,13 @@
   <data name="FulfillmentRuleClosingDay" xml:space="preserve">
     <value>Closes on day {0} of the next month</value>
   </data>
+  <data name="ColumnBatch" xml:space="preserve">
+    <value>Batch</value>
+  </data>
+  <data name="ColumnRows" xml:space="preserve">
+    <value>Rows</value>
+  </data>
+  <data name="RowsCount" xml:space="preserve">
+    <value>Rows ({0})</value>
+  </data>
 </root>

@@ -53,7 +53,7 @@ public sealed class UpdatePlanHandler(
         {
             return new ConsumptionPlanError(
                 ConsumptionPlanErrorCode.PlanOrphaned,
-                $"Stock record {plan.Key} is no longer in the current stock report, so the plan is read-only.");
+                $"Stock {plan.Key} is no longer in the current stock report, so the plan is read-only.");
         }
 
         if (!editPolicy.IsWithinEditPeriod(plan.CreatedAtUtc, plan.Target))
@@ -63,13 +63,16 @@ public sealed class UpdatePlanHandler(
                 $"The edit period for this plan ended at {editPolicy.GetEditableUntilUtc(plan.CreatedAtUtc, plan.Target):u}.");
         }
 
-        ConsumptionPlanResult<ActiveStockRow> stock = await dbContext.FindActiveStockRowAsync(plan.Key, cancellationToken);
+        ConsumptionPlanResult<StockEntity> stock =
+            await dbContext.FindStockEntityAsync(plan.Key, cancellationToken);
         if (stock.Error is not null)
         {
             return stock.Error;
         }
 
-        if (ActiveStockQueries.EnsureWithinStock(request.PlannedQuantity, stock.Value!) is { } stockError)
+        if (ActiveStockQueries.EnsureWithinStock(
+                request.PlannedQuantity,
+                stock.Value!.TotalQuantity) is { } stockError)
         {
             return stockError;
         }
@@ -92,7 +95,7 @@ public sealed class UpdatePlanHandler(
 
         plan.UpdateQuantity(
             request.PlannedQuantity,
-            stock.Value!.MaterialNumber,
+            stock.Value!.Key.MaterialNumber,
             stock.Value.MaterialDescription,
             editPolicy.UtcNow);
 
@@ -118,6 +121,6 @@ public sealed class UpdatePlanHandler(
         IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
             await dbContext.EvaluateFulfillmentAsync([plan], editPolicy.Today, cancellationToken);
         return ConsumptionPlanResult<ConsumptionPlanDto>.Success(
-            readModel.ToDto(plan, stock.Value.TotalStockQuantity, fulfillment));
+            readModel.ToDto(plan, stock.Value.TotalQuantity, fulfillment));
     }
 }

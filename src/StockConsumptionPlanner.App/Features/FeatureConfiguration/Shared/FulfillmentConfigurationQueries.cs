@@ -30,8 +30,6 @@ public static class FulfillmentConfigurationQueries
             .ToListAsync(cancellationToken);
         return new FulfillmentRuleSettings(
             movementTypes.Order(StringComparer.Ordinal).ToList(),
-            settings.WbsMatching,
-            settings.WbsHierarchyLevel,
             settings.FulfillmentClosingDay);
     }
 
@@ -85,8 +83,6 @@ public static class FulfillmentConfigurationQueries
             .ToList();
         return new FulfillmentConfigurationDto(
             settings.Revision,
-            settings.WbsMatching,
-            settings.WbsHierarchyLevel,
             types,
             settings.FulfillmentClosingDay);
     }

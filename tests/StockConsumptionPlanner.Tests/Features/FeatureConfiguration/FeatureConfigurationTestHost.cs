@@ -63,19 +63,4 @@ internal static class FeatureConfigurationTestHost
             new SetFulfillmentConfigurationRequest(movementTypes, revision));
     }
 
-    public static Task<FeatureConfigurationResult<FulfillmentConfigurationDto>>
-        SetFulfillmentAsync(
-        this ConsumptionPlanTestHost host,
-        int revision,
-        FulfillmentWbsMatching wbsMatching,
-        int? wbsHierarchyLevel,
-        params string[] movementTypes)
-    {
-        return host.Get<SetFulfillmentConfigurationHandler>().HandleAsync(
-            new SetFulfillmentConfigurationRequest(
-                movementTypes,
-                revision,
-                wbsMatching,
-                wbsHierarchyLevel));
-    }
 }

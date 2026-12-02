@@ -365,4 +365,13 @@
   <data name="FulfillmentRuleClosingDay" xml:space="preserve">
     <value>Закриття: {0}-й день наступного місяця</value>
   </data>
+  <data name="ColumnBatch" xml:space="preserve">
+    <value>Партія</value>
+  </data>
+  <data name="ColumnRows" xml:space="preserve">
+    <value>Рядки</value>
+  </data>
+  <data name="RowsCount" xml:space="preserve">
+    <value>Рядки ({0})</value>
+  </data>
 </root>

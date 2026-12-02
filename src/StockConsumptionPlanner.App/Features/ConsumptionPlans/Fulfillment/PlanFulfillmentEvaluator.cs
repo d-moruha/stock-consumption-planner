@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
-using StockConsumptionPlanner.App.Features.WbsHierarchy.Shared;
 using StockConsumptionPlanner.App.Persistence;
 
 namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
@@ -30,12 +29,6 @@ public static class PlanFulfillmentEvaluator
 
         List<FulfillmentCandidate> candidates =
             await LoadCandidatesAsync(dbContext, ruled, cancellationToken);
-        WbsHierarchyData? hierarchy = ruled.Any(pair => pair.Rule.MatchesByHierarchy)
-            && candidates.Count > 0
-            ? await dbContext.LoadHierarchyAsync(cancellationToken)
-            : null;
-        Dictionary<string, IReadOnlyList<int>?> paths = new(StringComparer.Ordinal);
-
         return ruled.ToDictionary(
             pair => pair.Plan.Id,
             pair => Evaluate(
@@ -43,24 +36,7 @@ public static class PlanFulfillmentEvaluator
                 pair.Plan.Target,
                 pair.Plan.PlannedQuantity,
                 today,
-                candidates,
-                CurrentPath));
-
-        IReadOnlyList<int>? CurrentPath(string wbsElement, int level)
-        {
-            string key = $"{level}|{wbsElement}";
-            if (!paths.TryGetValue(key, out IReadOnlyList<int>? path))
-            {
-                path = hierarchy is null
-                    ? null
-                    : PlanFulfillmentRuleFactory.PathOf(hierarchy, wbsElement, level)
-                        ?.Select(node => node.Id)
-                        .ToList();
-                paths[key] = path;
-            }
-
-            return path;
-        }
+                candidates));
     }
 
     public static PlanFulfillmentDto Evaluate(
@@ -68,16 +44,13 @@ public static class PlanFulfillmentEvaluator
         PlanTargetMonth target,
         decimal plannedQuantity,
         DateOnly today,
-        IEnumerable<FulfillmentCandidate> candidates,
-        Func<string, int, IReadOnlyList<int>?> currentPath)
+        IEnumerable<FulfillmentCandidate> candidates)
     {
         ArgumentNullException.ThrowIfNull(rule);
         ArgumentNullException.ThrowIfNull(candidates);
-        ArgumentNullException.ThrowIfNull(currentPath);
 
         List<FulfillmentCandidate> matched = candidates
-            .Where(candidate => Matches(rule, target, candidate)
-                && WbsMatches(rule, candidate, currentPath))
+            .Where(candidate => Matches(rule, target, candidate))
             .ToList();
         decimal matchedQuantity = matched.Sum(candidate => Math.Abs(candidate.Quantity));
         DateOnly closesOn = rule.ClosesOn(target);
@@ -109,23 +82,11 @@ public static class PlanFulfillmentEvaluator
             && string.Equals(
                 PlanFulfillmentRule.NormalizeText(candidate.Batch),
                 rule.Batch,
+                StringComparison.Ordinal)
+            && string.Equals(
+                PlanFulfillmentRule.NormalizeText(candidate.WbsElement),
+                rule.WbsElement,
                 StringComparison.Ordinal);
-    }
-
-    private static bool WbsMatches(
-        PlanFulfillmentRule rule,
-        FulfillmentCandidate candidate,
-        Func<string, int, IReadOnlyList<int>?> currentPath)
-    {
-        string? wbsElement = PlanFulfillmentRule.NormalizeText(candidate.WbsElement);
-        if (!rule.MatchesByHierarchy)
-        {
-            return string.Equals(wbsElement, rule.WbsElement, StringComparison.Ordinal);
-        }
-
-        return wbsElement is not null
-            && currentPath(wbsElement, rule.WbsHierarchyLevel!.Value) is IReadOnlyList<int> path
-            && path.SequenceEqual(rule.WbsPath!.Select(node => node.Id));
     }
 
     private static async Task<List<FulfillmentCandidate>> LoadCandidatesAsync(

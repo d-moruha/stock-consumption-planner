@@ -1,9 +1,9 @@
 namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.CreatePlan;
 
 public sealed record CreateConsumptionPlanRequest(
-    int MaterialDocumentYear,
-    string MaterialDocumentNumber,
-    string MaterialDocumentItem,
+    string? MaterialNumber,
+    string? BatchNumber,
+    string? WbsElement,
     int TargetYear,
     int TargetMonth,
     decimal PlannedQuantity);
