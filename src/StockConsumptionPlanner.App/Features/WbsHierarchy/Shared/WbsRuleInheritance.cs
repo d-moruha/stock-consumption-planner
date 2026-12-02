@@ -6,7 +6,8 @@ public static class WbsRuleInheritance
         WbsTree tree,
         IReadOnlyList<WbsMappingRule> rules,
         int nodeId,
-        Func<int, int?>? parentOf = null)
+        Func<int, int?>? parentOf = null,
+        Func<WbsMappingRule, WbsRulePattern>? patternOf = null)
     {
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(rules);
@@ -16,7 +17,7 @@ public static class WbsRuleInheritance
         {
             List<WbsRulePattern> found = rules
                 .Where(rule => rule.NodeId == parent)
-                .Select(rule => rule.Pattern)
+                .Select(rule => patternOf is null ? rule.Pattern : patternOf(rule))
                 .ToList();
             if (found.Count > 0)
             {
@@ -127,6 +128,10 @@ public static class WbsRuleInheritance
         return null;
     }
 
+    /// <summary>
+    /// Re-inherits every rule of a moved subtree, top down: segments that came from the old
+    /// parent rule are replaced by the new parent rule, and the rule's own segments are kept.
+    /// </summary>
     public static WbsHierarchyError? AdaptMovedSubtree(
         WbsTree tree,
         IReadOnlyList<WbsMappingRule> rules,
@@ -136,34 +141,70 @@ public static class WbsRuleInheritance
         ArgumentNullException.ThrowIfNull(tree);
         ArgumentNullException.ThrowIfNull(rules);
 
-        foreach (WbsMappingRule rule in rules)
-        {
-            if (!tree.SubtreeOf(movedId).Contains(rule.NodeId))
-            {
-                continue;
-            }
+        Dictionary<int, WbsRulePattern> before =
+            rules.ToDictionary(rule => rule.Id, rule => rule.Pattern);
+        IReadOnlySet<int> subtree = tree.SubtreeOf(movedId);
+        List<WbsMappingRule> moved = rules
+            .Where(rule => subtree.Contains(rule.NodeId))
+            .OrderBy(rule => tree.LevelOf(rule.NodeId))
+            .ThenBy(rule => rule.Position)
+            .ToList();
 
-            IReadOnlyList<WbsRulePattern> ancestors = AncestorRules(
+        foreach (WbsMappingRule rule in moved)
+        {
+            WbsRulePattern old = before[rule.Id];
+            IReadOnlyList<WbsRulePattern> oldAncestors = AncestorRules(
+                tree,
+                rules,
+                rule.NodeId,
+                patternOf: ancestor => before[ancestor.Id]);
+            WbsRulePattern own = OldBase(old, oldAncestors) is WbsRulePattern oldBase
+                ? old.Without(oldBase)
+                : old;
+
+            IReadOnlyList<WbsRulePattern> newAncestors = AncestorRules(
                 tree,
                 rules,
                 rule.NodeId,
                 id => id == movedId ? newParentId : tree.Get(id).ParentId);
             if (!TryApply(
-                    rule.Pattern,
-                    ancestors,
+                    own,
+                    newAncestors,
                     out WbsRulePattern applied,
                     out WbsHierarchyError? error))
             {
                 return error;
             }
 
-            if (applied != rule.Pattern)
+            if (applied.Specificity == 0)
             {
-                rule.Apply(applied);
+                return WbsHierarchyError.RuleNotExtended();
             }
+
+            rule.Apply(applied);
         }
 
-        return null;
+        WbsRulePattern? duplicate = rules
+            .GroupBy(rule => rule.Pattern)
+            .FirstOrDefault(group => group.Count() > 1)?.Key;
+        return duplicate is null ? null : WbsHierarchyError.DuplicateRule(duplicate);
+    }
+
+    private static WbsRulePattern? OldBase(
+        WbsRulePattern pattern,
+        IReadOnlyList<WbsRulePattern> ancestors)
+    {
+        List<WbsRulePattern> candidates = ancestors
+            .Where(ancestor => !pattern.ConflictsWith(ancestor))
+            .ToList();
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        List<WbsRulePattern> refined = candidates.Where(pattern.Refines).ToList();
+        List<WbsRulePattern> pool = refined.Count > 0 ? refined : candidates;
+        return pool.OrderByDescending(ancestor => ancestor.Specificity).First();
     }
 
     private static bool TryChoose(

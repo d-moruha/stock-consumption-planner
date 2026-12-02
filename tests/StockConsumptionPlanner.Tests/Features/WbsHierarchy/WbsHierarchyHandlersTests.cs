@@ -434,6 +434,96 @@ public sealed class WbsHierarchyHandlersTests
         Assert.Equal("I?I-*-*-*.*", overridden.Value?.Pattern);
     }
 
+    [Fact]
+    public async Task Move_ReinheritsFromTheNewParentTopDown()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto services = await host.CreateNodeAsync("Services");
+        WbsNodeDto invest = await host.CreateNodeAsync("Invest");
+        WbsNodeDto dept = await host.CreateNodeAsync("Dept");
+        WbsNodeDto team = await host.CreateNodeAsync("Team", dept.Id);
+        await host.CreateRuleAsync(services.Id, new WbsRulePattern(TypeCode: "PMO"));
+        await host.CreateRuleAsync(invest.Id, new WbsRulePattern("PRI", "UA10"));
+        await host.CreateRuleAsync(dept.Id, new WbsRulePattern(WorkObject: "D0100"));
+        await host.CreateRuleAsync(
+            team.Id,
+            new WbsRulePattern(WorkObject: "D0100", Clarification: "01"));
+
+        Assert.True((await MoveAsync(host, dept.Id, services.Id)).IsSuccess);
+        Assert.Equal(
+            ("PMO-*-*-D0100.*", "PMO-*-*-D0100.01"),
+            await PatternsAsync(host, dept.Id, team.Id));
+
+        Assert.True((await MoveAsync(host, dept.Id, invest.Id)).IsSuccess);
+        Assert.Equal(
+            ("PRI-UA10-*-D0100.*", "PRI-UA10-*-D0100.01"),
+            await PatternsAsync(host, dept.Id, team.Id));
+
+        Assert.True((await MoveAsync(host, dept.Id, null)).IsSuccess);
+        Assert.Equal(
+            ("*-*-*-D0100.*", "*-*-*-D0100.01"),
+            await PatternsAsync(host, dept.Id, team.Id));
+    }
+
+    [Fact]
+    public async Task Move_KeepsOwnOverridesAndRejectsOnesTheNewParentContradicts()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto it = await host.CreateNodeAsync("IT");
+        WbsNodeDto threeLetter = await host.CreateNodeAsync("Three letters");
+        WbsNodeDto services = await host.CreateNodeAsync("Services");
+        WbsNodeDto dept = await host.CreateNodeAsync("Dept", it.Id);
+        await host.CreateRuleAsync(it.Id, new WbsRulePattern(TypeCode: "I*"));
+        await host.CreateRuleAsync(threeLetter.Id, new WbsRulePattern(TypeCode: "I??"));
+        await host.CreateRuleAsync(services.Id, new WbsRulePattern(TypeCode: "PMO"));
+        await host.CreateRuleAsync(dept.Id, new WbsRulePattern("I?I", WorkObject: "D0100"));
+
+        WbsHierarchyResult<WbsHierarchyDto> rejected = await MoveAsync(host, dept.Id, services.Id);
+        Assert.Equal(WbsHierarchyErrorCode.OverridesInheritedRule, rejected.Error?.Code);
+        Assert.Equal("I?I-*-*-D0100.*", (await PatternsAsync(host, dept.Id, dept.Id)).Item1);
+
+        Assert.True((await MoveAsync(host, dept.Id, threeLetter.Id)).IsSuccess);
+        Assert.Equal("I?I-*-*-D0100.*", (await PatternsAsync(host, dept.Id, dept.Id)).Item1);
+    }
+
+    [Fact]
+    public async Task Move_RejectsAResultThatDuplicatesAnotherRule()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto services = await host.CreateNodeAsync("Services");
+        WbsNodeDto other = await host.CreateNodeAsync("Other");
+        WbsNodeDto dept = await host.CreateNodeAsync("Dept");
+        await host.CreateRuleAsync(services.Id, new WbsRulePattern(TypeCode: "PMO"));
+        await host.CreateRuleAsync(other.Id, new WbsRulePattern("PMO", WorkObject: "D0100"));
+        await host.CreateRuleAsync(dept.Id, new WbsRulePattern(WorkObject: "D0100"));
+
+        WbsHierarchyResult<WbsHierarchyDto> moved = await MoveAsync(host, dept.Id, services.Id);
+
+        Assert.Equal(WbsHierarchyErrorCode.DuplicateRule, moved.Error?.Code);
+        Assert.Equal("*-*-*-D0100.*", (await PatternsAsync(host, dept.Id, dept.Id)).Item1);
+    }
+
+    private static async Task<WbsHierarchyResult<WbsHierarchyDto>> MoveAsync(
+        ConsumptionPlanTestHost host,
+        int nodeId,
+        int? newParentId)
+    {
+        return await host.Get<ManageNodesHandler>().MoveAsync(
+            nodeId,
+            new MoveWbsNodeRequest(newParentId, await host.RevisionAsync()));
+    }
+
+    private static async Task<(string, string)> PatternsAsync(
+        ConsumptionPlanTestHost host,
+        int firstNodeId,
+        int secondNodeId)
+    {
+        IReadOnlyList<WbsRuleDto> rules = (await host.Get<GetRulesHandler>().GetAsync()).Rules;
+        return (
+            rules.Single(rule => rule.NodeId == firstNodeId).Pattern,
+            rules.Single(rule => rule.NodeId == secondNodeId).Pattern);
+    }
+
     private static WbsRuleRequest Request(
         int nodeId,
         int revision,

@@ -56,6 +56,7 @@ Planners build a tree of nodes on the `/wbs-hierarchy` page and assign the WBS e
 Rules:
 
 - **Shape:** any number of root nodes; at most 5 levels. Creating or moving a node that would put any node on level 6 is rejected, and so is moving a node under itself or a descendant.
+- **Moving:** the rules of the moved node and its descendants re-inherit from the new place, from the top down. Segments that came from the old parent rule are replaced by the new parent rule's segments (or dropped when the new place has no parent rule). The rules' own segments, including narrowed wildcards, are kept. The move is rejected when an own segment disagrees with the new parent rule, when a moved rule would add nothing to it, or when a moved rule would equal another rule.
 - **Names:** required, at most 200 characters, unique among siblings (case-insensitive, trimmed).
 - **Delete:** only a node without child nodes, exact mappings, and rules.
 - **Resolution:** an exact mapping wins; otherwise the first matching rule in rule order; otherwise the element is unassigned. Values may resolve to a node on any level. Values that do not follow the [WBS element format](#wbs-element-format) are always unassigned and cannot be mapped.
