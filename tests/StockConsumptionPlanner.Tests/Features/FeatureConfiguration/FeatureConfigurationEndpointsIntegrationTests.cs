@@ -9,7 +9,7 @@ namespace StockConsumptionPlanner.Tests.Features.FeatureConfiguration;
 public sealed class FeatureConfigurationEndpointsIntegrationTests
     : IClassFixture<WebApplicationFactory<Program>>
 {
-    private const string Path = "/api/feature-configuration/fulfillment-movement-types";
+    private const string Path = "/api/feature-configuration/fulfillment";
 
     private readonly WebApplicationFactory<Program> _baseFactory;
 
@@ -69,8 +69,41 @@ public sealed class FeatureConfigurationEndpointsIntegrationTests
                 .ToList();
             Assert.Equal([("261", 0, true), ("Z61", 0, true)], types);
             Assert.Equal(
-                ["revision", "movementTypes"],
+                ["revision", "wbsMatching", "wbsHierarchyLevel", "movementTypes"],
                 payload.RootElement.EnumerateObject().Select(property => property.Name));
+        }
+        finally
+        {
+            DeleteTempFile(dbPath);
+        }
+    }
+
+    [Fact]
+    public async Task Put_HierarchyLevelMatching_IsReturnedByGet()
+    {
+        string dbPath = CreateTempSqlitePath();
+        try
+        {
+            await using WebApplicationFactory<Program> factory = CreateSqliteFactory(dbPath);
+            using HttpClient client = factory.CreateClient();
+
+            HttpResponseMessage put = await client.PutAsJsonAsync(
+                Path,
+                new
+                {
+                    movementTypes = new[] { "261" },
+                    wbsMatching = "HierarchyLevel",
+                    wbsHierarchyLevel = 2,
+                    revision = 0
+                });
+            HttpResponseMessage get = await client.GetAsync(Path);
+
+            Assert.Equal(HttpStatusCode.OK, put.StatusCode);
+            using JsonDocument payload = await ReadJsonAsync(get);
+            Assert.Equal(
+                "HierarchyLevel",
+                payload.RootElement.GetProperty("wbsMatching").GetString());
+            Assert.Equal(2, payload.RootElement.GetProperty("wbsHierarchyLevel").GetInt32());
         }
         finally
         {

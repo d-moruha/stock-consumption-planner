@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration;
+using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 using StockConsumptionPlanner.App.Localization;
 using StockConsumptionPlanner.Tests.Features.ConsumptionPlans;
 using StockConsumptionPlanner.Tests.Localization;
@@ -163,6 +164,51 @@ public sealed class FeatureConfigurationPageTests : BunitContext
 
         Assert.Empty(page.FindAll("#fulfillmentAddError"));
         Assert.DoesNotContain("is-invalid", page.Find("#fulfillmentAddInput").ClassList);
+    }
+
+    [Fact]
+    public async Task ChoosingHierarchyLevelMatching_SavesTheModeAndLevel()
+    {
+        using CultureScope _ = new(PlannerCultures.English);
+        await using ConsumptionPlanTestHost host =
+            await FeatureConfigurationTestHost.StartAsync();
+        IRenderedComponent<FeatureConfigurationPage> page = RenderPage(host);
+        page.WaitForElement("#fulfillmentEmpty");
+        Assert.True(page.Find("#fulfillmentWbsStrict").HasAttribute("checked"));
+        Assert.True(page.Find("#fulfillmentWbsLevel").HasAttribute("disabled"));
+
+        page.Find("#fulfillmentWbsHierarchy").Change(true);
+        page.Find("#fulfillmentWbsLevel").Change("3");
+
+        Assert.False(page.Find("#fulfillmentWbsLevel").HasAttribute("disabled"));
+        Assert.Contains(
+            "on every level from 1 to 3",
+            page.Find("#fulfillmentWbsMatchingHint").TextContent);
+        page.Find(Save).Click();
+        page.WaitForElement("#featureConfigurationStatus");
+        FulfillmentConfigurationDto stored = await host.GetMovementTypesAsync();
+        Assert.Equal(FulfillmentWbsMatching.HierarchyLevel, stored.WbsMatching);
+        Assert.Equal(3, stored.WbsHierarchyLevel);
+        Assert.Empty(page.FindAll("#fulfillmentUnsaved"));
+    }
+
+    [Theory]
+    [InlineData(
+        PlannerCultures.Ukrainian,
+        "Кожен план зберігає правило, що діяло під час його створення.")]
+    [InlineData(
+        PlannerCultures.English,
+        "Each plan keeps the rule that applied when it was created.")]
+    public async Task Render_ExplainsThatPlansKeepTheirRule(string culture, string note)
+    {
+        using CultureScope _ = new(culture);
+        await using ConsumptionPlanTestHost host =
+            await FeatureConfigurationTestHost.StartAsync();
+
+        IRenderedComponent<FeatureConfigurationPage> page = RenderPage(host);
+
+        page.WaitForElement("#fulfillmentRuleSnapshotNote");
+        Assert.StartsWith(note, page.Find("#fulfillmentRuleSnapshotNote").TextContent.Trim());
     }
 
     [Fact]
