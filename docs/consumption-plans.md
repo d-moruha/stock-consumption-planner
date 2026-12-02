@@ -21,7 +21,14 @@ Rules:
 
 Stock and plans meet on the material movement document id. The fields on each record are listed under [Data](mb51.md#data).
 
-The MB51 movement types that count toward plan fulfillment are chosen on the [Feature configuration](feature-configuration.md) page.
+## Fulfillment
+
+When a plan is created, it stores a fulfillment rule as JSON. The rule records the movement types and WBS matching set on the [Feature configuration](feature-configuration.md) page at that moment. It also records the stock row's material number, batch, and WBS element and, for hierarchy matching, the WBS hierarchy path down to the configured level.
+
+- **Rule:** the rule never changes after creation. Changing the target month, the quantity, the feature configuration, or the WBS hierarchy leaves it as it was.
+- **Status:** every plan read through the API or the pages is checked against the imported MB51 material documents. It shows Fulfilled or Not fulfilled and the number of matching items. The matching rules are in [Consumption plan fulfillment](feature-configuration.md#consumption-plan-fulfillment).
+- **Without a rule:** a plan stored without a rule shows no fulfillment status.
+- **Where:** the planning sheet's plan list and the orphaned plans page show the status and a summary of the rule. The API returns `fulfillmentRule` and `fulfillment` on each plan.
 
 ## Consumption Plan Configuration (`ConsumptionPlans`)
 
