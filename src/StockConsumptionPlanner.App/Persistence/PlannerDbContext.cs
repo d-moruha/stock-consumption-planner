@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
+using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 using StockConsumptionPlanner.App.Features.MaterialDocuments.Shared;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.Shared;
@@ -25,6 +26,12 @@ public sealed class PlannerDbContext(DbContextOptions<PlannerDbContext> options)
     public DbSet<WbsMappingRule> WbsMappingRules => Set<WbsMappingRule>();
 
     public DbSet<WbsHierarchyRevision> WbsHierarchyRevisions => Set<WbsHierarchyRevision>();
+
+    public DbSet<FulfillmentMovementType> FulfillmentMovementTypes =>
+        Set<FulfillmentMovementType>();
+
+    public DbSet<FeatureConfigurationRevision> FeatureConfigurationRevisions =>
+        Set<FeatureConfigurationRevision>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

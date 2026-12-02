@@ -125,4 +125,7 @@
   <data name="NavMaterialDocuments" xml:space="preserve">
     <value>Material documents (MB51)</value>
   </data>
+  <data name="NavFeatureConfiguration" xml:space="preserve">
+    <value>Feature configuration</value>
+  </data>
 </root>
