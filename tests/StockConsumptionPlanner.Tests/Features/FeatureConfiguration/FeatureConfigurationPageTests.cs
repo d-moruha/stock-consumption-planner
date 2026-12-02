@@ -192,6 +192,31 @@ public sealed class FeatureConfigurationPageTests : BunitContext
         Assert.Empty(page.FindAll("#fulfillmentUnsaved"));
     }
 
+    [Fact]
+    public async Task ChangingTheClosingDay_SavesIt_AndRejectsDaysOutOfRange()
+    {
+        using CultureScope _ = new(PlannerCultures.English);
+        await using ConsumptionPlanTestHost host =
+            await FeatureConfigurationTestHost.StartAsync();
+        IRenderedComponent<FeatureConfigurationPage> page = RenderPage(host);
+        page.WaitForElement("#fulfillmentEmpty");
+        Assert.Equal("15", page.Find("#fulfillmentClosingDay").GetAttribute("value"));
+
+        page.Find("#fulfillmentClosingDay").Input("31");
+
+        Assert.Equal(
+            "Enter a day from 1 to 28.",
+            page.Find("#fulfillmentClosingDayError").TextContent.Trim());
+        Assert.True(page.Find(Save).HasAttribute("disabled"));
+
+        page.Find("#fulfillmentClosingDay").Input("10");
+        page.Find(Save).Click();
+
+        page.WaitForElement("#featureConfigurationStatus");
+        Assert.Empty(page.FindAll("#fulfillmentClosingDayError"));
+        Assert.Equal(10, (await host.GetMovementTypesAsync()).FulfillmentClosingDay);
+    }
+
     [Theory]
     [InlineData(
         PlannerCultures.Ukrainian,

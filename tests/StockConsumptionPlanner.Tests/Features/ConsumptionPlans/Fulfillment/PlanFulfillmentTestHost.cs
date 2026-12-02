@@ -1,8 +1,10 @@
 using Microsoft.Extensions.Configuration;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.CreatePlan;
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.GetPlans;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration;
+using StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentConfiguration;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 using StockConsumptionPlanner.App.Features.MaterialDocuments;
 using StockConsumptionPlanner.App.Features.MaterialDocuments.Shared;
@@ -29,6 +31,9 @@ internal static class PlanFulfillmentTestHost
     public static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
 
     public static readonly DateOnly December10 = new(2026, 12, 10);
+
+    public static readonly DateTimeOffset AfterDecemberCloses =
+        new(2027, 1, 16, 9, 0, 0, TimeSpan.Zero);
 
     private static int _nextDocument;
 
@@ -70,6 +75,37 @@ internal static class PlanFulfillmentTestHost
         FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
             .SetFulfillmentAsync(revision, wbsMatching, wbsHierarchyLevel, movementTypes);
         Assert.True(result.IsSuccess, result.Error?.Message);
+    }
+
+    public static async Task ConfigureWithClosingDayAsync(
+        this ConsumptionPlanTestHost host,
+        int closingDay,
+        params string[] movementTypes)
+    {
+        int revision = (await host.GetMovementTypesAsync()).Revision;
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
+            .Get<SetFulfillmentConfigurationHandler>()
+            .HandleAsync(new SetFulfillmentConfigurationRequest(
+                movementTypes,
+                revision,
+                FulfillmentClosingDay: closingDay));
+        Assert.True(result.IsSuccess, result.Error?.Message);
+    }
+
+    public static void CloseDecember(this ConsumptionPlanTestHost host)
+    {
+        host.Clock.UtcNow = AfterDecemberCloses;
+    }
+
+    public static (PlanFulfillmentStatus, int, decimal, decimal) Summary(
+        PlanFulfillmentDto? fulfillment)
+    {
+        Assert.NotNull(fulfillment);
+        return (
+            fulfillment.Status,
+            fulfillment.MatchedDocumentItemCount,
+            fulfillment.MatchedQuantity,
+            fulfillment.FulfillmentPercent);
     }
 
     public static async Task<ConsumptionPlanDto> CreatePlanAsync(

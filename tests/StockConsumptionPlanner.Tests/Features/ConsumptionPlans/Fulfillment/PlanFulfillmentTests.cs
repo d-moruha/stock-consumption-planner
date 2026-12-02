@@ -35,7 +35,8 @@ public sealed class PlanFulfillmentTests
                 FulfillmentWbsMatching.Strict,
                 PlanWbs,
                 null,
-                null),
+                null,
+                15),
             plan.FulfillmentRule,
             new RuleComparer());
         Assert.Contains("\"wbsMatching\":\"Strict\"", await StoredRuleJsonAsync(host, plan.Id));
@@ -58,13 +59,14 @@ public sealed class PlanFulfillmentTests
             Movement(Material, wbsElement: SiblingWbs),
             Movement(Material, wbsElement: null),
             Movement(Material, documentDate: new DateOnly(2027, 1, 1)));
+        host.CloseDecember();
 
         ConsumptionPlanDto reloaded = await host.ReloadAsync(plan.Id);
-        Assert.Equal(Fulfilled(1), reloaded.Fulfillment);
+        Assert.Equal(Fulfilled(1), Summary(reloaded.Fulfillment));
     }
 
     [Fact]
-    public async Task WithoutAMatchingDocument_ThePlanIsNotFulfilled()
+    public async Task WithoutAMatchingDocument_ThePlanIsNotFulfilledOnceTheMonthCloses()
     {
         await using ConsumptionPlanTestHost host = await StartAsync();
         await host.ConfigureAsync(FulfillmentWbsMatching.Strict, null, "261");
@@ -72,12 +74,13 @@ public sealed class PlanFulfillmentTests
         ConsumptionPlanDto plan = await host.CreatePlanAsync(Document);
 
         Assert.Equal(
-            new PlanFulfillmentDto(PlanFulfillmentStatus.NotFulfilled, 0, 0m),
-            plan.Fulfillment);
+            (PlanFulfillmentStatus.InProgress, 0, 0m, 0m),
+            Summary(plan.Fulfillment));
         await host.ImportMovementsAsync(Movement(Material, movementType: "101"));
+        host.CloseDecember();
         Assert.Equal(
-            PlanFulfillmentStatus.NotFulfilled,
-            (await host.ReloadAsync(plan.Id)).Fulfillment!.Status);
+            (PlanFulfillmentStatus.NotFulfilled, 0, 0m, 0m),
+            Summary((await host.ReloadAsync(plan.Id)).Fulfillment));
     }
 
     [Fact]
@@ -93,10 +96,11 @@ public sealed class PlanFulfillmentTests
             Movement(Material, movementType: "262", quantity: 1.5m),
             Movement(Material, quantity: -1.5m),
             Movement(Material, batch: "261129/002", quantity: -10m));
+        host.CloseDecember();
 
         Assert.Equal(
-            new PlanFulfillmentDto(PlanFulfillmentStatus.Fulfilled, 3, 5m),
-            (await host.ReloadAsync(plan.Id)).Fulfillment);
+            (PlanFulfillmentStatus.Fulfilled, 3, 5m, 100m),
+            Summary((await host.ReloadAsync(plan.Id)).Fulfillment));
     }
 
     [Fact]
@@ -110,10 +114,11 @@ public sealed class PlanFulfillmentTests
         await host.ImportMovementsAsync(
             Movement(Material, quantity: -2m),
             Movement(Material, quantity: -1m));
+        host.CloseDecember();
 
         Assert.Equal(
-            new PlanFulfillmentDto(PlanFulfillmentStatus.NotFulfilled, 2, 3m),
-            (await host.ReloadAsync(plan.Id)).Fulfillment);
+            (PlanFulfillmentStatus.NotFulfilled, 2, 3m, 60m),
+            Summary((await host.ReloadAsync(plan.Id)).Fulfillment));
     }
 
     [Fact]
@@ -125,16 +130,70 @@ public sealed class PlanFulfillmentTests
         ConsumptionPlanDto plan = await host.CreatePlanAsync(Document, plannedQuantity: 2m);
         await host.ImportMovementsAsync(Movement(Material, quantity: -2m));
         Assert.Equal(
-            PlanFulfillmentStatus.Fulfilled,
-            (await host.ReloadAsync(plan.Id)).Fulfillment!.Status);
+            (PlanFulfillmentStatus.InProgress, 1, 2m, 100m),
+            Summary((await host.ReloadAsync(plan.Id)).Fulfillment));
 
         ConsumptionPlanResult<ConsumptionPlanDto> updated = await host.Get<UpdatePlanHandler>()
             .HandleAsync(plan.Id, new UpdateConsumptionPlanRequest(3m, plan.Version));
 
         Assert.True(updated.IsSuccess, updated.Error?.Message);
         Assert.Equal(
-            new PlanFulfillmentDto(PlanFulfillmentStatus.NotFulfilled, 1, 2m),
-            updated.Value!.Fulfillment);
+            (PlanFulfillmentStatus.InProgress, 1, 2m, 66.7m),
+            Summary(updated.Value!.Fulfillment));
+        host.CloseDecember();
+        Assert.Equal(
+            PlanFulfillmentStatus.NotFulfilled,
+            (await host.ReloadAsync(plan.Id)).Fulfillment!.Status);
+    }
+
+    [Fact]
+    public async Task StatusStaysInProgressThroughTheClosingDay_InTheBusinessTimeZone()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        await host.ConfigureAsync(FulfillmentWbsMatching.Strict, null, "261");
+        await host.ImportAsync(PlanStock(Document));
+        ConsumptionPlanDto plan = await host.CreatePlanAsync(Document);
+        await host.ImportMovementsAsync(Movement(Material));
+
+        host.Clock.UtcNow = new DateTimeOffset(2027, 1, 15, 21, 30, 0, TimeSpan.Zero);
+        PlanFulfillmentDto onClosingDay = (await host.ReloadAsync(plan.Id)).Fulfillment!;
+        host.Clock.UtcNow = new DateTimeOffset(2027, 1, 15, 22, 30, 0, TimeSpan.Zero);
+        PlanFulfillmentDto afterClosingDay = (await host.ReloadAsync(plan.Id)).Fulfillment!;
+
+        Assert.Equal(new DateOnly(2027, 1, 15), onClosingDay.ClosesOn);
+        Assert.Equal(PlanFulfillmentStatus.InProgress, onClosingDay.Status);
+        Assert.Equal(100m, onClosingDay.FulfillmentPercent);
+        Assert.Equal(PlanFulfillmentStatus.Fulfilled, afterClosingDay.Status);
+    }
+
+    [Fact]
+    public async Task TheClosingDay_IsStoredWithThePlan()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        await host.ImportAsync(PlanStock(Document));
+        await host.ConfigureWithClosingDayAsync(5, "261");
+        ConsumptionPlanDto plan = await host.CreatePlanAsync(Document);
+        await host.ConfigureWithClosingDayAsync(20, "261");
+        await host.ImportMovementsAsync(Movement(Material, quantity: -0.25m));
+
+        host.Clock.UtcNow = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
+        ConsumptionPlanDto reloaded = await host.ReloadAsync(plan.Id);
+
+        Assert.Equal(5, reloaded.FulfillmentRule!.ClosingDay);
+        Assert.Equal(new DateOnly(2027, 1, 5), reloaded.Fulfillment!.ClosesOn);
+        Assert.Equal(
+            (PlanFulfillmentStatus.NotFulfilled, 1, 0.25m, 25m),
+            Summary(reloaded.Fulfillment));
+    }
+
+    [Fact]
+    public void ARuleWithoutAClosingDay_ClosesOnTheDefaultDay()
+    {
+        PlanFulfillmentRule? rule = PlanFulfillmentRule.Deserialize(
+            "{\"movementTypes\":[\"261\"],\"materialNumber\":\"M\",\"wbsMatching\":\"Strict\"}");
+
+        Assert.Null(rule!.ClosingDay);
+        Assert.Equal(new DateOnly(2027, 1, 15), rule.ClosesOn(new PlanTargetMonth(2026, 12)));
     }
 
     [Fact]
@@ -172,6 +231,7 @@ public sealed class PlanFulfillmentTests
         await host.ImportMovementsAsync(
             Movement(Material, movementType: "261"),
             Movement(MaterialOf(secondDocument), movementType: "261"));
+        host.CloseDecember();
 
         ConsumptionPlanDto firstReloaded = await host.ReloadAsync(first.Id);
         ConsumptionPlanDto secondReloaded = await host.ReloadAsync(second.Id);
@@ -199,6 +259,7 @@ public sealed class PlanFulfillmentTests
         ConsumptionPlanDto plan = await host.CreatePlanAsync(Document);
 
         await host.ImportMovementsAsync(Movement(Material, wbsElement: documentWbs));
+        host.CloseDecember();
 
         ConsumptionPlanDto reloaded = await host.ReloadAsync(plan.Id);
         Assert.Equal(
@@ -220,10 +281,11 @@ public sealed class PlanFulfillmentTests
         await host.ImportMovementsAsync(
             Movement(Material, wbsElement: SameNodeWbs),
             Movement(Material, wbsElement: PlanWbs));
+        host.CloseDecember();
 
         ConsumptionPlanDto reloaded = await host.ReloadAsync(plan.Id);
         Assert.Equal(departmentA.Id, reloaded.FulfillmentRule!.WbsPath![^1].Id);
-        Assert.Equal(Fulfilled(1), reloaded.Fulfillment);
+        Assert.Equal(Fulfilled(1), Summary(reloaded.Fulfillment));
     }
 
     [Fact]
@@ -238,11 +300,12 @@ public sealed class PlanFulfillmentTests
         await host.ImportMovementsAsync(
             Movement(Material, wbsElement: UnmappedWbs),
             Movement(Material, wbsElement: SiblingWbs));
+        host.CloseDecember();
 
         ConsumptionPlanDto reloaded = await host.ReloadAsync(plan.Id);
         Assert.Equal(FulfillmentWbsMatching.HierarchyLevel, reloaded.FulfillmentRule!.WbsMatching);
         Assert.Null(reloaded.FulfillmentRule.WbsPath);
-        Assert.Equal(Fulfilled(1), reloaded.Fulfillment);
+        Assert.Equal(Fulfilled(1), Summary(reloaded.Fulfillment));
     }
 
     [Fact]
@@ -283,6 +346,7 @@ public sealed class PlanFulfillmentTests
         ConsumptionPlanDto december = await host.CreatePlanAsync(Document);
         ConsumptionPlanDto january = await host.CreatePlanAsync(Document, 2027, 1);
         await host.ImportMovementsAsync(Movement(Material));
+        host.CloseDecember();
 
         ConsumptionPlanResult<PlanningSheetDto> sheet = await host.Get<GetPlanningSheetHandler>()
             .HandleAsync(new PlanningSheetQuery(2027, 1));
@@ -291,7 +355,7 @@ public sealed class PlanFulfillmentTests
         Assert.Equal(
             [
                 (december.Id, PlanFulfillmentStatus.Fulfilled),
-                (january.Id, PlanFulfillmentStatus.NotFulfilled)
+                (january.Id, PlanFulfillmentStatus.InProgress)
             ],
             row.Plans.Select(plan => (plan.Id, plan.Fulfillment!.Status)));
     }
@@ -306,7 +370,8 @@ public sealed class PlanFulfillmentTests
             FulfillmentWbsMatching.HierarchyLevel,
             PlanWbs,
             2,
-            [new PlanFulfillmentWbsNode(1, "Main"), new PlanFulfillmentWbsNode(2, "Dept A")]);
+            [new PlanFulfillmentWbsNode(1, "Main"), new PlanFulfillmentWbsNode(2, "Dept A")],
+            10);
 
         PlanFulfillmentRule? parsed = PlanFulfillmentRule.Deserialize(rule.Serialize());
 
@@ -325,8 +390,8 @@ public sealed class PlanFulfillmentTests
         return (main, departmentA, departmentB);
     }
 
-    private static PlanFulfillmentDto Fulfilled(int count) =>
-        new(PlanFulfillmentStatus.Fulfilled, count, count);
+    private static (PlanFulfillmentStatus, int, decimal, decimal) Fulfilled(int count) =>
+        (PlanFulfillmentStatus.Fulfilled, count, count, count * 100m);
 
     private static async Task<string> StoredRuleJsonAsync(ConsumptionPlanTestHost host, int planId)
     {
@@ -349,6 +414,7 @@ public sealed class PlanFulfillmentTests
                 && x.WbsMatching == y.WbsMatching
                 && x.WbsElement == y.WbsElement
                 && x.WbsHierarchyLevel == y.WbsHierarchyLevel
+                && x.ClosingDay == y.ClosingDay
                 && (x.WbsPath ?? []).SequenceEqual(y.WbsPath ?? []);
         }
 

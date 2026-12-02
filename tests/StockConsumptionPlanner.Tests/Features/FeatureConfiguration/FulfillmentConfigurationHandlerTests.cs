@@ -19,6 +19,7 @@ public sealed class FulfillmentConfigurationHandlerTests
         Assert.Equal(0, result.Revision);
         Assert.Equal(FulfillmentWbsMatching.Strict, result.WbsMatching);
         Assert.Null(result.WbsHierarchyLevel);
+        Assert.Equal(15, result.FulfillmentClosingDay);
         Assert.Empty(result.MovementTypes);
     }
 
@@ -36,6 +37,44 @@ public sealed class FulfillmentConfigurationHandlerTests
         Assert.Equal(FulfillmentWbsMatching.HierarchyLevel, reloaded.WbsMatching);
         Assert.Equal(2, reloaded.WbsHierarchyLevel);
         Assert.Equal(["261"], reloaded.Selected);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(28)]
+    public async Task Set_ClosingDay_IsStored(int day)
+    {
+        await using ConsumptionPlanTestHost host =
+            await FeatureConfigurationTestHost.StartAsync();
+
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
+            .Get<SetFulfillmentConfigurationHandler>()
+            .HandleAsync(new SetFulfillmentConfigurationRequest(
+                ["261"],
+                0,
+                FulfillmentClosingDay: day));
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal(day, (await host.GetMovementTypesAsync()).FulfillmentClosingDay);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(29)]
+    public async Task Set_ClosingDayOutOfRange_ReturnsValidation(int day)
+    {
+        await using ConsumptionPlanTestHost host =
+            await FeatureConfigurationTestHost.StartAsync();
+
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
+            .Get<SetFulfillmentConfigurationHandler>()
+            .HandleAsync(new SetFulfillmentConfigurationRequest(
+                ["261"],
+                0,
+                FulfillmentClosingDay: day));
+
+        Assert.Equal(FeatureConfigurationErrorCode.Validation, result.Error?.Code);
+        Assert.Equal(15, (await host.GetMovementTypesAsync()).FulfillmentClosingDay);
     }
 
     [Fact]

@@ -69,7 +69,13 @@ public sealed class FeatureConfigurationEndpointsIntegrationTests
                 .ToList();
             Assert.Equal([("261", 0, true), ("Z61", 0, true)], types);
             Assert.Equal(
-                ["revision", "wbsMatching", "wbsHierarchyLevel", "movementTypes"],
+                [
+                    "revision",
+                    "wbsMatching",
+                    "wbsHierarchyLevel",
+                    "movementTypes",
+                    "fulfillmentClosingDay"
+                ],
                 payload.RootElement.EnumerateObject().Select(property => property.Name));
         }
         finally
@@ -94,6 +100,7 @@ public sealed class FeatureConfigurationEndpointsIntegrationTests
                     movementTypes = new[] { "261" },
                     wbsMatching = "HierarchyLevel",
                     wbsHierarchyLevel = 2,
+                    fulfillmentClosingDay = 10,
                     revision = 0
                 });
             HttpResponseMessage get = await client.GetAsync(Path);
@@ -104,6 +111,7 @@ public sealed class FeatureConfigurationEndpointsIntegrationTests
                 "HierarchyLevel",
                 payload.RootElement.GetProperty("wbsMatching").GetString());
             Assert.Equal(2, payload.RootElement.GetProperty("wbsHierarchyLevel").GetInt32());
+            Assert.Equal(10, payload.RootElement.GetProperty("fulfillmentClosingDay").GetInt32());
         }
         finally
         {
