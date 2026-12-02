@@ -387,21 +387,21 @@
     <value>Fill in at least one segment.</value>
   </data>
   <data name="RuleProblem_TypeCode" xml:space="preserve">
-    <value>Type may use letters A–Z, ? and *.</value>
+    <value>Type is 3 characters: letters A–Z, ? or *.</value>
   </data>
   <data name="RuleProblem_Factory" xml:space="preserve">
-    <value>Factory may use letters A–Z, digits, ? and *.</value>
+    <value>Factory is 4 characters: letters A–Z, digits, ? or *.</value>
   </data>
   <data name="RuleProblem_Year" xml:space="preserve">
-    <value>Year may use digits, ? and *.</value>
+    <value>Year is 2 characters: digits, ? or *.</value>
   </data>
   <data name="RuleProblem_WorkObject" xml:space="preserve">
-    <value>Object may use letters A–Z, digits, ? and *.</value>
+    <value>Object is 5 characters: letters A–Z, digits, ? or *.</value>
   </data>
   <data name="RuleProblem_Clarification" xml:space="preserve">
-    <value>Detail may use digits, ? and *.</value>
+    <value>Detail is 2 characters: digits, ? or *.</value>
   </data>
   <data name="RuleProblem_SubClarification" xml:space="preserve">
-    <value>Sub-detail may use digits, ? and *.</value>
+    <value>Sub-detail is 2 characters: digits, ? or *.</value>
   </data>
 </root>

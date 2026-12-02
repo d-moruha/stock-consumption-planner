@@ -22,6 +22,16 @@ public sealed record WbsRulePattern(
 {
     public const string AnySegment = "*";
 
+    public const int TypeCodeLength = 3;
+
+    public const int FactoryLength = 4;
+
+    public const int YearLength = 2;
+
+    public const int WorkObjectLength = 5;
+
+    public const int DetailLength = 2;
+
     public int Specificity =>
         new[] { TypeCode, Factory, Year, WorkObject, Clarification, SubClarification }
             .Count(segment => segment is not null);
@@ -115,32 +125,41 @@ public sealed record WbsRulePattern(
             return WbsRuleProblem.NoSegment;
         }
 
-        if (!IsSegment(TypeCode, IsLetter))
-        {
-            return WbsRuleProblem.TypeCode;
-        }
+        IReadOnlyList<WbsRuleProblem> problems = SegmentProblems();
+        return problems.Count == 0 ? null : problems[0];
+    }
 
-        if (!IsSegment(Factory, IsLetterOrDigit))
-        {
-            return WbsRuleProblem.Factory;
-        }
-
-        if (!IsSegment(Year, IsDigit))
-        {
-            return WbsRuleProblem.Year;
-        }
-
-        if (!IsSegment(WorkObject, IsLetterOrDigit))
-        {
-            return WbsRuleProblem.WorkObject;
-        }
-
-        if (!IsSegment(Clarification, IsDigit))
-        {
-            return WbsRuleProblem.Clarification;
-        }
-
-        return IsSegment(SubClarification, IsDigit) ? null : WbsRuleProblem.SubClarification;
+    /// <summary>Every segment that cannot match a value of the template's width.</summary>
+    public IReadOnlyList<WbsRuleProblem> SegmentProblems()
+    {
+        List<WbsRuleProblem> problems = [];
+        AddIfInvalid(problems, TypeCode, TypeCodeLength, IsLetter, WbsRuleProblem.TypeCode);
+        AddIfInvalid(
+            problems,
+            Factory,
+            FactoryLength,
+            IsLetterOrDigit,
+            WbsRuleProblem.Factory);
+        AddIfInvalid(problems, Year, YearLength, IsDigit, WbsRuleProblem.Year);
+        AddIfInvalid(
+            problems,
+            WorkObject,
+            WorkObjectLength,
+            IsLetterOrDigit,
+            WbsRuleProblem.WorkObject);
+        AddIfInvalid(
+            problems,
+            Clarification,
+            DetailLength,
+            IsDigit,
+            WbsRuleProblem.Clarification);
+        AddIfInvalid(
+            problems,
+            SubClarification,
+            DetailLength,
+            IsDigit,
+            WbsRuleProblem.SubClarification);
+        return problems;
     }
 
     /// <summary>Returns a validation message, or <c>null</c> when the pattern is valid.</summary>
@@ -150,12 +169,13 @@ public sealed record WbsRulePattern(
         {
             null => null,
             WbsRuleProblem.NoSegment => "A rule needs at least one segment.",
-            WbsRuleProblem.TypeCode => "Type may use letters A–Z, ? and *.",
-            WbsRuleProblem.Factory => "Factory may use letters A–Z, digits, ? and *.",
-            WbsRuleProblem.Year => "Year may use digits, ? and *.",
-            WbsRuleProblem.WorkObject => "Work object may use letters A–Z, digits, ? and *.",
-            WbsRuleProblem.Clarification => "Detail may use digits, ? and *.",
-            _ => "Sub-detail may use digits, ? and *."
+            WbsRuleProblem.TypeCode => "Type is 3 characters: letters A–Z, ? or *.",
+            WbsRuleProblem.Factory => "Factory is 4 characters: letters A–Z, digits, ? or *.",
+            WbsRuleProblem.Year => "Year is 2 characters: digits, ? or *.",
+            WbsRuleProblem.WorkObject =>
+                "Work object is 5 characters: letters A–Z, digits, ? or *.",
+            WbsRuleProblem.Clarification => "Detail is 2 characters: digits, ? or *.",
+            _ => "Sub-detail is 2 characters: digits, ? or *."
         };
     }
 
@@ -358,10 +378,37 @@ public sealed record WbsRulePattern(
 
     private static string Show(string? segment) => segment ?? AnySegment;
 
-    private static bool IsSegment(string? segment, Func<char, bool> isAllowed)
+    private static void AddIfInvalid(
+        List<WbsRuleProblem> problems,
+        string? segment,
+        int length,
+        Func<char, bool> isAllowed,
+        WbsRuleProblem problem)
     {
-        return segment is null
-            || (segment.Length > 0 && segment.All(ch => ch is '?' or '*' || isAllowed(ch)));
+        if (!IsSegment(segment, length, isAllowed))
+        {
+            problems.Add(problem);
+        }
+    }
+
+    /// <summary>
+    /// A segment fits when it uses allowed characters and can match a value of exactly
+    /// <paramref name="length"/> characters: <c>?</c> counts as one, <c>*</c> as zero or more.
+    /// </summary>
+    private static bool IsSegment(string? segment, int length, Func<char, bool> isAllowed)
+    {
+        if (segment is null)
+        {
+            return true;
+        }
+
+        if (segment.Length == 0 || !segment.All(ch => ch is '?' or '*' || isAllowed(ch)))
+        {
+            return false;
+        }
+
+        int fixedCharacters = segment.Count(ch => ch != '*');
+        return segment.Contains('*') ? fixedCharacters <= length : fixedCharacters == length;
     }
 
     private static bool IsLetter(char value) => value is >= 'A' and <= 'Z';

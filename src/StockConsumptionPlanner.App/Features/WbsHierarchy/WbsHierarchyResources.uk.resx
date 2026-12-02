@@ -387,21 +387,21 @@
     <value>Заповніть принаймні один сегмент.</value>
   </data>
   <data name="RuleProblem_TypeCode" xml:space="preserve">
-    <value>Тип може містити літери A–Z, ? і *.</value>
+    <value>Тип — 3 символи: літери A–Z, ? або *.</value>
   </data>
   <data name="RuleProblem_Factory" xml:space="preserve">
-    <value>Завод може містити літери A–Z, цифри, ? і *.</value>
+    <value>Завод — 4 символи: літери A–Z, цифри, ? або *.</value>
   </data>
   <data name="RuleProblem_Year" xml:space="preserve">
-    <value>Рік може містити цифри, ? і *.</value>
+    <value>Рік — 2 символи: цифри, ? або *.</value>
   </data>
   <data name="RuleProblem_WorkObject" xml:space="preserve">
-    <value>Об’єкт може містити літери A–Z, цифри, ? і *.</value>
+    <value>Об’єкт — 5 символів: літери A–Z, цифри, ? або *.</value>
   </data>
   <data name="RuleProblem_Clarification" xml:space="preserve">
-    <value>Уточнення може містити цифри, ? і *.</value>
+    <value>Уточнення — 2 символи: цифри, ? або *.</value>
   </data>
   <data name="RuleProblem_SubClarification" xml:space="preserve">
-    <value>Дод. уточнення може містити цифри, ? і *.</value>
+    <value>Дод. уточнення — 2 символи: цифри, ? або *.</value>
   </data>
 </root>

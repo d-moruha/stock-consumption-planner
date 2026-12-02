@@ -238,8 +238,39 @@ public sealed class WbsHierarchyPageTests : BunitContext
         page.Find("#wbsRuleYear").Change("2A");
 
         Assert.Equal(
-            "Рік може містити цифри, ? і *.",
+            "Рік — 2 символи: цифри, ? або *.",
             page.Find("#wbsRuleProblem").TextContent);
+    }
+
+    [Fact]
+    public async Task RuleEditor_FlagsASegmentLongerThanTheTemplateWhileTyping()
+    {
+        using CultureScope _ = new(PlannerCultures.Ukrainian);
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto root = await host.CreateNodeAsync("Головний завод");
+        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
+        SelectNode(page, root.Id);
+
+        page.Find("#wbsAddRule").Click();
+        page.Find("#wbsRuleType").Input("T???");
+
+        IElement type = page.Find("#wbsRuleType");
+        Assert.Contains("is-invalid", type.ClassList);
+        Assert.Equal("true", type.GetAttribute("aria-invalid"));
+        Assert.Equal(
+            "Тип — 3 символи: літери A–Z, ? або *.",
+            page.Find(".wbs-rule-editor .invalid-feedback").TextContent.Trim());
+
+        page.Find(".wbs-rule-editor .btn-primary").Click();
+
+        Assert.Equal(
+            "Тип — 3 символи: літери A–Z, ? або *.",
+            page.Find("#wbsRuleProblem").TextContent);
+        Assert.Empty(page.FindAll("#wbsRulesTable tbody tr"));
+
+        page.Find("#wbsRuleType").Input("T??");
+        Assert.DoesNotContain("is-invalid", page.Find("#wbsRuleType").ClassList);
+        Assert.Empty(page.FindAll(".wbs-rule-editor .invalid-feedback"));
     }
 
     [Fact]

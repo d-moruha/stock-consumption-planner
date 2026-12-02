@@ -64,6 +64,47 @@ public sealed class WbsRulePatternTests
         Assert.NotNull(pattern.Validate());
     }
 
+    [Theory]
+    [InlineData("T???", WbsRuleProblem.TypeCode)]
+    [InlineData("PM", WbsRuleProblem.TypeCode)]
+    [InlineData("PMOO", WbsRuleProblem.TypeCode)]
+    [InlineData("T???*", WbsRuleProblem.TypeCode)]
+    [InlineData("??*?*?", WbsRuleProblem.TypeCode)]
+    public void FindProblem_TypeMustFitThreeCharacters(string type, WbsRuleProblem expected)
+    {
+        Assert.Equal(expected, new WbsRulePattern(TypeCode: type).FindProblem());
+    }
+
+    [Theory]
+    [InlineData("T??")]
+    [InlineData("T*")]
+    [InlineData("T??*")]
+    [InlineData("*")]
+    [InlineData("*P*")]
+    [InlineData("???")]
+    public void FindProblem_TypeThatCanMatchThreeCharactersIsValid(string type)
+    {
+        Assert.Null(new WbsRulePattern(TypeCode: type).FindProblem());
+    }
+
+    [Fact]
+    public void SegmentProblems_ListsEverySegmentWithAWrongLength()
+    {
+        WbsRulePattern pattern = new("T???", "UA2", "2", "D010", "1", "123");
+
+        Assert.Equal(
+            [
+                WbsRuleProblem.TypeCode,
+                WbsRuleProblem.Factory,
+                WbsRuleProblem.Year,
+                WbsRuleProblem.WorkObject,
+                WbsRuleProblem.Clarification,
+                WbsRuleProblem.SubClarification
+            ],
+            pattern.SegmentProblems());
+        Assert.Empty(new WbsRulePattern("T*", "UA2?", "2?", "D010?", "1*", "*").SegmentProblems());
+    }
+
     [Fact]
     public void FindProblem_ValidPattern_ReturnsNull()
     {

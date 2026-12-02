@@ -20,24 +20,25 @@
             </select>
         }
         <div class="wbs-segment-grid">
-            @Segment("wbsRuleType", "SegmentType", "P*", 32, Base?.TypeCode,
+            @Segment("wbsRuleType", "SegmentType", "P*", WbsRuleProblem.TypeCode,
+                WbsRulePattern.TypeCodeLength, Base?.TypeCode,
                 () => _typeCode, value => _typeCode = value)
-            @Segment("wbsRuleFactory", "SegmentFactory", "UA*", 32, Base?.Factory,
+            @Segment("wbsRuleFactory", "SegmentFactory", "UA*", WbsRuleProblem.Factory,
+                WbsRulePattern.FactoryLength, Base?.Factory,
                 () => _factory, value => _factory = value)
-            @Segment("wbsRuleYear", "SegmentYear", "2?", 32, Base?.Year,
+            @Segment("wbsRuleYear", "SegmentYear", "2?", WbsRuleProblem.Year,
+                WbsRulePattern.YearLength, Base?.Year,
                 () => _year, value => _year = value)
-            @Segment("wbsRuleObject", "SegmentObject", "D*", 32, Base?.WorkObject,
+            @Segment("wbsRuleObject", "SegmentObject", "D*", WbsRuleProblem.WorkObject,
+                WbsRulePattern.WorkObjectLength, Base?.WorkObject,
                 () => _workObject, value => _workObject = value)
-            @Segment("wbsRuleClarification", "SegmentClarification", "0?", 32, Base?.Clarification,
+            @Segment("wbsRuleClarification", "SegmentClarification", "0?",
+                WbsRuleProblem.Clarification, WbsRulePattern.DetailLength, Base?.Clarification,
                 () => _clarification, value => _clarification = value)
-            @Segment(
-                "wbsRuleSubClarification",
-                "SegmentSubClarification",
-                "0?",
-                32,
+            @Segment("wbsRuleSubClarification", "SegmentSubClarification", "0?",
+                WbsRuleProblem.SubClarification, WbsRulePattern.DetailLength,
                 Base?.SubClarification,
-                () => _subClarification,
-                value => _subClarification = value)
+                () => _subClarification, value => _subClarification = value)
         </div>
         <div class="small mt-2">
             @L["RulePatternLabel"] <code id="wbsRulePattern">@Pattern</code>
@@ -95,6 +96,7 @@
     private WbsRulePreviewDto? _preview;
     private bool _isBusy;
     private int _baseIndex;
+    private IReadOnlyList<WbsRuleProblem> _segmentProblems = [];
 
     [Parameter, EditorRequired]
     public int NodeId { get; set; }
@@ -152,6 +154,7 @@
     private async Task PreviewAsync()
     {
         WbsRulePattern pattern = Pattern;
+        _segmentProblems = pattern.SegmentProblems();
         if (pattern.FindProblem() is WbsRuleProblem problem)
         {
             _problem = WbsHierarchyDisplay.LocalizeRuleProblem(L, problem);
@@ -186,6 +189,7 @@
     private async Task SaveAsync()
     {
         WbsRulePattern pattern = Pattern;
+        _segmentProblems = pattern.SegmentProblems();
         if (pattern.FindProblem() is WbsRuleProblem problem)
         {
             _problem = WbsHierarchyDisplay.LocalizeRuleProblem(L, problem);
@@ -269,18 +273,19 @@
         string id,
         string label,
         string placeholder,
-        int maxLength,
+        WbsRuleProblem problem,
+        int length,
         string? inherited,
         Func<string?> read,
         Action<string?> write) => __builder =>
     {
+        bool isInvalid = _segmentProblems.Contains(problem);
         <div>
             <label class="form-label small mb-0" for="@id">@L[label]</label>
             @if (IsExact(inherited))
             {
                 <input id="@id"
                        class="form-control form-control-sm wbs-segment-input wbs-segment-inherited"
-                       maxlength="@maxLength"
                        readonly
                        title="@L["InheritedSegment"]"
                        value="@inherited" />
@@ -288,14 +293,42 @@
             else
             {
                 <input id="@id"
-                       class="form-control form-control-sm wbs-segment-input"
-                       maxlength="@maxLength"
+                       class="@SegmentClass(isInvalid)"
+                       maxlength="@(length * 2 + 1)"
                        placeholder="@placeholder"
+                       title="@L[$"RuleProblem_{problem}"]"
+                       aria-invalid="@(isInvalid ? "true" : "false")"
                        value="@(read() ?? inherited)"
-                       @onchange="args => ChangeSegment(write, args)" />
+                       @oninput="args => InputSegment(write, args)"
+                       @onchange="args => ChangeSegmentAsync(write, args)" />
+                @if (isInvalid)
+                {
+                    <div class="invalid-feedback">
+                        @WbsHierarchyDisplay.LocalizeRuleProblem(L, problem)
+                    </div>
+                }
             }
         </div>
     };
+
+    private static string SegmentClass(bool isInvalid)
+    {
+        return isInvalid
+            ? "form-control form-control-sm wbs-segment-input is-invalid"
+            : "form-control form-control-sm wbs-segment-input";
+    }
+
+    private void InputSegment(Action<string?> write, ChangeEventArgs args)
+    {
+        write(args.Value?.ToString());
+        _segmentProblems = Pattern.SegmentProblems();
+    }
+
+    private Task ChangeSegmentAsync(Action<string?> write, ChangeEventArgs args)
+    {
+        write(args.Value?.ToString());
+        return PreviewAsync();
+    }
 
     private static string? Chosen(string? inherited, string? own)
     {
@@ -312,9 +345,4 @@
         return inherited is not null && inherited.IndexOfAny(['?', '*']) < 0;
     }
 
-    private void ChangeSegment(Action<string?> write, ChangeEventArgs args)
-    {
-        write(args.Value?.ToString());
-        _ = PreviewAsync();
-    }
 }
