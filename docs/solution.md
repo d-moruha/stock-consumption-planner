@@ -54,7 +54,7 @@ Set `Localization:Mode` in `appsettings.json` or with the `Localization__Mode` e
 - `POST /api/material-documents/import` — Imports an MB51 `.xlsx` file using the posted column mapping.
 - `GET /api/consumption-plans?year=&month=&status=all|linked|orphaned&search=&page=&pageSize=` — Lists plans with current stock quantity, orphan state, purge date, and `editableUntilUtc`.
 - `GET /api/consumption-plans/{id}` — Returns one plan.
-- Every plan that the consumption plan endpoints return, including those in the planning sheet, carries `fulfillmentRule`, the rule stored when it was created, and `fulfillment` (`{ status: Fulfilled | NotFulfilled, matchedDocumentItemCount }`). Both are `null` for a plan stored without a rule.
+- Every plan that the consumption plan endpoints return, including those in the planning sheet, carries `fulfillmentRule`, the rule stored when it was created, and `fulfillment` (`{ status: Fulfilled | NotFulfilled, matchedDocumentItemCount, matchedQuantity }`, where `matchedQuantity` is the sum of the absolute quantities of the matching MB51 items and `Fulfilled` means it is at least the planned quantity). Both are `null` for a plan stored without a rule.
 - `GET /api/consumption-plans/planning-sheet?year=&month=&search=&page=&pageSize=` — Returns current stock rows with each row's plan for the month, plus whether new plans are allowed.
 - `POST /api/consumption-plans` — Creates a plan `{ materialDocumentYear, materialDocumentNumber, materialDocumentItem, targetYear, targetMonth, plannedQuantity }`.
 - `PUT /api/consumption-plans/{id}` — Updates `{ plannedQuantity, version, targetYear?, targetMonth? }`; the target month is optional and moves the plan when given.

@@ -4,14 +4,14 @@ The `/feature-configuration` page holds settings that change how the planner's f
 
 ## Consumption plan fulfillment
 
-A consumption plan is fulfilled when at least one [material document item](mb51.md) (MB51) is found that has:
+A consumption plan is checked against every qualifying [material document item](mb51.md) (MB51). An item qualifies when it has:
 
 - a selected movement type (SAP `BWART`),
 - the plan's material number and batch,
 - a matching WBS element (see [WBS matching](#wbs-matching)),
 - a document date (`BLDAT`) in the plan's target month and year.
 
-The posting date is not used. A plan with no batch matches only items with no batch.
+The plan is fulfilled when the sum of the absolute quantities of all qualifying items is at least its planned quantity. Quantities are taken as absolute values because MB51 records some movements, such as goods issues, as negative. The posting date is not used. A plan with no batch matches only items with no batch.
 
 - **Input:** the movement types and the WBS matching mode.
 - **Result:** the stored settings. Each new plan copies them into its [fulfillment rule](consumption-plans.md#fulfillment).
