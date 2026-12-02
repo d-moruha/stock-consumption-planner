@@ -76,7 +76,8 @@ internal static class PlanFulfillmentTestHost
         this ConsumptionPlanTestHost host,
         string document,
         int targetYear = 2026,
-        int targetMonth = 12)
+        int targetMonth = 12,
+        decimal plannedQuantity = 1m)
     {
         ConsumptionPlanResult<ConsumptionPlanDto> result = await host.Get<CreatePlanHandler>()
             .HandleAsync(new CreateConsumptionPlanRequest(
@@ -85,7 +86,7 @@ internal static class PlanFulfillmentTestHost
                 "0001",
                 targetYear,
                 targetMonth,
-                1m));
+                plannedQuantity));
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!;
     }
@@ -105,7 +106,8 @@ internal static class PlanFulfillmentTestHost
         string? batch = Batch,
         string? wbsElement = PlanWbs,
         DateOnly? documentDate = null,
-        DateOnly? postingDate = null)
+        DateOnly? postingDate = null,
+        decimal quantity = -1m)
     {
         DateOnly date = documentDate ?? December10;
         return new Mb51Record
@@ -120,7 +122,7 @@ internal static class PlanFulfillmentTestHost
             Material = material,
             Batch = batch,
             MovementType = movementType,
-            Quantity = -1m,
+            Quantity = quantity,
             BaseUnitOfMeasure = "ШТ",
             WbsElement = wbsElement
         };

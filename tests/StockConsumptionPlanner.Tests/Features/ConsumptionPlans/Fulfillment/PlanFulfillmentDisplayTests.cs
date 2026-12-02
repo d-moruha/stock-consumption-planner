@@ -29,16 +29,19 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
         PlannerCultures.Ukrainian,
         "Виконання",
         "Виконано",
+        "1 з 1",
         "Типи руху: 261 · Партія: 261129/001 · СПП-елемент: PMO-UA10-25-D0100.01")]
     [InlineData(
         PlannerCultures.English,
         "Fulfillment",
         "Fulfilled",
+        "1 of 1",
         "Movement types: 261 · Batch: 261129/001 · WBS: PMO-UA10-25-D0100.01")]
     public async Task PlansPage_ShowsFulfillmentAndTheStoredRule(
         string culture,
         string header,
         string status,
+        string quantity,
         string rule)
     {
         using CultureScope _ = new(culture);
@@ -60,6 +63,7 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
         IElement badge = page.Find(".plan-fulfillment-status");
         Assert.Equal(status, badge.TextContent.Trim());
         Assert.Contains("bg-success-subtle", badge.ClassList);
+        Assert.Equal(quantity, page.Find(".plan-fulfillment-quantity").TextContent.Trim());
         Assert.Equal(rule, page.Find(".plan-fulfillment-rule").TextContent.Trim());
     }
 
@@ -79,6 +83,7 @@ public sealed class PlanFulfillmentDisplayTests : BunitContext
             parameters => parameters.Add(component => component.Plan, plan));
 
         Assert.Equal("Not fulfilled", badge.Find(".plan-fulfillment-status").TextContent.Trim());
+        Assert.Equal("0 of 1", badge.Find(".plan-fulfillment-quantity").TextContent.Trim());
         Assert.Equal(
             "Matching material document items: 0",
             badge.Find(".plan-fulfillment-status").GetAttribute("title"));

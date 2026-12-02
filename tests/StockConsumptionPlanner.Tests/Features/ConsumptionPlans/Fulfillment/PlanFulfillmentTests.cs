@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.GetPlanningSheet;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.UpdatePlan;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 using StockConsumptionPlanner.App.Features.WbsHierarchy.Shared;
 using StockConsumptionPlanner.App.Persistence;
@@ -71,12 +72,69 @@ public sealed class PlanFulfillmentTests
         ConsumptionPlanDto plan = await host.CreatePlanAsync(Document);
 
         Assert.Equal(
-            new PlanFulfillmentDto(PlanFulfillmentStatus.NotFulfilled, 0),
+            new PlanFulfillmentDto(PlanFulfillmentStatus.NotFulfilled, 0, 0m),
             plan.Fulfillment);
         await host.ImportMovementsAsync(Movement(Material, movementType: "101"));
         Assert.Equal(
             PlanFulfillmentStatus.NotFulfilled,
             (await host.ReloadAsync(plan.Id)).Fulfillment!.Status);
+    }
+
+    [Fact]
+    public async Task AbsoluteQuantitiesOfAllMatchingDocuments_AreSummed()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        await host.ConfigureAsync(FulfillmentWbsMatching.Strict, null, "261", "262");
+        await host.ImportAsync(PlanStock(Document));
+        ConsumptionPlanDto plan = await host.CreatePlanAsync(Document, plannedQuantity: 5m);
+
+        await host.ImportMovementsAsync(
+            Movement(Material, quantity: -2m),
+            Movement(Material, movementType: "262", quantity: 1.5m),
+            Movement(Material, quantity: -1.5m),
+            Movement(Material, batch: "261129/002", quantity: -10m));
+
+        Assert.Equal(
+            new PlanFulfillmentDto(PlanFulfillmentStatus.Fulfilled, 3, 5m),
+            (await host.ReloadAsync(plan.Id)).Fulfillment);
+    }
+
+    [Fact]
+    public async Task MatchedQuantityBelowThePlan_IsNotFulfilled_AndReportsTheAmount()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        await host.ConfigureAsync(FulfillmentWbsMatching.Strict, null, "261");
+        await host.ImportAsync(PlanStock(Document));
+        ConsumptionPlanDto plan = await host.CreatePlanAsync(Document, plannedQuantity: 5m);
+
+        await host.ImportMovementsAsync(
+            Movement(Material, quantity: -2m),
+            Movement(Material, quantity: -1m));
+
+        Assert.Equal(
+            new PlanFulfillmentDto(PlanFulfillmentStatus.NotFulfilled, 2, 3m),
+            (await host.ReloadAsync(plan.Id)).Fulfillment);
+    }
+
+    [Fact]
+    public async Task RaisingThePlannedQuantity_IsCheckedAgainstTheSameDocuments()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        await host.ConfigureAsync(FulfillmentWbsMatching.Strict, null, "261");
+        await host.ImportAsync(PlanStock(Document));
+        ConsumptionPlanDto plan = await host.CreatePlanAsync(Document, plannedQuantity: 2m);
+        await host.ImportMovementsAsync(Movement(Material, quantity: -2m));
+        Assert.Equal(
+            PlanFulfillmentStatus.Fulfilled,
+            (await host.ReloadAsync(plan.Id)).Fulfillment!.Status);
+
+        ConsumptionPlanResult<ConsumptionPlanDto> updated = await host.Get<UpdatePlanHandler>()
+            .HandleAsync(plan.Id, new UpdateConsumptionPlanRequest(3m, plan.Version));
+
+        Assert.True(updated.IsSuccess, updated.Error?.Message);
+        Assert.Equal(
+            new PlanFulfillmentDto(PlanFulfillmentStatus.NotFulfilled, 1, 2m),
+            updated.Value!.Fulfillment);
     }
 
     [Fact]
@@ -268,7 +326,7 @@ public sealed class PlanFulfillmentTests
     }
 
     private static PlanFulfillmentDto Fulfilled(int count) =>
-        new(PlanFulfillmentStatus.Fulfilled, count);
+        new(PlanFulfillmentStatus.Fulfilled, count, count);
 
     private static async Task<string> StoredRuleJsonAsync(ConsumptionPlanTestHost host, int planId)
     {
