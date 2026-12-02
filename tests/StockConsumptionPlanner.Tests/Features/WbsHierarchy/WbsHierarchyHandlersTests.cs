@@ -420,6 +420,20 @@ public sealed class WbsHierarchyHandlersTests
         Assert.Equal(WbsHierarchyErrorCode.OverridesInheritedRule, widened.Error?.Code);
     }
 
+    [Fact]
+    public async Task ChildRule_CanOverrideOnlyTheWildcardSegment()
+    {
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto parent = await host.CreateNodeAsync("IT");
+        WbsNodeDto child = await host.CreateNodeAsync("ITI", parent.Id);
+        await host.CreateRuleAsync(parent.Id, new WbsRulePattern(TypeCode: "I*"));
+
+        WbsHierarchyResult<WbsRuleDto> overridden = await host.Get<ManageRulesHandler>()
+            .CreateAsync(Request(child.Id, await host.RevisionAsync(), typeCode: "I?I"));
+
+        Assert.Equal("I?I-*-*-*.*", overridden.Value?.Pattern);
+    }
+
     private static WbsRuleRequest Request(
         int nodeId,
         int revision,

@@ -267,6 +267,47 @@ public sealed class WbsHierarchyPageTests : BunitContext
     }
 
     [Fact]
+    public async Task ChildRule_CanOverrideAWildcardSegmentWithANarrowerOne()
+    {
+        using CultureScope _ = new(PlannerCultures.Ukrainian);
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto parent = await host.CreateNodeAsync("Закупівлі ІТ");
+        WbsNodeDto child = await host.CreateNodeAsync("ITI", parent.Id);
+        await host.CreateRuleAsync(parent.Id, new WbsRulePattern(TypeCode: "I*"));
+        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
+        SelectNode(page, child.Id);
+
+        page.Find("#wbsAddRule").Click();
+        page.Find("#wbsRuleType").Change("I?I");
+        page.Find(".wbs-rule-editor .btn-primary").Click();
+
+        page.WaitForAssertion(() => Assert.Equal(
+            "I?I-*-*-*.*",
+            page.Find("#wbsRulesTable tbody code").TextContent));
+    }
+
+    [Fact]
+    public async Task ChildRule_CannotWidenAWildcardSegment()
+    {
+        using CultureScope _ = new(PlannerCultures.Ukrainian);
+        await using ConsumptionPlanTestHost host = await StartAsync();
+        WbsNodeDto parent = await host.CreateNodeAsync("Закупівлі ІТ");
+        WbsNodeDto child = await host.CreateNodeAsync("ITI", parent.Id);
+        await host.CreateRuleAsync(parent.Id, new WbsRulePattern(TypeCode: "I?I"));
+        IRenderedComponent<WbsHierarchyPage> page = RenderPage(host);
+        SelectNode(page, child.Id);
+
+        page.Find("#wbsAddRule").Click();
+        page.Find("#wbsRuleType").Change("I*");
+        page.Find(".wbs-rule-editor .btn-primary").Click();
+
+        Assert.Equal(
+            "Дочірнє правило не може змінити сегмент, який уже задано правилом батька.",
+            page.Find("#wbsRuleProblem").TextContent);
+        Assert.Empty(page.FindAll("#wbsRulesTable tbody tr"));
+    }
+
+    [Fact]
     public async Task ChildRule_CanNarrowAParentWildcard()
     {
         using CultureScope _ = new(PlannerCultures.English);

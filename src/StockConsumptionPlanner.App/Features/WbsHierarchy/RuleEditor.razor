@@ -159,7 +159,7 @@
             return;
         }
 
-        if (Base is not null && pattern.Specificity <= Base.Specificity)
+        if (Base is not null && !pattern.IsStricterThan(Base))
         {
             _problem = null;
             _preview = null;
@@ -192,9 +192,11 @@
             return;
         }
 
-        if (Base is not null && pattern.Specificity <= Base.Specificity)
+        if (Base is not null && !pattern.IsStricterThan(Base))
         {
-            _problem = L["Error_RuleNotExtended"];
+            _problem = pattern.ConflictsWith(Base)
+                ? L["Error_OverridesInheritedRule"]
+                : L["Error_RuleNotExtended"];
             return;
         }
 
