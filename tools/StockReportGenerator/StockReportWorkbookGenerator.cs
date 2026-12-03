@@ -1,11 +1,8 @@
 using System.Globalization;
-using System.IO.Compression;
 using System.Text;
-using System.Text.RegularExpressions;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using StockConsumptionPlanner.App.Features.Shared.ExcelImport;
 using StockConsumptionPlanner.App.Features.StockReport.Shared;
 
 namespace StockReportGenerator;
@@ -50,21 +47,8 @@ public static class StockReportWorkbookGenerator
         "Steel Supply GmbH"
     ];
 
-    private static readonly DateTimeOffset PackageTimestamp = new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
-
-    private static readonly Regex DocumentTimestamp = new(
-        @"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+\-]\d{2}:\d{2})",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
-    private static readonly Regex CorePropertiesPart = new(
-        @"package/services/metadata/core-properties/[0-9A-Fa-f]+\.psmdcp",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
-    private static readonly Regex RelationshipId = new(
-        @"(?<prefix>(?:r:)?[Ii]d="")(?<id>R[0-9A-Fa-f]{8,})(?<suffix>"")",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
-    private const string FixedCorePropertiesPart = "package/services/metadata/core-properties/core.psmdcp";
+    private static readonly DateTimeOffset PackageTimestamp =
+        new(2020, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     private const int MaterialNumberLength = 7;
 
@@ -78,7 +62,7 @@ public static class StockReportWorkbookGenerator
 
         using MemoryStream raw = new();
         WriteWorkbook(raw, options);
-        byte[] normalized = NormalizePackage(raw.ToArray());
+        byte[] normalized = WorkbookPackage.NormalizePackage(raw.ToArray());
         destination.Write(normalized, 0, normalized.Length);
         if (destination.CanSeek)
         {
@@ -150,7 +134,7 @@ public static class StockReportWorkbookGenerator
             string header = options.HeaderLanguage == StockReportHeaderLanguage.Ukrainian
                 ? metadata.UkrainianName
                 : metadata.EnglishName;
-            AppendTextCell(row, columnIndex, 1, header);
+            WorkbookPackage.AppendTextCell(row, columnIndex, 1, header);
             columnIndex++;
         }
 
@@ -172,11 +156,11 @@ public static class StockReportWorkbookGenerator
             (string value, bool isNumber) = values[metadata.Field];
             if (isNumber)
             {
-                AppendNumberCell(row, columnIndex, rowNumber, value);
+                WorkbookPackage.AppendNumberCell(row, columnIndex, rowNumber, value);
             }
             else if (value.Length > 0)
             {
-                AppendTextCell(row, columnIndex, rowNumber, value);
+                WorkbookPackage.AppendTextCell(row, columnIndex, rowNumber, value);
             }
 
             columnIndex++;
@@ -192,7 +176,9 @@ public static class StockReportWorkbookGenerator
         string documentYear = NextDocumentYear(random);
         string specialStock = Pick(random, SpecialStockIndicators);
         (string stockType, string stockTypeDescription) = Pick(random, StockTypes);
-        DateOnly receiptDate = NextDate(random, int.Parse(documentYear, CultureInfo.InvariantCulture));
+        DateOnly receiptDate = NextDate(
+            random,
+            int.Parse(documentYear, CultureInfo.InvariantCulture));
 
         return new Dictionary<StockReportField, (string Value, bool IsNumber)>
         {
@@ -211,16 +197,21 @@ public static class StockReportWorkbookGenerator
             [StockReportField.TotalStockValue] = (NextValue(random), true),
             [StockReportField.LocalCurrency] = ("UAH", false),
             [StockReportField.SpecialStockIndicator] = (specialStock, false),
-            [StockReportField.CrossPlantMaterialStatus] = (random.Next(10) == 0 ? "Z1" : string.Empty, false),
-            [StockReportField.PlantSpecificMaterialStatus] = (random.Next(10) == 0 ? "01" : string.Empty, false),
-            [StockReportField.ClientLevelDeletionFlag] = (random.Next(20) == 0 ? "X" : string.Empty, false),
-            [StockReportField.PlantLevelDeletionFlag] = (random.Next(20) == 0 ? "X" : string.Empty, false),
+            [StockReportField.CrossPlantMaterialStatus] =
+                (random.Next(10) == 0 ? "Z1" : string.Empty, false),
+            [StockReportField.PlantSpecificMaterialStatus] =
+                (random.Next(10) == 0 ? "01" : string.Empty, false),
+            [StockReportField.ClientLevelDeletionFlag] =
+                (random.Next(20) == 0 ? "X" : string.Empty, false),
+            [StockReportField.PlantLevelDeletionFlag] =
+                (random.Next(20) == 0 ? "X" : string.Empty, false),
             [StockReportField.StockCreationDate] = (FormatDate(receiptDate), false),
             [StockReportField.StockType] = (stockType, false),
             [StockReportField.StockTypeDescription] = (stockTypeDescription, false),
             [StockReportField.PurchaseOrder] = ("45" + NextDigits(random, 8), false),
             [StockReportField.PurchaseOrderItem] = (NextPurchasingItem(random), false),
-            [StockReportField.PurchaseRequisition] = ((random.Next(2) == 0 ? "37" : "48") + NextDigits(random, 8), false),
+            [StockReportField.PurchaseRequisition] =
+                ((random.Next(2) == 0 ? "37" : "48") + NextDigits(random, 8), false),
             [StockReportField.PurchaseRequisitionItem] = (NextPurchasingItem(random), false),
             [StockReportField.GoodsReceiptDate] = (FormatDate(receiptDate), false),
             [StockReportField.Vendor] = (NextDigits(random, 10), false),
@@ -279,7 +270,9 @@ public static class StockReportWorkbookGenerator
         return NextDigits(random, MaterialNumberLength);
     }
 
-    private static string NextBatchNumber(DateOnly batchDate, Dictionary<DateOnly, int> batchesPerDate)
+    private static string NextBatchNumber(
+        DateOnly batchDate,
+        Dictionary<DateOnly, int> batchesPerDate)
     {
         int batch = batchesPerDate.GetValueOrDefault(batchDate) % MaxBatchesPerDate + 1;
         batchesPerDate[batchDate] = batch;
@@ -301,125 +294,5 @@ public static class StockReportWorkbookGenerator
         int cents = random.Next(1, 100_000_001);
         decimal value = cents / 100m;
         return value.ToString("0.00", CultureInfo.InvariantCulture);
-    }
-
-    internal static void AppendTextCell(Row row, int columnIndex, int rowNumber, string text)
-    {
-        row.Append(new Cell
-        {
-            CellReference = CellReference(columnIndex, rowNumber),
-            DataType = CellValues.InlineString,
-            InlineString = new InlineString(new Text(text))
-        });
-    }
-
-    internal static void AppendNumberCell(
-        Row row,
-        int columnIndex,
-        int rowNumber,
-        string invariantNumber)
-    {
-        row.Append(new Cell
-        {
-            CellReference = CellReference(columnIndex, rowNumber),
-            DataType = CellValues.Number,
-            CellValue = new CellValue(invariantNumber)
-        });
-    }
-
-    private static string CellReference(int columnIndex, int rowNumber)
-    {
-        return $"{ExcelWorksheetHelper.GetColumnLetterFromNumber(columnIndex)}{rowNumber}";
-    }
-
-    internal static byte[] NormalizePackage(byte[] packageBytes)
-    {
-        Dictionary<string, byte[]> entries = ReadPackageEntries(packageBytes);
-        RenameCorePropertiesPart(entries);
-
-        Dictionary<string, string> relationshipIds = new(StringComparer.Ordinal);
-        int nextRelationshipId = 1;
-        foreach (string name in entries.Keys.OrderBy(name => name, StringComparer.Ordinal))
-        {
-            string xml = DecodeXml(entries[name]);
-            xml = CorePropertiesPart.Replace(xml, FixedCorePropertiesPart);
-            if (name.Contains("core-properties", StringComparison.Ordinal))
-            {
-                xml = DocumentTimestamp.Replace(xml, "2020-01-01T00:00:00Z");
-            }
-
-            xml = RelationshipId.Replace(xml, match =>
-            {
-                string oldId = match.Groups["id"].Value;
-                if (!relationshipIds.TryGetValue(oldId, out string? stableId))
-                {
-                    stableId = "rId" + nextRelationshipId.ToString(CultureInfo.InvariantCulture);
-                    nextRelationshipId++;
-                    relationshipIds[oldId] = stableId;
-                }
-
-                return string.Concat(match.Groups["prefix"].Value, stableId, match.Groups["suffix"].Value);
-            });
-
-            entries[name] = Encoding.UTF8.GetBytes(xml);
-        }
-
-        using MemoryStream output = new();
-        using (ZipArchive destination = new(output, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (string name in entries.Keys.OrderBy(item => item, StringComparer.Ordinal))
-            {
-                ZipArchiveEntry created = destination.CreateEntry(name, CompressionLevel.Optimal);
-                created.LastWriteTime = PackageTimestamp;
-                using Stream written = created.Open();
-                written.Write(entries[name]);
-            }
-        }
-
-        return output.ToArray();
-    }
-
-    private static Dictionary<string, byte[]> ReadPackageEntries(byte[] packageBytes)
-    {
-        Dictionary<string, byte[]> entries = new(StringComparer.Ordinal);
-        using MemoryStream sourceStream = new(packageBytes);
-        using ZipArchive source = new(sourceStream, ZipArchiveMode.Read);
-        foreach (ZipArchiveEntry entry in source.Entries)
-        {
-            if (string.IsNullOrEmpty(entry.Name))
-            {
-                continue;
-            }
-
-            using Stream input = entry.Open();
-            using MemoryStream copy = new();
-            input.CopyTo(copy);
-            entries[entry.FullName] = copy.ToArray();
-        }
-
-        return entries;
-    }
-
-    private static void RenameCorePropertiesPart(Dictionary<string, byte[]> entries)
-    {
-        string? coreKey = entries.Keys.FirstOrDefault(CorePropertiesPart.IsMatch);
-        if (coreKey is null || string.Equals(coreKey, FixedCorePropertiesPart, StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        entries[FixedCorePropertiesPart] = entries[coreKey];
-        entries.Remove(coreKey);
-    }
-
-    private static string DecodeXml(byte[] bytes)
-    {
-        string xml = Encoding.UTF8.GetString(bytes);
-        if (xml.Length > 0 && xml[0] == '\uFEFF')
-        {
-            return xml[1..];
-        }
-
-        return xml;
     }
 }

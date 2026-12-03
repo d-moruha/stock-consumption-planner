@@ -60,7 +60,7 @@ dotnet test tests/StockConsumptionPlanner.Tests
 
 #### End-to-end tests
 
-`tests/StockConsumptionPlanner.E2E` drives the Blazor UI in Google Chrome and Microsoft Edge with Playwright. The stock workbook is written by `StockReportGenerator` with its default Ukrainian column headers. The functional import test uploads that file, opens the column-mapping dialog, clears the suggestion, maps each required field, and imports. The plan test then creates, updates, and deletes a consumption plan for one imported stock row.
+`tests/StockConsumptionPlanner.E2E` drives the Blazor UI in Google Chrome and Microsoft Edge with Playwright. The stock workbook is written by `tools/StockReportGenerator` with its default Ukrainian column headers. The functional import test uploads that file, opens the column-mapping dialog, clears the suggestion, maps each required field, and imports. The plan test then creates, updates, and deletes a consumption plan for one imported stock row. `tools/Mb51WorkbookGenerator` writes MB51 workbooks, and both tools share `tools/WorkbookGenerator.Shared`.
 
 Edge is included when `microsoft-edge` is installed (`/usr/bin/microsoft-edge`, `/usr/bin/microsoft-edge-stable`, or `/opt/microsoft/msedge/msedge`). Otherwise the end-to-end project still runs in Chrome.
 

@@ -52,7 +52,7 @@ public static class Mb51WorkbookGenerator
 
         using MemoryStream raw = new();
         WriteWorkbook(raw, options);
-        byte[] normalized = StockReportWorkbookGenerator.NormalizePackage(raw.ToArray());
+        byte[] normalized = WorkbookPackage.NormalizePackage(raw.ToArray());
         destination.Write(normalized, 0, normalized.Length);
         if (destination.CanSeek)
         {
@@ -144,7 +144,7 @@ public static class Mb51WorkbookGenerator
             string header = options.HeaderLanguage == StockReportHeaderLanguage.Ukrainian
                 ? metadata.UkrainianHeader
                 : metadata.EnglishName;
-            StockReportWorkbookGenerator.AppendTextCell(row, (int)metadata.Field + 1, 1, header);
+            WorkbookPackage.AppendTextCell(row, (int)metadata.Field + 1, 1, header);
         }
 
         return row;
@@ -163,7 +163,7 @@ public static class Mb51WorkbookGenerator
             int columnIndex = (int)metadata.Field + 1;
             if (cell.IsNumber)
             {
-                StockReportWorkbookGenerator.AppendNumberCell(
+                WorkbookPackage.AppendNumberCell(
                     row,
                     columnIndex,
                     rowNumber,
@@ -171,7 +171,7 @@ public static class Mb51WorkbookGenerator
             }
             else
             {
-                StockReportWorkbookGenerator.AppendTextCell(
+                WorkbookPackage.AppendTextCell(
                     row,
                     columnIndex,
                     rowNumber,

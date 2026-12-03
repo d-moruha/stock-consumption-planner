@@ -13,6 +13,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\WorkbookGenerator.Shared\WorkbookGenerator.Shared.csproj" />
+    <ProjectReference Include="..\Mb51WorkbookGenerator\Mb51WorkbookGenerator.csproj" />
     <ProjectReference Include="..\..\src\StockConsumptionPlanner.App\StockConsumptionPlanner.App.csproj" />
   </ItemGroup>
 

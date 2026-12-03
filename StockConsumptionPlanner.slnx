@@ -13,6 +13,8 @@
     <Project Path="tests/StockConsumptionPlanner.Performance/StockConsumptionPlanner.Performance.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/WorkbookGenerator.Shared/WorkbookGenerator.Shared.csproj" />
     <Project Path="tools/StockReportGenerator/StockReportGenerator.csproj" />
+    <Project Path="tools/Mb51WorkbookGenerator/Mb51WorkbookGenerator.csproj" />
   </Folder>
 </Solution>
