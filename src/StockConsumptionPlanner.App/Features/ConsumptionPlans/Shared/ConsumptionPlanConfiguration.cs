@@ -17,9 +17,9 @@ public sealed class ConsumptionPlanConfiguration : IEntityTypeConfiguration<Cons
         });
 
         entity.HasKey(p => p.Id);
-        entity.Property(p => p.MaterialDocumentNumber).HasMaxLength(128).IsRequired();
-        entity.Property(p => p.MaterialDocumentItem).HasMaxLength(64).IsRequired();
         entity.Property(p => p.MaterialNumber).HasMaxLength(128).IsRequired();
+        entity.Property(p => p.BatchNumber).HasMaxLength(128).IsRequired();
+        entity.Property(p => p.WbsElement).HasMaxLength(128).IsRequired();
         entity.Property(p => p.MaterialDescription).HasMaxLength(1024).IsRequired();
         entity.Property(p => p.PlannedQuantity).HasPrecision(18, ConsumptionPlan.QuantityScale);
         entity.Property(p => p.CreatedAtUtc).IsRequired();
@@ -29,12 +29,13 @@ public sealed class ConsumptionPlanConfiguration : IEntityTypeConfiguration<Cons
         entity.Ignore(p => p.Key);
         entity.Ignore(p => p.Target);
         entity.Ignore(p => p.IsOrphaned);
+        entity.Ignore(p => p.FulfillmentRule);
 
         entity.HasIndex(p => new
             {
-                p.MaterialDocumentNumber,
-                p.MaterialDocumentItem,
-                p.MaterialDocumentYear,
+                p.MaterialNumber,
+                p.BatchNumber,
+                p.WbsElement,
                 p.TargetYear,
                 p.TargetMonth
             })

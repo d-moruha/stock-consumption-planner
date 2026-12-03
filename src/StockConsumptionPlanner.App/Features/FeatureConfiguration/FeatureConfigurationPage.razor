@@ -1,7 +1,7 @@
 @page "/feature-configuration"
 @rendermode InteractiveServer
-@inject GetFulfillmentMovementTypesHandler GetHandler
-@inject SetFulfillmentMovementTypesHandler SetHandler
+@inject GetFulfillmentConfigurationHandler GetHandler
+@inject SetFulfillmentConfigurationHandler SetHandler
 @inject IStringLocalizer<FeatureConfigurationResources> L
 
 <PageTitle>@L["Title"]</PageTitle>
@@ -39,9 +39,39 @@ else
              aria-labelledby="fulfillmentMovementTypesTitle">
         <div class="card-header bg-white py-3">
             <h2 class="h6 mb-1" id="fulfillmentMovementTypesTitle">@L["FulfillmentTitle"]</h2>
-            <p class="text-muted small mb-0">@L["FulfillmentIntro"]</p>
+            <p class="text-muted small mb-1">@L["FulfillmentIntro"]</p>
+            <p class="text-muted small mb-0" id="fulfillmentRuleSnapshotNote">
+                @L["RuleSnapshotNote"]
+            </p>
         </div>
         <div class="card-body">
+            <fieldset class="fulfillment-closing mb-4" id="fulfillmentClosing">
+                <legend class="fs-6 fw-semibold mb-2">@L["ClosingTitle"]</legend>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <label class="form-label mb-0" for="fulfillmentClosingDay">
+                        @L["ClosingDayLabel"]
+                    </label>
+                    <input id="fulfillmentClosingDay"
+                           type="number"
+                           class="form-control form-control-sm w-auto
+                                  @(IsClosingDayValid ? null : "is-invalid")"
+                           min="@FulfillmentClosing.MinDay"
+                           max="@FulfillmentClosing.MaxDay"
+                           disabled="@_isBusy"
+                           @bind="_closingDay"
+                           @bind:event="oninput" />
+                    <span>@L["ClosingDaySuffix"]</span>
+                </div>
+                @if (!IsClosingDayValid)
+                {
+                    <div class="invalid-feedback d-block" id="fulfillmentClosingDayError">
+                        @L["InvalidClosingDay"]
+                    </div>
+                }
+                <p class="form-text mb-0" id="fulfillmentClosingHint">@L["ClosingDayHint"]</p>
+            </fieldset>
+
+            <h3 class="fs-6 fw-semibold mb-2">@L["MovementTypesTitle"]</h3>
             <div class="d-flex flex-wrap align-items-start gap-2 mb-3">
                 <span class="mapping-pill mapping-pill-required badge rounded-pill"
                       id="fulfillmentSelectedCount">
@@ -146,7 +176,7 @@ else
             <button type="button"
                     id="fulfillmentSave"
                     class="btn btn-sm btn-primary"
-                    disabled="@(!IsDirty || _isBusy)"
+                    disabled="@(!IsDirty || !IsClosingDayValid || _isBusy)"
                     @onclick="SaveAsync">
                 @if (_isBusy)
                 {
@@ -159,7 +189,8 @@ else
 }
 
 @code {
-    private FulfillmentMovementTypesDto? _loaded;
+    private FulfillmentConfigurationDto? _loaded;
+    private int _closingDay = FulfillmentClosing.DefaultDay;
     private HashSet<string> _selected = new(StringComparer.Ordinal);
     private string _newMovementType = string.Empty;
     private string? _addError;
@@ -167,7 +198,12 @@ else
     private bool _isErrorStatus;
     private bool _isBusy;
 
-    private bool IsDirty => _loaded is not null && !_selected.SetEquals(_loaded.Selected);
+    private bool IsClosingDayValid =>
+        _closingDay is >= FulfillmentClosing.MinDay and <= FulfillmentClosing.MaxDay;
+
+    private bool IsDirty => _loaded is not null
+        && (!_selected.SetEquals(_loaded.Selected)
+            || _closingDay != _loaded.FulfillmentClosingDay);
 
     protected override async Task OnInitializedAsync()
     {
@@ -185,6 +221,7 @@ else
         _selected = _loaded is null
             ? new HashSet<string>(StringComparer.Ordinal)
             : _loaded.Selected.ToHashSet(StringComparer.Ordinal);
+        _closingDay = _loaded?.FulfillmentClosingDay ?? FulfillmentClosing.DefaultDay;
     }
 
     private IReadOnlyList<MovementTypeRow> GetRows()
@@ -267,10 +304,11 @@ else
         _statusMessage = null;
         try
         {
-            FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
-                await SetHandler.HandleAsync(new SetFulfillmentMovementTypesRequest(
+            FeatureConfigurationResult<FulfillmentConfigurationDto> result =
+                await SetHandler.HandleAsync(new SetFulfillmentConfigurationRequest(
                     _selected.Order(StringComparer.Ordinal).ToList(),
-                    _loaded.Revision));
+                    _loaded.Revision,
+                    _closingDay));
             if (result.IsSuccess)
             {
                 _loaded = result.Value!;

@@ -1,0 +1,77 @@
+@inject IStringLocalizer<ConsumptionPlansResources> L
+
+@if (Plan.FulfillmentRule is not PlanFulfillmentRule rule)
+{
+    <span class="plan-fulfillment plan-fulfillment-none text-muted"
+          title="@L["FulfillmentNoRule"]">—</span>
+}
+else
+{
+    <span class="plan-fulfillment">
+        <span class="plan-fulfillment-status badge @BadgeClass" title="@StatusTitle">
+            @StatusLabel
+        </span>
+        <span class="plan-fulfillment-percent small fw-semibold ms-1">@PercentLabel</span>
+        <span class="plan-fulfillment-quantity small ms-1">@QuantityLabel</span>
+        <span class="plan-fulfillment-rule d-block small text-muted">@RuleSummary(rule)</span>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public ConsumptionPlanDto Plan { get; set; } = null!;
+
+    private PlanFulfillmentStatus Status =>
+        Plan.Fulfillment?.Status ?? PlanFulfillmentStatus.InProgress;
+
+    private string BadgeClass => Status switch
+    {
+        PlanFulfillmentStatus.Fulfilled =>
+            "bg-success-subtle text-success-emphasis border border-success-subtle",
+        PlanFulfillmentStatus.NotFulfilled =>
+            "bg-danger-subtle text-danger-emphasis border border-danger-subtle",
+        _ => "bg-info-subtle text-info-emphasis border border-info-subtle"
+    };
+
+    private string StatusLabel => L[$"FulfillmentStatus_{Status}"];
+
+    private string PercentLabel => L[
+        "FulfillmentPercent",
+        ConsumptionPlanDisplay.FormatQuantity(Plan.Fulfillment?.FulfillmentPercent ?? 0m)];
+
+    private string QuantityLabel => L[
+        "FulfillmentQuantity",
+        ConsumptionPlanDisplay.FormatQuantity(Plan.Fulfillment?.MatchedQuantity ?? 0m),
+        ConsumptionPlanDisplay.FormatQuantity(Plan.PlannedQuantity)];
+
+    private string StatusTitle
+    {
+        get
+        {
+            string items =
+                L["FulfillmentMatchedItems", Plan.Fulfillment?.MatchedDocumentItemCount ?? 0];
+            if (Plan.Fulfillment is not { } fulfillment)
+            {
+                return items;
+            }
+
+            string closes = L[
+                Status == PlanFulfillmentStatus.InProgress
+                    ? "FulfillmentClosesOn"
+                    : "FulfillmentClosedOn",
+                ConsumptionPlanDisplay.FormatDate(fulfillment.ClosesOn)];
+            return $"{items} · {closes}";
+        }
+    }
+
+    private string RuleSummary(PlanFulfillmentRule rule)
+    {
+        string movementTypes = rule.MovementTypes.Count == 0
+            ? L["FulfillmentRuleNoMovementTypes"]
+            : L["FulfillmentRuleMovementTypes", string.Join(", ", rule.MovementTypes)];
+        string batch = L["FulfillmentRuleBatch", rule.Batch ?? "—"];
+        string wbs = L["FulfillmentRuleWbsStrict", rule.WbsElement ?? "—"];
+        string closing = L["FulfillmentRuleClosingDay", rule.EffectiveClosingDay];
+        return string.Join(" · ", movementTypes, batch, wbs, closing);
+    }
+}

@@ -55,7 +55,7 @@ public static class ConsumptionPlanDisplay
     public static string LocalizeError(
         IStringLocalizer localizer,
         ConsumptionPlanError error,
-        StockDocumentKey key,
+        StockEntityKey key,
         PlanTargetMonth target,
         decimal? plannedQuantity = null)
     {

@@ -146,7 +146,7 @@ public sealed class PlanDialogTests : BunitContext
         dialog.Find(".modal-footer .btn-primary").Click();
 
         dialog.WaitForAssertion(() => Assert.Equal(
-            "Stock record 2026/0049000001/0001 is not in the current stock report.",
+            "Stock record MAT-0049000001/—/— is not in the current stock report.",
             dialog.Find(".modal-body .alert-danger").TextContent));
         Assert.Empty(_saved);
     }
@@ -245,9 +245,9 @@ public sealed class PlanDialogTests : BunitContext
         decimal quantity)
     {
         return host.Get<CreatePlanHandler>().HandleAsync(new CreateConsumptionPlanRequest(
-            2026,
-            "0049000001",
-            "0001",
+            "MAT-0049000001",
+            null,
+            null,
             period.Year,
             period.Month,
             quantity));

@@ -98,7 +98,7 @@ public sealed class OrphanReconciliationTests
     private static async Task<int> CreatePlanAsync(ConsumptionPlanTestHost host, string documentNumber, decimal quantity = 1m)
     {
         ConsumptionPlanResult<ConsumptionPlanDto> result = await host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, documentNumber, "0001", 2026, 12, quantity));
+            new CreateConsumptionPlanRequest($"MAT-{documentNumber}", null, null, 2026, 12, quantity));
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!.Id;
     }

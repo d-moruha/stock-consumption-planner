@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
 using StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 using StockConsumptionPlanner.App.Persistence;
 
@@ -15,14 +16,14 @@ public sealed class CreatePlanHandler(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        StockDocumentKey key = StockDocumentKey.Create(
-            request.MaterialDocumentYear,
-            request.MaterialDocumentNumber,
-            request.MaterialDocumentItem);
+        StockEntityKey key = StockEntityKey.From(
+            request.MaterialNumber,
+            request.BatchNumber,
+            request.WbsElement);
         if (!key.IsComplete)
         {
             return ConsumptionPlanError.Validation(
-                "Material document year, number, and item are required to identify the stock record.");
+                "A material number is required to identify the stock.");
         }
 
         PlanTargetMonth target = new(request.TargetYear, request.TargetMonth);
@@ -43,13 +44,16 @@ public sealed class CreatePlanHandler(
 
         await using PlannerDbContext dbContext = await dbContextFactory.CreateDbContextAsync(cancellationToken);
 
-        ConsumptionPlanResult<ActiveStockRow> stock = await dbContext.FindActiveStockRowAsync(key, cancellationToken);
+        ConsumptionPlanResult<StockEntity> stock =
+            await dbContext.FindStockEntityAsync(key, cancellationToken);
         if (stock.Error is not null)
         {
             return stock.Error;
         }
 
-        if (ActiveStockQueries.EnsureWithinStock(request.PlannedQuantity, stock.Value!) is { } stockError)
+        if (ActiveStockQueries.EnsureWithinStock(
+                request.PlannedQuantity,
+                stock.Value!.TotalQuantity) is { } stockError)
         {
             return stockError;
         }
@@ -59,13 +63,17 @@ public sealed class CreatePlanHandler(
             return ConsumptionPlanError.DuplicatePlan(key, target);
         }
 
+        PlanFulfillmentRule fulfillmentRule = await dbContext.CreateFulfillmentRuleAsync(
+            key,
+            stock.Value!.MaterialDescription,
+            cancellationToken);
         ConsumptionPlan plan = ConsumptionPlan.Create(
             key,
             target,
             request.PlannedQuantity,
-            stock.Value!.MaterialNumber,
             stock.Value.MaterialDescription,
-            editPolicy.UtcNow);
+            editPolicy.UtcNow,
+            fulfillmentRule);
 
         dbContext.ConsumptionPlans.Add(plan);
         try
@@ -83,6 +91,9 @@ public sealed class CreatePlanHandler(
             throw;
         }
 
-        return ConsumptionPlanResult<ConsumptionPlanDto>.Success(readModel.ToDto(plan, stock.Value.TotalStockQuantity));
+        IReadOnlyDictionary<int, PlanFulfillmentDto> fulfillment =
+            await dbContext.EvaluateFulfillmentAsync([plan], editPolicy.Today, cancellationToken);
+        return ConsumptionPlanResult<ConsumptionPlanDto>.Success(
+            readModel.ToDto(plan, stock.Value.TotalQuantity, fulfillment));
     }
 }

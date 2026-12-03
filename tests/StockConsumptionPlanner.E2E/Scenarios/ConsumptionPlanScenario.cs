@@ -24,7 +24,7 @@ internal static class ConsumptionPlanScenario
             .ToBeVisibleAsync();
 
         ILocator stockRow = page.Locator(
-            $"tr[data-document=\"{target.MaterialDocumentNumber}\"]");
+            $"tr[data-documents~=\"{target.MaterialDocumentNumber}\"]");
         await SearchUntilFoundAsync(page, target.MaterialDocumentNumber, stockRow);
         await CreateAsync(page, stockRow);
         await UpdateAsync(page, target.SourceRowNumber);

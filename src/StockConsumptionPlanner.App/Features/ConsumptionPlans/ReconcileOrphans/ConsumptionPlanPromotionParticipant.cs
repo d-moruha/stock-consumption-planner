@@ -24,18 +24,18 @@ public sealed class ConsumptionPlanPromotionParticipant(
 
         int orphaned = await dbContext.ConsumptionPlans
             .Where(p => p.OrphanedAtUtc == null &&
-                        !activeStock.Any(i => i.MaterialDocumentYear == p.MaterialDocumentYear &&
-                                              i.MaterialDocumentNumber == p.MaterialDocumentNumber &&
-                                              i.MaterialDocumentItem == p.MaterialDocumentItem))
+                        !activeStock.Any(i => i.MaterialNumber == p.MaterialNumber &&
+                                              (i.BatchNumber ?? string.Empty) == p.BatchNumber &&
+                                              (i.WbsElement ?? string.Empty) == p.WbsElement))
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(p => p.OrphanedAtUtc, (DateTimeOffset?)nowUtc),
                 cancellationToken);
 
         int relinked = await dbContext.ConsumptionPlans
             .Where(p => p.OrphanedAtUtc != null &&
-                        activeStock.Any(i => i.MaterialDocumentYear == p.MaterialDocumentYear &&
-                                             i.MaterialDocumentNumber == p.MaterialDocumentNumber &&
-                                             i.MaterialDocumentItem == p.MaterialDocumentItem))
+                        activeStock.Any(i => i.MaterialNumber == p.MaterialNumber &&
+                                             (i.BatchNumber ?? string.Empty) == p.BatchNumber &&
+                                             (i.WbsElement ?? string.Empty) == p.WbsElement))
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(p => p.OrphanedAtUtc, (DateTimeOffset?)null),
                 cancellationToken);

@@ -125,7 +125,7 @@ public sealed class PlanningSheetStockAgeTests
         int targetMonth)
     {
         ConsumptionPlanResult<ConsumptionPlanDto> result = await host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, documentNumber, "0001", targetYear, targetMonth, 1m));
+            new CreateConsumptionPlanRequest($"MAT-{documentNumber}", null, null, targetYear, targetMonth, 1m));
         Assert.True(result.IsSuccess, result.Error?.Message);
     }
 }

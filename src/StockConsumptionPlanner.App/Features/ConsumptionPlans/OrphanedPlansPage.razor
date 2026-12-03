@@ -66,13 +66,13 @@ else
             <table class="table table-sm table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr>
-                        <th>@L["ColumnDocument"]</th>
-                        <th>@L["ColumnItem"]</th>
-                        <th>@L["ColumnYear"]</th>
                         <th>@L["ColumnMaterial"]</th>
+                        <th>@L["ColumnBatch"]</th>
+                        <th>@L["ColumnWbs"]</th>
                         <th>@L["ColumnDescription"]</th>
                         <th>@L["TargetMonth"]</th>
                         <th class="text-end">@L["ColumnPlanned"]</th>
+                        <th>@L["ColumnFulfillment"]</th>
                         <th>@L["ColumnOrphanedSince"]</th>
                         <th>@L["ColumnDeletedAfter"]</th>
                         <th class="text-end">@L["ColumnActions"]</th>
@@ -82,13 +82,13 @@ else
                     @foreach (ConsumptionPlanDto plan in _plans.Items)
                     {
                         <tr @key="plan.Id">
-                            <td><code>@plan.MaterialDocumentNumber</code></td>
-                            <td><code>@plan.MaterialDocumentItem</code></td>
-                            <td>@plan.MaterialDocumentYear</td>
                             <td>@plan.MaterialNumber</td>
+                            <td>@FormatOptional(plan.BatchNumber)</td>
+                            <td>@FormatOptional(plan.WbsElement)</td>
                             <td class="text-truncate" style="max-width: 18rem;" title="@plan.MaterialDescription">@plan.MaterialDescription</td>
                             <td>@ConsumptionPlanDisplay.FormatMonth(plan.TargetYear, plan.TargetMonth)</td>
                             <td class="text-end">@ConsumptionPlanDisplay.FormatQuantity(plan.PlannedQuantity)</td>
+                            <td><PlanFulfillmentBadge Plan="plan" /></td>
                             <td class="small">@FormatLocal(plan.OrphanedAtUtc)</td>
                             <td class="small">@FormatLocal(plan.PurgeDueAtUtc)</td>
                             <td class="text-end">
@@ -158,7 +158,10 @@ else
         {
             ConsumptionPlanResult<bool> result = await DeleteHandler.HandleAsync(plan.Id, plan.Version);
             _isErrorStatus = !result.IsSuccess;
-            StockDocumentKey key = new(plan.MaterialDocumentYear, plan.MaterialDocumentNumber, plan.MaterialDocumentItem);
+            StockEntityKey key = StockEntityKey.From(
+                plan.MaterialNumber,
+                plan.BatchNumber,
+                plan.WbsElement);
             _statusMessage = result.IsSuccess
                 ? L["PlanDeleted", key.ToString()]
                 : ConsumptionPlanDisplay.LocalizeError(
@@ -173,6 +176,9 @@ else
             _isBusy = false;
         }
     }
+
+    private static string FormatOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? "—" : value;
 
     private string FormatLocal(DateTimeOffset? utc) => ConsumptionPlanDisplay.FormatBusinessTime(EditPolicy, utc);
 }

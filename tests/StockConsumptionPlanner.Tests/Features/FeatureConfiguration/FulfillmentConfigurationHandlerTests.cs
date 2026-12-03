@@ -1,12 +1,12 @@
 using Microsoft.EntityFrameworkCore;
-using StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentMovementTypes;
+using StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentConfiguration;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 using StockConsumptionPlanner.App.Persistence;
 using StockConsumptionPlanner.Tests.Features.ConsumptionPlans;
 
 namespace StockConsumptionPlanner.Tests.Features.FeatureConfiguration;
 
-public sealed class FulfillmentMovementTypesHandlerTests
+public sealed class FulfillmentConfigurationHandlerTests
 {
     [Fact]
     public async Task Get_OnAnEmptyDatabase_ReturnsRevisionZeroAndNoTypes()
@@ -14,10 +14,49 @@ public sealed class FulfillmentMovementTypesHandlerTests
         await using ConsumptionPlanTestHost host =
             await FeatureConfigurationTestHost.StartAsync();
 
-        FulfillmentMovementTypesDto result = await host.GetMovementTypesAsync();
+        FulfillmentConfigurationDto result = await host.GetMovementTypesAsync();
 
         Assert.Equal(0, result.Revision);
+        Assert.Equal(15, result.FulfillmentClosingDay);
         Assert.Empty(result.MovementTypes);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(28)]
+    public async Task Set_ClosingDay_IsStored(int day)
+    {
+        await using ConsumptionPlanTestHost host =
+            await FeatureConfigurationTestHost.StartAsync();
+
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
+            .Get<SetFulfillmentConfigurationHandler>()
+            .HandleAsync(new SetFulfillmentConfigurationRequest(
+                ["261"],
+                0,
+                FulfillmentClosingDay: day));
+
+        Assert.True(result.IsSuccess, result.Error?.Message);
+        Assert.Equal(day, (await host.GetMovementTypesAsync()).FulfillmentClosingDay);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(29)]
+    public async Task Set_ClosingDayOutOfRange_ReturnsValidation(int day)
+    {
+        await using ConsumptionPlanTestHost host =
+            await FeatureConfigurationTestHost.StartAsync();
+
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result = await host
+            .Get<SetFulfillmentConfigurationHandler>()
+            .HandleAsync(new SetFulfillmentConfigurationRequest(
+                ["261"],
+                0,
+                FulfillmentClosingDay: day));
+
+        Assert.Equal(FeatureConfigurationErrorCode.Validation, result.Error?.Code);
+        Assert.Equal(15, (await host.GetMovementTypesAsync()).FulfillmentClosingDay);
     }
 
     [Fact]
@@ -32,7 +71,7 @@ public sealed class FulfillmentMovementTypesHandlerTests
             ("101", null),
             ("201", "Витрата на МВВ"));
 
-        FulfillmentMovementTypesDto result = await host.GetMovementTypesAsync();
+        FulfillmentConfigurationDto result = await host.GetMovementTypesAsync();
 
         Assert.Equal(
             [
@@ -50,7 +89,7 @@ public sealed class FulfillmentMovementTypesHandlerTests
             await FeatureConfigurationTestHost.StartAsync();
         await host.ImportMovementsAsync(("261", "Витрата на замовлення"), ("101", null));
 
-        FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
             await host.SetMovementTypesAsync(0, " 261", "z61", "261");
 
         Assert.True(result.IsSuccess, result.Error?.Message);
@@ -62,7 +101,7 @@ public sealed class FulfillmentMovementTypesHandlerTests
                 new FulfillmentMovementTypeDto("Z61", null, 0, true)
             ],
             result.Value.MovementTypes);
-        FulfillmentMovementTypesDto reloaded = await host.GetMovementTypesAsync();
+        FulfillmentConfigurationDto reloaded = await host.GetMovementTypesAsync();
         Assert.Equal(result.Value.Revision, reloaded.Revision);
         Assert.Equal(result.Value.MovementTypes, reloaded.MovementTypes);
     }
@@ -75,7 +114,7 @@ public sealed class FulfillmentMovementTypesHandlerTests
         await host.SetMovementTypesAsync(0, "261", "201");
         host.Clock.Advance(TimeSpan.FromDays(1));
 
-        FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
             await host.SetMovementTypesAsync(1, "261", "221");
 
         Assert.True(result.IsSuccess, result.Error?.Message);
@@ -93,7 +132,7 @@ public sealed class FulfillmentMovementTypesHandlerTests
             await FeatureConfigurationTestHost.StartAsync();
         await host.SetMovementTypesAsync(0, "261");
 
-        FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
             await host.SetMovementTypesAsync(1);
 
         Assert.True(result.IsSuccess, result.Error?.Message);
@@ -109,11 +148,11 @@ public sealed class FulfillmentMovementTypesHandlerTests
             await FeatureConfigurationTestHost.StartAsync();
         await host.SetMovementTypesAsync(0, "261");
 
-        FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
             await host.SetMovementTypesAsync(0, "201");
 
         Assert.Equal(FeatureConfigurationErrorCode.StaleVersion, result.Error?.Code);
-        FulfillmentMovementTypesDto current = await host.GetMovementTypesAsync();
+        FulfillmentConfigurationDto current = await host.GetMovementTypesAsync();
         Assert.Equal(1, current.Revision);
         Assert.Equal(["261"], current.Selected);
     }
@@ -127,7 +166,7 @@ public sealed class FulfillmentMovementTypesHandlerTests
         await using ConsumptionPlanTestHost host =
             await FeatureConfigurationTestHost.StartAsync();
 
-        FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
             await host.SetMovementTypesAsync(0, "261", movementType);
 
         Assert.Equal(FeatureConfigurationErrorCode.Validation, result.Error?.Code);
@@ -141,9 +180,9 @@ public sealed class FulfillmentMovementTypesHandlerTests
         await using ConsumptionPlanTestHost host =
             await FeatureConfigurationTestHost.StartAsync();
 
-        FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
-            await host.Get<SetFulfillmentMovementTypesHandler>()
-                .HandleAsync(new SetFulfillmentMovementTypesRequest(null, 0));
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
+            await host.Get<SetFulfillmentConfigurationHandler>()
+                .HandleAsync(new SetFulfillmentConfigurationRequest(null, 0));
 
         Assert.Equal(FeatureConfigurationErrorCode.Validation, result.Error?.Code);
     }
@@ -154,11 +193,11 @@ public sealed class FulfillmentMovementTypesHandlerTests
         await using ConsumptionPlanTestHost host =
             await FeatureConfigurationTestHost.StartAsync();
         string[] codes = Enumerable
-            .Range(0, SetFulfillmentMovementTypesHandler.MaxMovementTypes + 1)
+            .Range(0, SetFulfillmentConfigurationHandler.MaxMovementTypes + 1)
             .Select(number => number.ToString("D3"))
             .ToArray();
 
-        FeatureConfigurationResult<FulfillmentMovementTypesDto> result =
+        FeatureConfigurationResult<FulfillmentConfigurationDto> result =
             await host.SetMovementTypesAsync(0, codes);
 
         Assert.Equal(FeatureConfigurationErrorCode.Validation, result.Error?.Code);
@@ -177,11 +216,11 @@ public sealed class FulfillmentMovementTypesHandlerTests
             "FulfillmentMovementTypes",
             dbContext.Model.FindEntityType(typeof(FulfillmentMovementType))!.GetTableName());
         Assert.Equal(
-            "FeatureConfigurationRevisions",
-            dbContext.Model.FindEntityType(typeof(FeatureConfigurationRevision))!.GetTableName());
-        FeatureConfigurationRevision revision =
-            await dbContext.FeatureConfigurationRevisions.SingleAsync();
-        Assert.Equal(FeatureConfigurationRevision.SingletonId, revision.Id);
+            "FeatureConfigurationSettings",
+            dbContext.Model.FindEntityType(typeof(FeatureConfigurationSettings))!.GetTableName());
+        FeatureConfigurationSettings revision =
+            await dbContext.FeatureConfigurationSettings.SingleAsync();
+        Assert.Equal(FeatureConfigurationSettings.SingletonId, revision.Id);
         Assert.Equal(0, revision.Revision);
     }
 

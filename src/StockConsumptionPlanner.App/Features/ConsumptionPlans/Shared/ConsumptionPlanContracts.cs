@@ -1,14 +1,15 @@
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
+
 namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 
 public sealed record ConsumptionPlanDto(
     int Id,
-    int MaterialDocumentYear,
-    string MaterialDocumentNumber,
-    string MaterialDocumentItem,
+    string MaterialNumber,
+    string BatchNumber,
+    string WbsElement,
     int TargetYear,
     int TargetMonth,
     decimal PlannedQuantity,
-    string MaterialNumber,
     string MaterialDescription,
     decimal? CurrentStockQuantity,
     bool ExceedsStock,
@@ -20,7 +21,9 @@ public sealed record ConsumptionPlanDto(
     DateTimeOffset EditableUntilUtc,
     bool IsEditable,
     bool CanDelete,
-    int Version);
+    int Version,
+    PlanFulfillmentRule? FulfillmentRule = null,
+    PlanFulfillmentDto? Fulfillment = null);
 
 public sealed record PagedResult<T>(IReadOnlyList<T> Items, int TotalCount, int Page, int PageSize)
 {

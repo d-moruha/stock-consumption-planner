@@ -3,18 +3,42 @@ using StockConsumptionPlanner.App.Persistence;
 
 namespace StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 
-public static class FulfillmentMovementTypeQueries
+public static class FulfillmentConfigurationQueries
 {
-    public static async Task<FulfillmentMovementTypesDto> LoadAsync(
-        PlannerDbContext dbContext,
+    public static Task<FeatureConfigurationSettings> LoadFeatureSettingsAsync(
+        this PlannerDbContext dbContext,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
 
-        int revision = await dbContext.FeatureConfigurationRevisions
-            .Where(row => row.Id == FeatureConfigurationRevision.SingletonId)
-            .Select(row => row.Revision)
-            .SingleAsync(cancellationToken);
+        return dbContext.FeatureConfigurationSettings
+            .AsNoTracking()
+            .SingleAsync(
+                row => row.Id == FeatureConfigurationSettings.SingletonId,
+                cancellationToken);
+    }
+
+    public static async Task<FulfillmentRuleSettings> LoadFulfillmentRuleSettingsAsync(
+        this PlannerDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        FeatureConfigurationSettings settings =
+            await dbContext.LoadFeatureSettingsAsync(cancellationToken);
+        List<string> movementTypes = await dbContext.FulfillmentMovementTypes
+            .AsNoTracking()
+            .Select(type => type.MovementType)
+            .ToListAsync(cancellationToken);
+        return new FulfillmentRuleSettings(
+            movementTypes.Order(StringComparer.Ordinal).ToList(),
+            settings.FulfillmentClosingDay);
+    }
+
+    public static async Task<FulfillmentConfigurationDto> LoadFulfillmentConfigurationAsync(
+        this PlannerDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        FeatureConfigurationSettings settings =
+            await dbContext.LoadFeatureSettingsAsync(cancellationToken);
         HashSet<string> selected = (await dbContext.FulfillmentMovementTypes
                 .Select(type => type.MovementType)
                 .ToListAsync(cancellationToken))
@@ -57,7 +81,10 @@ public static class FulfillmentMovementTypeQueries
                 pair.Value.Count,
                 selected.Contains(pair.Key)))
             .ToList();
-        return new FulfillmentMovementTypesDto(revision, types);
+        return new FulfillmentConfigurationDto(
+            settings.Revision,
+            types,
+            settings.FulfillmentClosingDay);
     }
 
     private sealed class ImportedMovementType

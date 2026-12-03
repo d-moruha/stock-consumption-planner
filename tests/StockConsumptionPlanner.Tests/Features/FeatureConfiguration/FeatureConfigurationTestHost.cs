@@ -1,6 +1,6 @@
 using StockConsumptionPlanner.App.Features.FeatureConfiguration;
-using StockConsumptionPlanner.App.Features.FeatureConfiguration.GetFulfillmentMovementTypes;
-using StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentMovementTypes;
+using StockConsumptionPlanner.App.Features.FeatureConfiguration.GetFulfillmentConfiguration;
+using StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentConfiguration;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
 using StockConsumptionPlanner.App.Features.MaterialDocuments;
 using StockConsumptionPlanner.App.Features.MaterialDocuments.Shared;
@@ -47,19 +47,20 @@ internal static class FeatureConfigurationTestHost
         return host.Get<IMaterialDocumentRepository>().UpsertAsync(records, "mb51.xlsx");
     }
 
-    public static Task<FulfillmentMovementTypesDto> GetMovementTypesAsync(
+    public static Task<FulfillmentConfigurationDto> GetMovementTypesAsync(
         this ConsumptionPlanTestHost host)
     {
-        return host.Get<GetFulfillmentMovementTypesHandler>().GetAsync();
+        return host.Get<GetFulfillmentConfigurationHandler>().GetAsync();
     }
 
-    public static Task<FeatureConfigurationResult<FulfillmentMovementTypesDto>>
+    public static Task<FeatureConfigurationResult<FulfillmentConfigurationDto>>
         SetMovementTypesAsync(
         this ConsumptionPlanTestHost host,
         int revision,
         params string[] movementTypes)
     {
-        return host.Get<SetFulfillmentMovementTypesHandler>().HandleAsync(
-            new SetFulfillmentMovementTypesRequest(movementTypes, revision));
+        return host.Get<SetFulfillmentConfigurationHandler>().HandleAsync(
+            new SetFulfillmentConfigurationRequest(movementTypes, revision));
     }
+
 }

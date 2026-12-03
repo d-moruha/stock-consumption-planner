@@ -1,17 +1,18 @@
 using Microsoft.EntityFrameworkCore;
 using StockConsumptionPlanner.App.Features.FeatureConfiguration.Shared;
+using StockConsumptionPlanner.App.Features.WbsHierarchy.Shared;
 using StockConsumptionPlanner.App.Persistence;
 
-namespace StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentMovementTypes;
+namespace StockConsumptionPlanner.App.Features.FeatureConfiguration.SetFulfillmentConfiguration;
 
-public sealed class SetFulfillmentMovementTypesHandler(
+public sealed class SetFulfillmentConfigurationHandler(
     IDbContextFactory<PlannerDbContext> dbContextFactory,
     TimeProvider timeProvider)
 {
     public const int MaxMovementTypes = 200;
 
-    public async Task<FeatureConfigurationResult<FulfillmentMovementTypesDto>> HandleAsync(
-        SetFulfillmentMovementTypesRequest request,
+    public async Task<FeatureConfigurationResult<FulfillmentConfigurationDto>> HandleAsync(
+        SetFulfillmentConfigurationRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -22,18 +23,26 @@ public sealed class SetFulfillmentMovementTypesHandler(
             return validationError!;
         }
 
+        if (request.FulfillmentClosingDay is < FulfillmentClosing.MinDay or > FulfillmentClosing.MaxDay)
+        {
+            return FeatureConfigurationError.Validation(
+                $"The fulfillment closing day must be from {FulfillmentClosing.MinDay} "
+                + $"to {FulfillmentClosing.MaxDay}.");
+        }
+
         await using PlannerDbContext dbContext =
             await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        FeatureConfigurationRevision revision = await dbContext.FeatureConfigurationRevisions
+        FeatureConfigurationSettings settings = await dbContext.FeatureConfigurationSettings
             .SingleAsync(
-                row => row.Id == FeatureConfigurationRevision.SingletonId,
+                row => row.Id == FeatureConfigurationSettings.SingletonId,
                 cancellationToken);
-        if (revision.Revision != request.Revision)
+        if (settings.Revision != request.Revision)
         {
             return FeatureConfigurationError.StaleVersion();
         }
 
-        revision.Revision++;
+        settings.Revision++;
+        settings.FulfillmentClosingDay = request.FulfillmentClosingDay;
         List<FulfillmentMovementType> existing = await dbContext.FulfillmentMovementTypes
             .ToListAsync(cancellationToken);
         dbContext.FulfillmentMovementTypes.RemoveRange(
@@ -57,8 +66,8 @@ public sealed class SetFulfillmentMovementTypesHandler(
             return FeatureConfigurationError.StaleVersion();
         }
 
-        return FeatureConfigurationResult<FulfillmentMovementTypesDto>.Success(
-            await FulfillmentMovementTypeQueries.LoadAsync(dbContext, cancellationToken));
+        return FeatureConfigurationResult<FulfillmentConfigurationDto>.Success(
+            await dbContext.LoadFulfillmentConfigurationAsync(cancellationToken));
     }
 
     private static HashSet<string>? Normalize(

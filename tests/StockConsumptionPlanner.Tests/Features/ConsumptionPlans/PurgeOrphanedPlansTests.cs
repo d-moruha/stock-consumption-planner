@@ -51,7 +51,7 @@ public sealed class PurgeOrphanedPlansTests
     private static async Task<int> CreatePlanAsync(ConsumptionPlanTestHost host, string documentNumber)
     {
         ConsumptionPlanResult<ConsumptionPlanDto> result = await host.Get<CreatePlanHandler>().HandleAsync(
-            new CreateConsumptionPlanRequest(2026, documentNumber, "0001", 2026, 12, 1m));
+            new CreateConsumptionPlanRequest($"MAT-{documentNumber}", null, null, 2026, 12, 1m));
         Assert.True(result.IsSuccess, result.Error?.Message);
         return result.Value!.Id;
     }

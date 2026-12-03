@@ -1,8 +1,13 @@
+using StockConsumptionPlanner.App.Features.ConsumptionPlans.Fulfillment;
+
 namespace StockConsumptionPlanner.App.Features.ConsumptionPlans.Shared;
 
 public sealed class ConsumptionPlanReadModel(PlanEditPolicy editPolicy, ConsumptionPlanOptions options)
 {
-    public ConsumptionPlanDto ToDto(ConsumptionPlan plan, decimal? currentStockQuantity)
+    public ConsumptionPlanDto ToDto(
+        ConsumptionPlan plan,
+        decimal? currentStockQuantity,
+        IReadOnlyDictionary<int, PlanFulfillmentDto>? fulfillment = null)
     {
         DateTimeOffset editableUntil = editPolicy.GetEditableUntilUtc(plan.CreatedAtUtc, plan.Target);
         bool withinEditPeriod = editPolicy.UtcNow < editableUntil;
@@ -10,13 +15,12 @@ public sealed class ConsumptionPlanReadModel(PlanEditPolicy editPolicy, Consumpt
 
         return new ConsumptionPlanDto(
             plan.Id,
-            plan.MaterialDocumentYear,
-            plan.MaterialDocumentNumber,
-            plan.MaterialDocumentItem,
+            plan.MaterialNumber,
+            plan.BatchNumber,
+            plan.WbsElement,
             plan.TargetYear,
             plan.TargetMonth,
             plan.PlannedQuantity,
-            plan.MaterialNumber,
             plan.MaterialDescription,
             stockQuantity,
             stockQuantity.HasValue && plan.PlannedQuantity > stockQuantity.Value,
@@ -28,6 +32,8 @@ public sealed class ConsumptionPlanReadModel(PlanEditPolicy editPolicy, Consumpt
             editableUntil,
             withinEditPeriod && !plan.IsOrphaned,
             withinEditPeriod,
-            plan.Version);
+            plan.Version,
+            plan.FulfillmentRule,
+            fulfillment?.GetValueOrDefault(plan.Id));
     }
 }

@@ -2,21 +2,48 @@
 
 The `/feature-configuration` page holds settings that change how the planner's features work. Settings are stored in the database, so they apply to every user and survive restarts.
 
-## Consumption plan fulfillment movement types
+## Consumption plan fulfillment
 
-Choose which movement types (SAP `BWART`) of [material document items](mb51.md) count toward consumption plan fulfillment. Items with other movement types are not counted.
+A consumption plan is checked against every qualifying [material document item](mb51.md) (MB51). An item qualifies when it has:
 
-- **Input:** a set of movement types.
-- **Result:** the stored selection, shown with each movement type's text and the number of imported material document items that use it.
+- a selected movement type (SAP `BWART`),
+- the plan's material number and batch,
+- a matching WBS element (see [WBS matching](#wbs-matching)),
+- a document date (`BLDAT`) in the plan's target month and year.
+
+The matched quantity is the sum of the absolute quantities of all qualifying items. Quantities are taken as absolute values because MB51 records some movements, such as goods issues, as negative. The posting date is not used. A plan with no batch matches only items with no batch.
+
+A plan tracks consumption in its own month only, so its status depends on whether that month is closed:
+
+- **In progress:** until the closing day, which is day 15 of the month after the plan month by default, inclusive, in the business time zone (`ConsumptionPlans:TimeZoneId`).
+- **Fulfilled:** after the closing day, when the matched quantity is at least the planned quantity.
+- **Not fulfilled:** after the closing day, when the matched quantity is less than the planned quantity.
+
+The fulfillment percentage is the matched quantity divided by the planned quantity, rounded to one decimal place. It can be above 100%.
+
+- **Input:** the movement types and the closing day.
+- **Result:** the stored settings. Each new plan copies them into its [fulfillment rule](consumption-plans.md#fulfillment).
 
 Rules:
+
+- **Saving:** changes are kept on the page until Save. Discard changes restores the stored settings.
+- **Existing plans:** each plan keeps the rule that applied when it was created. A change on this page applies only to plans created afterwards.
+- **Concurrency:** every save carries the configuration revision. A stale revision returns `StaleVersion`, and the page reloads the stored settings.
+
+### Month closing
+
+- **Closing day:** the day of the month after the plan month on which the plan month closes, from 1 to 28. The default is 15.
+- **Why:** documents for a month can still be posted in the first days of the next month. After the closing day no more documents for the previous month are expected, so the month can be completed.
+- **Stored with the plan:** a new plan copies the closing day into its fulfillment rule. Changing it here does not move the closing date of existing plans.
+
+### Movement types
 
 - **Choices:** the page lists every movement type found in the imported MB51 material documents, plus every selected type. The text shown is the movement type text used by most of its items.
 - **Adding:** a movement type that no imported item uses yet can be added by code. It is listed as "Not in imported documents".
 - **Format:** a movement type is 1–3 letters or digits, such as `261`. Codes are trimmed and stored upper-case. An imported movement type that does not follow this format is listed but cannot be selected.
-- **Default:** no movement type is selected.
+- **Default:** no movement type is selected, so no plan can be fulfilled until types are chosen.
 - **Limit:** at most 200 movement types.
-- **Saving:** changes are kept on the page until Save. Discard changes restores the stored selection.
-- **Concurrency:** every save carries the configuration revision. A stale revision returns `StaleVersion`, and the page reloads the stored selection.
+
+The item's WBS element must equal the plan's. A plan without a WBS element matches only items without one. Plans belong to a [stock entity](consumption-plans.md#stock-entities), so the WBS element is the group's, not one document row's.
 
 The HTTP endpoints are listed under [API Endpoints](solution.md#api-endpoints).

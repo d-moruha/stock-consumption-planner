@@ -30,8 +30,8 @@ public sealed class PlannerDbContext(DbContextOptions<PlannerDbContext> options)
     public DbSet<FulfillmentMovementType> FulfillmentMovementTypes =>
         Set<FulfillmentMovementType>();
 
-    public DbSet<FeatureConfigurationRevision> FeatureConfigurationRevisions =>
-        Set<FeatureConfigurationRevision>();
+    public DbSet<FeatureConfigurationSettings> FeatureConfigurationSettings =>
+        Set<FeatureConfigurationSettings>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
