@@ -20,7 +20,9 @@ How to build, run, and test the app is in the [README](../README.md).
 - `tests/StockConsumptionPlanner.Tests` — xUnit unit and integration tests organized under `Features/StockReport/`, `Features/ConsumptionPlans/`, `Features/WbsHierarchy/`, `Features/MaterialDocuments/`, and `Features/FeatureConfiguration/`.
 - `tests/StockConsumptionPlanner.E2E` — Playwright end-to-end tests for Chrome and Edge. See [End-to-end tests](../README.md#end-to-end-tests).
 - `tests/StockConsumptionPlanner.Performance` — Playwright timing checks for those same flows, in a separate project so they are not part of the end-to-end run.
-- `tools/StockReportGenerator` — Console tool that writes synthetic stock report `.xlsx` files for testing (see [Stock Report Test Data Generator](#stock-report-test-data-generator)).
+- `tools/WorkbookGenerator.Shared` — Library used by both workbook generators: WBS element values, worksheet name checks, and the Excel package writer.
+- `tools/StockReportGenerator` — Console tool that writes a synthetic current-stock workbook (see [Stock Report Test Data Generator](#stock-report-test-data-generator)). The same command still accepts `--format mb51` and writes an MB51 workbook.
+- `tools/Mb51WorkbookGenerator` — Console tool that writes a synthetic MB51 workbook. It accepts the same flags as `StockReportGenerator`, including `--format`, `--headers`, `--dates`, and `--with-errors`.
 
 ## Persistence Configuration (`Sqlite` | `Postgres`)
 
@@ -80,7 +82,7 @@ Set `Localization:Mode` in `appsettings.json` or with the `Localization__Mode` e
 
 ## Stock Report Test Data Generator
 
-`tools/StockReportGenerator` writes a synthetic stock report `.xlsx` with every column from [Stock Report Fields](sap-stock-report-fields.md#stock-report-fields), so the import can be tried without a real SAP export. The headers are in row 1 and the data starts in row 2. A normal run writes the Ukrainian SAP column names, and `/api/stock-reports/inspect` maps every column automatically. `--headers en` writes the English column names.
+`tools/StockReportGenerator` writes a synthetic stock report `.xlsx` with every column from [Stock Report Fields](sap-stock-report-fields.md#stock-report-fields), so the import can be tried without a real SAP export. The headers are in row 1 and the data starts in row 2. A normal run writes the Ukrainian SAP column names, and `/api/stock-reports/inspect` maps every column automatically. `--headers en` writes the English column names. Shared generator code lives in `tools/WorkbookGenerator.Shared`.
 
 ```bash
 dotnet run --project tools/StockReportGenerator -- --rows 2000 --output ./artifacts/stock-2000.xlsx --seed 42
@@ -88,11 +90,20 @@ dotnet run --project tools/StockReportGenerator -- --rows 2000 --output ./artifa
 
 | Argument | Required | Default | Meaning |
 | --- | --- | --- | --- |
-| `--rows <count>` | yes | | Number of stock rows, at least `1`. |
+| `--rows <count>` | yes | | Number of data rows, at least `1`. |
 | `--output <file.xlsx>` | yes | | Output file; missing folders are created. |
 | `--seed <int>` | | random | The same seed and arguments produce a byte-identical file. |
 | `--headers en\|uk` | | `uk` | `uk` writes the Ukrainian SAP column names. `en` writes English names. |
-| `--sheet <name>` | | `Stock` | Worksheet name (at most 31 characters). |
+| `--sheet <name>` | | `Stock`, or `MB51` when `--format mb51` | Worksheet name (at most 31 characters). |
+| `--format stock\|mb51` | | `stock` | `stock` writes the current-stock workbook. `mb51` writes an MB51 workbook. |
+| `--dates text\|serial` | | `text` | Date cells for `--format mb51`. `text` is `dd.MM.yyyy`. `serial` is an Excel date number. |
+| `--with-errors` | | off | With `--format mb51`, adds a duplicate key, an invalid quantity, and a missing material. |
+
+`tools/Mb51WorkbookGenerator` writes the same MB51 workbook. Omit `--format`, or pass `--format mb51`. `--headers`, `--dates`, and `--with-errors` mean the same thing. The sheet name defaults to `MB51`.
+
+```bash
+dotnet run --project tools/Mb51WorkbookGenerator -- --rows 2000 --output ./artifacts/mb51-2000.xlsx --seed 42
+```
 
 Generated values:
 

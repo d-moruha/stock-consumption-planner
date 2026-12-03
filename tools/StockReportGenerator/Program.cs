@@ -6,7 +6,8 @@ public static class Program
     {
         try
         {
-            ParsedStockReportGeneratorArguments invocation = StockReportGeneratorArguments.Parse(args);
+            ParsedStockReportGeneratorArguments invocation =
+                StockReportGeneratorArguments.Parse(args);
             if (invocation.Mb51Options is Mb51GeneratorOptions mb51Options)
             {
                 Mb51WorkbookGenerator.WriteFile(invocation.OutputPath, mb51Options);
@@ -16,7 +17,8 @@ public static class Program
             }
 
             StockReportWorkbookGenerator.WriteFile(invocation.OutputPath, invocation.Options);
-            Console.WriteLine($"Wrote {invocation.Options.RowCount} stock rows to {invocation.OutputPath}.");
+            Console.WriteLine(
+                $"Wrote {invocation.Options.RowCount} stock rows to {invocation.OutputPath}.");
             return 0;
         }
         catch (ArgumentException exception)
